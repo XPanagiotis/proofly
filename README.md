@@ -2,6 +2,8 @@
 
 Live demo (Solana devnet): https://proofly-chi-two.vercel.app
 
+Program on devnet: [`H9EN3buevcZxGkbfTBwUxtM4u7JGRB1vassBSRA9MBNf`](https://explorer.solana.com/address/H9EN3buevcZxGkbfTBwUxtM4u7JGRB1vassBSRA9MBNf?cluster=devnet) (first deployed 2 Nov 2026, slot 517932137)
+
 Proofly: a reputation layer for events. Participation credentials on Solana devnet unlock one verifiable review per session. Built on the `solana-foundation/templates/kit/nextjs-anchor` template (Next.js, Tailwind CSS, `@solana/kit`, Anchor). The source of truth is [`docs/spec.md`](docs/spec.md).
 
 ## Getting Started
