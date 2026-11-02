@@ -29,6 +29,11 @@ mod tests {
     const SESSION_ISSUER_MISMATCH: u32 = 6006;
     const CLAIM_WINDOW_CLOSED: u32 = 6007;
     const SESSION_FULL: u32 = 6008;
+    const INVALID_RATING: u32 = 6010;
+    const SELF_REVIEW: u32 = 6011;
+    // Anchor built-ins: ErrorCode::ConstraintSeeds, ErrorCode::AccountNotInitialized
+    const CONSTRAINT_SEEDS: u32 = 2006;
+    const ACCOUNT_NOT_INITIALIZED: u32 = 3012;
     // Anchor built-in: ErrorCode::ConstraintHasOne
     const CONSTRAINT_HAS_ONE: u32 = 2001;
     // System Program: SystemError::AccountAlreadyInUse
@@ -107,6 +112,10 @@ mod tests {
             &[CREDENTIAL_SEED, scope.as_ref(), holder.as_ref(), &kind.seed()],
             &PROGRAM_ID,
         )
+    }
+
+    fn review_pda(session: &Pubkey, author: &Pubkey) -> (Pubkey, u8) {
+        Pubkey::find_program_address(&[REVIEW_SEED, session.as_ref(), author.as_ref()], &PROGRAM_ID)
     }
 
     // ---------- instruction builders ----------
@@ -252,6 +261,43 @@ mod tests {
             .to_account_metas(None),
             data: crate::instruction::IssueCredential {}.data(),
         }
+    }
+
+    const CONTENT_HASH: [u8; 32] = [42u8; 32];
+
+    /// write_review with an explicit credential account, so tests can pass a wrong one.
+    fn ix_write_review(issuer: &Pubkey, session: &Pubkey, credential: &Pubkey, author: &Pubkey, rating: u8) -> Instruction {
+        Instruction {
+            program_id: PROGRAM_ID,
+            accounts: crate::accounts::WriteReview {
+                issuer: *issuer,
+                session: *session,
+                credential: *credential,
+                review: review_pda(session, author).0,
+                author: *author,
+                system_program: system_program::ID,
+            }
+            .to_account_metas(None),
+            data: crate::instruction::WriteReview {
+                content_hash: CONTENT_HASH,
+                rating,
+            }
+            .data(),
+        }
+    }
+
+    /// Sends write_review with the author's own Participation credential for this session.
+    fn try_review(svm: &mut LiteSVM, issuer: &Pubkey, session: &Pubkey, author: &Keypair, rating: u8) -> Result<(), TransactionError> {
+        let credential = credential_pda(session, &author.pubkey(), CredentialKind::Participation).0;
+        let ix = ix_write_review(issuer, session, &credential, &author.pubkey(), rating);
+        send(svm, &[ix], author, &[author])
+    }
+
+    /// A funded participant holding a Participation credential for `f.session`.
+    fn participant(svm: &mut LiteSVM, f: &Fixture) -> Keypair {
+        let p = funded(svm);
+        assert_eq!(try_issue(svm, &f.issuer, &f.session, &f.authority, &p.pubkey()), Ok(()));
+        p
     }
 
     /// Issuer + recurring event + session 1 (window T0-1h..T0+1d, 50 seats).
@@ -743,5 +789,122 @@ mod tests {
 
         let s: Session = fetch(&svm, &f.session);
         assert_eq!(s.issued_count, 1);
+    }
+
+    // ---------- write_review ----------
+
+    #[test]
+    fn write_review_ok() {
+        let mut svm = setup();
+        let f = fixture(&mut svm);
+        let author = participant(&mut svm, &f);
+
+        assert_eq!(try_review(&mut svm, &f.issuer, &f.session, &author, 4), Ok(()));
+
+        let (pda, bump) = review_pda(&f.session, &author.pubkey());
+        let r: Review = fetch(&svm, &pda);
+        assert_eq!(r.author, author.pubkey());
+        assert_eq!(r.session, f.session);
+        assert_eq!(r.event, f.event); // == session.event
+        assert_eq!(r.credential, credential_pda(&f.session, &author.pubkey(), CredentialKind::Participation).0);
+        assert_eq!(r.content_hash, CONTENT_HASH);
+        assert_eq!(r.rating, 4);
+        assert_eq!(r.created_at, T0);
+        assert_eq!(r.bump, bump);
+    }
+
+    #[test]
+    fn t08_rating_0_and_6_fail_invalid_rating_1_and_5_ok() {
+        let mut svm = setup();
+        let f = fixture(&mut svm);
+        let author = participant(&mut svm, &f);
+        assert_custom(try_review(&mut svm, &f.issuer, &f.session, &author, 0), 0, INVALID_RATING);
+        assert_custom(try_review(&mut svm, &f.issuer, &f.session, &author, 6), 0, INVALID_RATING);
+
+        assert_eq!(try_review(&mut svm, &f.issuer, &f.session, &author, 1), Ok(()));
+        let other = participant(&mut svm, &f);
+        assert_eq!(try_review(&mut svm, &f.issuer, &f.session, &other, 5), Ok(()));
+    }
+
+    #[test]
+    fn t01_review_without_credential_fails_account_not_initialized() {
+        let mut svm = setup();
+        let f = fixture(&mut svm);
+        let author = funded(&mut svm); // no credential issued
+        assert_custom(try_review(&mut svm, &f.issuer, &f.session, &author, 5), 0, ACCOUNT_NOT_INITIALIZED);
+    }
+
+    #[test]
+    fn t02_review_with_credential_of_other_session_same_event_fails_constraint_seeds() {
+        let mut svm = setup();
+        let f = fixture(&mut svm);
+        let a2 = SessionArgs::new(2);
+        assert_eq!(try_session(&mut svm, &f.authority, &f.issuer, &f.event, &a2), Ok(()));
+        let session2 = session_pda(&f.event, 2).0;
+
+        let author = funded(&mut svm);
+        assert_eq!(try_issue(&mut svm, &f.issuer, &session2, &f.authority, &author.pubkey()), Ok(()));
+        let cred2 = credential_pda(&session2, &author.pubkey(), CredentialKind::Participation).0;
+
+        // Review session 1 using the credential of session 2.
+        let ix = ix_write_review(&f.issuer, &f.session, &cred2, &author.pubkey(), 5);
+        assert_custom(send(&mut svm, &[ix], &author, &[&author]), 0, CONSTRAINT_SEEDS);
+    }
+
+    #[test]
+    fn t03_review_with_credential_of_other_person_fails_constraint_seeds() {
+        let mut svm = setup();
+        let f = fixture(&mut svm);
+        let holder = participant(&mut svm, &f);
+        let thief = funded(&mut svm);
+        let holders_cred = credential_pda(&f.session, &holder.pubkey(), CredentialKind::Participation).0;
+
+        let ix = ix_write_review(&f.issuer, &f.session, &holders_cred, &thief.pubkey(), 5);
+        assert_custom(send(&mut svm, &[ix], &thief, &[&thief]), 0, CONSTRAINT_SEEDS);
+    }
+
+    #[test]
+    fn t06_authority_reviews_own_session_fails_self_review() {
+        let mut svm = setup();
+        let f = fixture(&mut svm);
+        // The authority issues a credential to itself: allowed, but it cannot review.
+        assert_eq!(try_issue(&mut svm, &f.issuer, &f.session, &f.authority, &f.authority.pubkey()), Ok(()));
+        assert_custom(try_review(&mut svm, &f.issuer, &f.session, &f.authority, 5), 0, SELF_REVIEW);
+    }
+
+    #[test]
+    fn t06_claim_signer_reviews_session_fails_self_review() {
+        let mut svm = setup();
+        let f = fixture(&mut svm);
+        let claim_signer = funded(&mut svm);
+        let ix = ix_set_claim_signer(&f.issuer, &f.authority.pubkey(), Some(claim_signer.pubkey()));
+        assert_eq!(send(&mut svm, &[ix], &f.authority, &[&f.authority]), Ok(()));
+        assert_eq!(try_issue(&mut svm, &f.issuer, &f.session, &claim_signer, &claim_signer.pubkey()), Ok(()));
+
+        assert_custom(try_review(&mut svm, &f.issuer, &f.session, &claim_signer, 5), 0, SELF_REVIEW);
+    }
+
+    /// The binding that SelfReview depends on: the authority of A, holding a credential
+    /// for A's session, passes issuer B (whose authority is someone else) to dodge
+    /// SelfReview. session.issuer == issuer stops it.
+    #[test]
+    fn authority_passes_other_issuer_to_dodge_self_review_fails_session_issuer_mismatch() {
+        let mut svm = setup();
+        let a = fixture(&mut svm);
+        let (_b_authority, b_issuer) = new_issuer(&mut svm, "Other");
+        assert_eq!(try_issue(&mut svm, &a.issuer, &a.session, &a.authority, &a.authority.pubkey()), Ok(()));
+
+        let res = try_review(&mut svm, &b_issuer, &a.session, &a.authority, 5);
+        assert_custom(res, 0, SESSION_ISSUER_MISMATCH);
+        assert!(svm.get_account(&review_pda(&a.session, &a.authority.pubkey()).0).is_none());
+    }
+
+    #[test]
+    fn t07_second_review_same_session_fails_already_in_use() {
+        let mut svm = setup();
+        let f = fixture(&mut svm);
+        let author = participant(&mut svm, &f);
+        assert_eq!(try_review(&mut svm, &f.issuer, &f.session, &author, 5), Ok(()));
+        assert_custom(try_review(&mut svm, &f.issuer, &f.session, &author, 3), 0, ALREADY_IN_USE);
     }
 }

@@ -63,4 +63,8 @@ pub mod reviews {
     pub fn issue_credential(ctx: Context<IssueCredential>) -> Result<()> {
         handle_issue_credential(ctx)
     }
+
+    pub fn write_review(ctx: Context<WriteReview>, content_hash: [u8; 32], rating: u8) -> Result<()> {
+        handle_write_review(ctx, content_hash, rating)
+    }
 }
