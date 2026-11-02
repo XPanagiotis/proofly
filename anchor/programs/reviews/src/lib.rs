@@ -75,4 +75,8 @@ pub mod reviews {
     pub fn create_topic(ctx: Context<CreateTopic>, topic_id: u64, name: String) -> Result<()> {
         handle_create_topic(ctx, topic_id, name)
     }
+
+    pub fn issue_expertise(ctx: Context<IssueExpertise>, level: u8) -> Result<()> {
+        handle_issue_expertise(ctx, level)
+    }
 }

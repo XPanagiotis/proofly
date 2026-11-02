@@ -31,6 +31,7 @@ mod tests {
     const SESSION_FULL: u32 = 6008;
     const INVALID_RATING: u32 = 6010;
     const SELF_REVIEW: u32 = 6011;
+    const INVALID_LEVEL: u32 = 6012;
     // Anchor built-ins: ErrorCode::ConstraintSeeds, ErrorCode::AccountNotInitialized
     const CONSTRAINT_SEEDS: u32 = 2006;
     const ACCOUNT_NOT_INITIALIZED: u32 = 3012;
@@ -398,6 +399,22 @@ mod tests {
         let ix = ix_create_topic(issuer, &authority.pubkey(), topic_id, "Solana development");
         assert_eq!(send(svm, &[ix], authority, &[authority]), Ok(()));
         topic_pda(issuer, topic_id).0
+    }
+
+    fn ix_issue_expertise(issuer: &Pubkey, topic: &Pubkey, authority: &Pubkey, holder: &Pubkey, level: u8) -> Instruction {
+        Instruction {
+            program_id: PROGRAM_ID,
+            accounts: crate::accounts::IssueExpertise {
+                issuer: *issuer,
+                topic: *topic,
+                authority: *authority,
+                holder: *holder,
+                credential: credential_pda(topic, holder, CredentialKind::Expertise).0,
+                system_program: system_program::ID,
+            }
+            .to_account_metas(None),
+            data: crate::instruction::IssueExpertise { level }.data(),
+        }
     }
 
     // ---------- layout ----------
@@ -1075,5 +1092,109 @@ mod tests {
         new_topic(&mut svm, &authority, &issuer, 3);
         let again = ix_create_topic(&issuer, &authority.pubkey(), 3, "Again");
         assert_custom(send(&mut svm, &[again], &authority, &[&authority]), 0, ALREADY_IN_USE);
+    }
+
+    // ---------- issue_expertise ----------
+
+    #[test]
+    fn issue_expertise_ok() {
+        let mut svm = setup();
+        set_clock(&mut svm, T0);
+        let (authority, issuer) = new_issuer(&mut svm, "IslandDAO");
+        let topic = new_topic(&mut svm, &authority, &issuer, 1);
+        let holder = Pubkey::new_unique();
+
+        let ix = ix_issue_expertise(&issuer, &topic, &authority.pubkey(), &holder, 2);
+        assert_eq!(send(&mut svm, &[ix], &authority, &[&authority]), Ok(()));
+
+        let (pda, bump) = credential_pda(&topic, &holder, CredentialKind::Expertise);
+        assert_eq!(svm.get_account(&pda).unwrap().data.len(), 124);
+        let c: Credential = fetch(&svm, &pda);
+        assert_eq!(c.issuer, issuer);
+        assert_eq!(c.scope, topic);
+        assert_eq!(c.holder, holder);
+        assert_eq!(c.kind, CredentialKind::Expertise);
+        assert_eq!(c.level, 2);
+        assert_eq!(c.issued_at, T0);
+        assert!(!c.revoked);
+        assert_eq!(c.revoked_at, 0);
+        assert_eq!(c.bump, bump);
+        // memcmp: issuer @8, scope @40, holder @72
+        let raw = svm.get_account(&pda).unwrap().data;
+        assert_eq!(&raw[8..40], issuer.as_ref());
+        assert_eq!(&raw[40..72], topic.as_ref());
+        assert_eq!(&raw[72..104], holder.as_ref());
+    }
+
+    #[test]
+    fn issue_expertise_level_0_and_4_fail_invalid_level_1_and_3_ok() {
+        let mut svm = setup();
+        let (authority, issuer) = new_issuer(&mut svm, "IslandDAO");
+        let topic = new_topic(&mut svm, &authority, &issuer, 1);
+
+        for level in [0u8, 4] {
+            let ix = ix_issue_expertise(&issuer, &topic, &authority.pubkey(), &Pubkey::new_unique(), level);
+            assert_custom(send(&mut svm, &[ix], &authority, &[&authority]), 0, INVALID_LEVEL);
+        }
+        for level in [1u8, 3] {
+            let ix = ix_issue_expertise(&issuer, &topic, &authority.pubkey(), &Pubkey::new_unique(), level);
+            assert_eq!(send(&mut svm, &[ix], &authority, &[&authority]), Ok(()));
+        }
+    }
+
+    #[test]
+    fn issue_expertise_twice_same_holder_fails_already_in_use() {
+        let mut svm = setup();
+        let (authority, issuer) = new_issuer(&mut svm, "IslandDAO");
+        let topic = new_topic(&mut svm, &authority, &issuer, 1);
+        let holder = Pubkey::new_unique();
+
+        let a = ix_issue_expertise(&issuer, &topic, &authority.pubkey(), &holder, 1);
+        assert_eq!(send(&mut svm, &[a], &authority, &[&authority]), Ok(()));
+        let b = ix_issue_expertise(&issuer, &topic, &authority.pubkey(), &holder, 3);
+        assert_custom(send(&mut svm, &[b], &authority, &[&authority]), 0, ALREADY_IN_USE);
+    }
+
+    #[test]
+    fn issue_expertise_on_topic_of_other_issuer_fails_has_one_on_topic() {
+        let mut svm = setup();
+        let (a_authority, a_issuer) = new_issuer(&mut svm, "A");
+        let a_topic = new_topic(&mut svm, &a_authority, &a_issuer, 1);
+        let (b_authority, b_issuer) = new_issuer(&mut svm, "B");
+
+        // B signs as its own authority, with its own issuer, but A's topic.
+        let ix = ix_issue_expertise(&b_issuer, &a_topic, &b_authority.pubkey(), &Pubkey::new_unique(), 1);
+        assert_has_one(send_logged(&mut svm, &[ix], &b_authority, &[&b_authority]), "topic");
+    }
+
+    #[test]
+    fn t10a_claim_signer_issues_expertise_fails_has_one_on_issuer() {
+        let mut svm = setup();
+        let (authority, issuer) = new_issuer(&mut svm, "IslandDAO");
+        let topic = new_topic(&mut svm, &authority, &issuer, 1);
+        let claim_signer = funded(&mut svm);
+        let set = ix_set_claim_signer(&issuer, &authority.pubkey(), Some(claim_signer.pubkey()));
+        assert_eq!(send(&mut svm, &[set], &authority, &[&authority]), Ok(()));
+
+        let holder = Pubkey::new_unique();
+        let ix = ix_issue_expertise(&issuer, &topic, &claim_signer.pubkey(), &holder, 1);
+        assert_has_one(send_logged(&mut svm, &[ix], &claim_signer, &[&claim_signer]), "issuer");
+        assert!(svm.get_account(&credential_pda(&topic, &holder, CredentialKind::Expertise).0).is_none());
+    }
+
+    #[test]
+    fn t04_review_with_expertise_instead_of_participation_fails_constraint_seeds() {
+        let mut svm = setup();
+        let f = fixture(&mut svm);
+        let topic = new_topic(&mut svm, &f.authority, &f.issuer, 1);
+        let author = funded(&mut svm);
+        let ix = ix_issue_expertise(&f.issuer, &topic, &f.authority.pubkey(), &author.pubkey(), 3);
+        assert_eq!(send(&mut svm, &[ix], &f.authority, &[&f.authority]), Ok(()));
+
+        // The author holds only Expertise and offers it in the Participation slot.
+        let expertise = credential_pda(&topic, &author.pubkey(), CredentialKind::Expertise).0;
+        let ix = ix_write_review(&f.issuer, &f.session, &expertise, &author.pubkey(), 5);
+        assert_custom(send(&mut svm, &[ix], &author, &[&author]), 0, CONSTRAINT_SEEDS);
+        assert!(svm.get_account(&review_pda(&f.session, &author.pubkey()).0).is_none());
     }
 }
