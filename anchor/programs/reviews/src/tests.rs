@@ -81,6 +81,38 @@ mod tests {
         );
     }
 
+    /// Like `send`, but on failure also returns the program logs.
+    fn send_logged(
+        svm: &mut LiteSVM,
+        ixs: &[Instruction],
+        payer: &Keypair,
+        signers: &[&Keypair],
+    ) -> Result<(), (TransactionError, Vec<String>)> {
+        svm.expire_blockhash();
+        let tx = Transaction::new_signed_with_payer(
+            ixs,
+            Some(&payer.pubkey()),
+            signers,
+            svm.latest_blockhash(),
+        );
+        svm.send_transaction(tx).map(|_| ()).map_err(|e| (e.err, e.meta.logs))
+    }
+
+    /// Asserts ConstraintHasOne (2001) in instruction 0, raised on `account`.
+    /// Several has_one checks share code 2001; the Anchor log names the account.
+    fn assert_has_one(res: Result<(), (TransactionError, Vec<String>)>, account: &str) {
+        let (err, logs) = res.expect_err("expected ConstraintHasOne, got success");
+        assert_eq!(
+            err,
+            TransactionError::InstructionError(0, InstructionError::Custom(CONSTRAINT_HAS_ONE)),
+        );
+        let needle = format!("caused by account: {account}.");
+        assert!(
+            logs.iter().any(|l| l.contains(&needle) && l.contains("ConstraintHasOne")),
+            "no log with `{needle}` and ConstraintHasOne in {logs:#?}",
+        );
+    }
+
     fn fetch<T: AccountDeserialize>(svm: &LiteSVM, address: &Pubkey) -> T {
         let account = svm.get_account(address).expect("account missing");
         T::try_deserialize(&mut account.data.as_slice()).unwrap()
@@ -105,6 +137,10 @@ mod tests {
 
     fn session_pda(event: &Pubkey, session_id: u64) -> (Pubkey, u8) {
         Pubkey::find_program_address(&[SESSION_SEED, event.as_ref(), &session_id.to_le_bytes()], &PROGRAM_ID)
+    }
+
+    fn topic_pda(issuer: &Pubkey, topic_id: u64) -> (Pubkey, u8) {
+        Pubkey::find_program_address(&[TOPIC_SEED, issuer.as_ref(), &topic_id.to_le_bytes()], &PROGRAM_ID)
     }
 
     fn credential_pda(scope: &Pubkey, holder: &Pubkey, kind: CredentialKind) -> (Pubkey, u8) {
@@ -337,6 +373,31 @@ mod tests {
     fn try_issue(svm: &mut LiteSVM, issuer: &Pubkey, session: &Pubkey, signer: &Keypair, holder: &Pubkey) -> Result<(), TransactionError> {
         let ix = ix_issue_credential(issuer, session, &signer.pubkey(), holder);
         send(svm, &[ix], signer, &[signer])
+    }
+
+    fn ix_create_topic(issuer: &Pubkey, authority: &Pubkey, topic_id: u64, name: &str) -> Instruction {
+        Instruction {
+            program_id: PROGRAM_ID,
+            accounts: crate::accounts::CreateTopic {
+                issuer: *issuer,
+                topic: topic_pda(issuer, topic_id).0,
+                authority: *authority,
+                system_program: system_program::ID,
+            }
+            .to_account_metas(None),
+            data: crate::instruction::CreateTopic {
+                topic_id,
+                name: name.to_string(),
+            }
+            .data(),
+        }
+    }
+
+    /// Creates topic `topic_id` for this issuer. Returns the topic PDA.
+    fn new_topic(svm: &mut LiteSVM, authority: &Keypair, issuer: &Pubkey, topic_id: u64) -> Pubkey {
+        let ix = ix_create_topic(issuer, &authority.pubkey(), topic_id, "Solana development");
+        assert_eq!(send(svm, &[ix], authority, &[authority]), Ok(()));
+        topic_pda(issuer, topic_id).0
     }
 
     // ---------- layout ----------
@@ -958,5 +1019,61 @@ mod tests {
         let ix = ix_close_review(&review, &other.pubkey());
         assert_custom(send(&mut svm, &[ix], &other, &[&other]), 0, CONSTRAINT_SEEDS);
         assert!(svm.get_account(&review).is_some());
+    }
+
+    // ---------- create_topic ----------
+
+    #[test]
+    fn create_topic_ok() {
+        let mut svm = setup();
+        let (authority, issuer) = new_issuer(&mut svm, "IslandDAO");
+
+        let ix = ix_create_topic(&issuer, &authority.pubkey(), 7, "Solana development");
+        assert_eq!(send(&mut svm, &[ix], &authority, &[&authority]), Ok(()));
+
+        let (pda, bump) = topic_pda(&issuer, 7);
+        assert_eq!(svm.get_account(&pda).unwrap().data.len(), 103);
+        let t: Topic = fetch(&svm, &pda);
+        assert_eq!(t.issuer, issuer);
+        assert_eq!(t.topic_id, 7);
+        assert_eq!(t.name, "Solana development");
+        assert_eq!(t.bump, bump);
+        // issuer @8
+        let raw = svm.get_account(&pda).unwrap().data;
+        assert_eq!(&raw[8..40], issuer.as_ref());
+    }
+
+    #[test]
+    fn create_topic_name_50_bytes_ok_51_fails_name_too_long() {
+        let mut svm = setup();
+        let (authority, issuer) = new_issuer(&mut svm, "IslandDAO");
+
+        let ok = ix_create_topic(&issuer, &authority.pubkey(), 1, &"α".repeat(25)); // 50 bytes
+        assert_eq!(send(&mut svm, &[ok], &authority, &[&authority]), Ok(()));
+
+        let long = format!("{}a", "α".repeat(25)); // 51 bytes
+        let bad = ix_create_topic(&issuer, &authority.pubkey(), 2, &long);
+        assert_custom(send(&mut svm, &[bad], &authority, &[&authority]), 0, NAME_TOO_LONG);
+    }
+
+    #[test]
+    fn create_topic_by_non_authority_fails_has_one_on_issuer() {
+        let mut svm = setup();
+        let (_authority, issuer) = new_issuer(&mut svm, "IslandDAO");
+        let attacker = funded(&mut svm);
+
+        let ix = ix_create_topic(&issuer, &attacker.pubkey(), 1, "Fake");
+        assert_has_one(send_logged(&mut svm, &[ix], &attacker, &[&attacker]), "issuer");
+        assert!(svm.get_account(&topic_pda(&issuer, 1).0).is_none());
+    }
+
+    #[test]
+    fn create_topic_same_id_twice_fails_already_in_use() {
+        let mut svm = setup();
+        let (authority, issuer) = new_issuer(&mut svm, "IslandDAO");
+
+        new_topic(&mut svm, &authority, &issuer, 3);
+        let again = ix_create_topic(&issuer, &authority.pubkey(), 3, "Again");
+        assert_custom(send(&mut svm, &[again], &authority, &[&authority]), 0, ALREADY_IN_USE);
     }
 }

@@ -71,4 +71,8 @@ pub mod reviews {
     pub fn close_review(ctx: Context<CloseReview>) -> Result<()> {
         handle_close_review(ctx)
     }
+
+    pub fn create_topic(ctx: Context<CreateTopic>, topic_id: u64, name: String) -> Result<()> {
+        handle_create_topic(ctx, topic_id, name)
+    }
 }
