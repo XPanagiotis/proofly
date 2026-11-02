@@ -5,7 +5,10 @@ resolution = true
 skip-lint = false
 
 [programs.devnet]
-vault = "BMhGRfN3LQdbKBDhYsTmdtDR6re1s3NWD7mXzohCgnsZ"
+reviews = "H9EN3buevcZxGkbfTBwUxtM4u7JGRB1vassBSRA9MBNf"
+
+[programs.localnet]
+reviews = "H9EN3buevcZxGkbfTBwUxtM4u7JGRB1vassBSRA9MBNf"
 
 [provider]
 cluster = "devnet"
