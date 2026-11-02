@@ -25,4 +25,15 @@ pub mod reviews {
     pub fn set_claim_signer(ctx: Context<SetClaimSigner>, claim_signer: Option<Pubkey>) -> Result<()> {
         handle_set_claim_signer(ctx, claim_signer)
     }
+
+    pub fn create_event(
+        ctx: Context<CreateEvent>,
+        event_id: u64,
+        kind: EventKind,
+        name: String,
+        metadata_hash: [u8; 32],
+        recurring: bool,
+    ) -> Result<()> {
+        handle_create_event(ctx, event_id, kind, name, metadata_hash, recurring)
+    }
 }

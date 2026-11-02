@@ -78,6 +78,10 @@ mod tests {
         Pubkey::find_program_address(&[ISSUER_SEED, creator.as_ref()], &PROGRAM_ID)
     }
 
+    fn event_pda(issuer: &Pubkey, event_id: u64) -> (Pubkey, u8) {
+        Pubkey::find_program_address(&[EVENT_SEED, issuer.as_ref(), &event_id.to_le_bytes()], &PROGRAM_ID)
+    }
+
     // ---------- instruction builders ----------
 
     fn ix_init_issuer(creator: &Pubkey, name: &str) -> Instruction {
@@ -105,6 +109,34 @@ mod tests {
             }
             .to_account_metas(None),
             data: crate::instruction::SetClaimSigner { claim_signer }.data(),
+        }
+    }
+
+    fn ix_create_event(
+        issuer: &Pubkey,
+        authority: &Pubkey,
+        event_id: u64,
+        kind: EventKind,
+        name: &str,
+        recurring: bool,
+    ) -> Instruction {
+        Instruction {
+            program_id: PROGRAM_ID,
+            accounts: crate::accounts::CreateEvent {
+                issuer: *issuer,
+                event: event_pda(issuer, event_id).0,
+                authority: *authority,
+                system_program: system_program::ID,
+            }
+            .to_account_metas(None),
+            data: crate::instruction::CreateEvent {
+                event_id,
+                kind,
+                name: name.to_string(),
+                metadata_hash: [7u8; 32],
+                recurring,
+            }
+            .data(),
         }
     }
 
@@ -252,5 +284,65 @@ mod tests {
         let other = Keypair::new();
         let res = send(&mut svm, &[ix_set_claim_signer(&issuer, &signer.pubkey(), Some(other.pubkey()))], &signer, &[&signer]);
         assert_custom(res, 0, CONSTRAINT_HAS_ONE);
+    }
+
+    // ---------- create_event ----------
+
+    #[test]
+    fn create_event_ok() {
+        let mut svm = setup();
+        let (authority, issuer) = new_issuer(&mut svm, "IslandDAO");
+
+        let ix = ix_create_event(&issuer, &authority.pubkey(), 42, EventKind::Conference, "Demo Day", true);
+        assert_eq!(send(&mut svm, &[ix], &authority, &[&authority]), Ok(()));
+
+        let (pda, bump) = event_pda(&issuer, 42);
+        assert_eq!(svm.get_account(&pda).unwrap().data.len(), 151);
+        let ev: Event = fetch(&svm, &pda);
+        assert_eq!(ev.issuer, issuer);
+        assert_eq!(ev.event_id, 42);
+        assert_eq!(ev.kind, EventKind::Conference);
+        assert!(ev.recurring);
+        assert_eq!(ev.name, "Demo Day");
+        assert_eq!(ev.metadata_hash, [7u8; 32]);
+        assert_eq!(ev.bump, bump);
+        // memcmp: issuer @8
+        let raw = svm.get_account(&pda).unwrap().data;
+        assert_eq!(&raw[8..40], issuer.as_ref());
+    }
+
+    #[test]
+    fn create_event_name_64_bytes_ok_65_fails_name_too_long() {
+        let mut svm = setup();
+        let (authority, issuer) = new_issuer(&mut svm, "IslandDAO");
+
+        let ok = ix_create_event(&issuer, &authority.pubkey(), 1, EventKind::Talk, &"α".repeat(32), true);
+        assert_eq!(send(&mut svm, &[ok], &authority, &[&authority]), Ok(()));
+
+        let long = format!("{}a", "α".repeat(32)); // 65 bytes
+        let bad = ix_create_event(&issuer, &authority.pubkey(), 2, EventKind::Talk, &long, true);
+        assert_custom(send(&mut svm, &[bad], &authority, &[&authority]), 0, NAME_TOO_LONG);
+    }
+
+    #[test]
+    fn create_event_by_non_authority_fails_has_one() {
+        let mut svm = setup();
+        let (_authority, issuer) = new_issuer(&mut svm, "IslandDAO");
+        let attacker = funded(&mut svm);
+
+        let ix = ix_create_event(&issuer, &attacker.pubkey(), 1, EventKind::Meetup, "Fake", true);
+        assert_custom(send(&mut svm, &[ix], &attacker, &[&attacker]), 0, CONSTRAINT_HAS_ONE);
+        assert!(svm.get_account(&event_pda(&issuer, 1).0).is_none());
+    }
+
+    #[test]
+    fn create_event_same_id_twice_fails_already_in_use() {
+        let mut svm = setup();
+        let (authority, issuer) = new_issuer(&mut svm, "IslandDAO");
+
+        let a = ix_create_event(&issuer, &authority.pubkey(), 5, EventKind::Workshop, "A", false);
+        assert_eq!(send(&mut svm, &[a], &authority, &[&authority]), Ok(()));
+        let b = ix_create_event(&issuer, &authority.pubkey(), 5, EventKind::Workshop, "B", false);
+        assert_custom(send(&mut svm, &[b], &authority, &[&authority]), 0, ALREADY_IN_USE);
     }
 }
