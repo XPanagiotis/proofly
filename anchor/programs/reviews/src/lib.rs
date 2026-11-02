@@ -36,4 +36,27 @@ pub mod reviews {
     ) -> Result<()> {
         handle_create_event(ctx, event_id, kind, name, metadata_hash, recurring)
     }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn create_session(
+        ctx: Context<CreateSession>,
+        session_id: u64,
+        starts_at: i64,
+        place: String,
+        metadata_hash: [u8; 32],
+        claim_start: i64,
+        claim_end: i64,
+        max_participants: u32,
+    ) -> Result<()> {
+        handle_create_session(
+            ctx,
+            session_id,
+            starts_at,
+            place,
+            metadata_hash,
+            claim_start,
+            claim_end,
+            max_participants,
+        )
+    }
 }

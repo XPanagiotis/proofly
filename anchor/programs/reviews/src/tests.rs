@@ -20,6 +20,10 @@ mod tests {
 
     // Error codes. Custom program errors are 6000 + index (error.rs).
     const NAME_TOO_LONG: u32 = 6000;
+    const NOT_RECURRING: u32 = 6001;
+    const INVALID_WINDOW: u32 = 6002;
+    const INVALID_CAP: u32 = 6003;
+    const EVENT_ISSUER_MISMATCH: u32 = 6004;
     // Anchor built-in: ErrorCode::ConstraintHasOne
     const CONSTRAINT_HAS_ONE: u32 = 2001;
     // System Program: SystemError::AccountAlreadyInUse
@@ -82,6 +86,10 @@ mod tests {
         Pubkey::find_program_address(&[EVENT_SEED, issuer.as_ref(), &event_id.to_le_bytes()], &PROGRAM_ID)
     }
 
+    fn session_pda(event: &Pubkey, session_id: u64) -> (Pubkey, u8) {
+        Pubkey::find_program_address(&[SESSION_SEED, event.as_ref(), &session_id.to_le_bytes()], &PROGRAM_ID)
+    }
+
     // ---------- instruction builders ----------
 
     fn ix_init_issuer(creator: &Pubkey, name: &str) -> Instruction {
@@ -138,6 +146,68 @@ mod tests {
             }
             .data(),
         }
+    }
+
+    const T0: i64 = 1_800_000_000;
+    const DAY: i64 = 86_400;
+
+    #[derive(Clone)]
+    struct SessionArgs {
+        session_id: u64,
+        place: String,
+        claim_start: i64,
+        claim_end: i64,
+        max_participants: u32,
+    }
+
+    impl SessionArgs {
+        fn new(session_id: u64) -> Self {
+            Self {
+                session_id,
+                place: "Πάτμος".to_string(),
+                claim_start: T0 - 3_600,
+                claim_end: T0 + DAY,
+                max_participants: 50,
+            }
+        }
+    }
+
+    fn ix_create_session(issuer: &Pubkey, event: &Pubkey, authority: &Pubkey, a: &SessionArgs) -> Instruction {
+        Instruction {
+            program_id: PROGRAM_ID,
+            accounts: crate::accounts::CreateSession {
+                issuer: *issuer,
+                event: *event,
+                session: session_pda(event, a.session_id).0,
+                authority: *authority,
+                system_program: system_program::ID,
+            }
+            .to_account_metas(None),
+            data: crate::instruction::CreateSession {
+                session_id: a.session_id,
+                starts_at: T0,
+                place: a.place.clone(),
+                metadata_hash: [9u8; 32],
+                claim_start: a.claim_start,
+                claim_end: a.claim_end,
+                max_participants: a.max_participants,
+            }
+            .data(),
+        }
+    }
+
+    /// Issuer + one event. Returns (authority, issuer PDA, event PDA).
+    fn new_event(svm: &mut LiteSVM, recurring: bool) -> (Keypair, Pubkey, Pubkey) {
+        let (authority, issuer) = new_issuer(svm, "IslandDAO");
+        let ix = ix_create_event(&issuer, &authority.pubkey(), 1, EventKind::Workshop, "Anchor 101", recurring);
+        assert_eq!(send(svm, &[ix], &authority, &[&authority]), Ok(()));
+        (authority, issuer, event_pda(&issuer, 1).0)
+    }
+
+    /// Sends create_session and returns the result.
+    fn try_session(svm: &mut LiteSVM, authority: &Keypair, issuer: &Pubkey, event: &Pubkey, a: &SessionArgs) -> Result<(), TransactionError> {
+        let ix = ix_create_session(issuer, event, &authority.pubkey(), a);
+        send(svm, &[ix], authority, &[authority])
     }
 
     /// Creates an issuer for a fresh funded creator. Returns (creator, issuer PDA).
@@ -344,5 +414,145 @@ mod tests {
         assert_eq!(send(&mut svm, &[a], &authority, &[&authority]), Ok(()));
         let b = ix_create_event(&issuer, &authority.pubkey(), 5, EventKind::Workshop, "B", false);
         assert_custom(send(&mut svm, &[b], &authority, &[&authority]), 0, ALREADY_IN_USE);
+    }
+
+    // ---------- create_session ----------
+
+    #[test]
+    fn create_session_ok_on_recurring_event() {
+        let mut svm = setup();
+        let (authority, issuer, event) = new_event(&mut svm, true);
+
+        for id in [1u64, 2] {
+            assert_eq!(try_session(&mut svm, &authority, &issuer, &event, &SessionArgs::new(id)), Ok(()));
+        }
+
+        let (pda, bump) = session_pda(&event, 2);
+        let raw = svm.get_account(&pda).unwrap().data;
+        assert_eq!(raw.len(), 197);
+        // memcmp: event @8, issuer @40
+        assert_eq!(&raw[8..40], event.as_ref());
+        assert_eq!(&raw[40..72], issuer.as_ref());
+
+        let s: Session = fetch(&svm, &pda);
+        assert_eq!(s.event, event);
+        assert_eq!(s.issuer, issuer);
+        assert_eq!(s.session_id, 2);
+        assert_eq!(s.starts_at, T0);
+        assert_eq!(s.place, "Πάτμος");
+        assert_eq!(s.metadata_hash, [9u8; 32]);
+        assert_eq!(s.claim_start, T0 - 3_600);
+        assert_eq!(s.claim_end, T0 + DAY);
+        assert_eq!(s.max_participants, 50);
+        assert_eq!(s.issued_count, 0);
+        assert_eq!(s.bump, bump);
+    }
+
+    #[test]
+    fn non_recurring_event_and_session_1_in_one_transaction_ok() {
+        let mut svm = setup();
+        let (authority, issuer) = new_issuer(&mut svm, "IslandDAO");
+        let event = event_pda(&issuer, 9).0;
+
+        let ixs = [
+            ix_create_event(&issuer, &authority.pubkey(), 9, EventKind::Talk, "Keynote", false),
+            ix_create_session(&issuer, &event, &authority.pubkey(), &SessionArgs::new(1)),
+        ];
+        assert_eq!(send(&mut svm, &ixs, &authority, &[&authority]), Ok(()));
+
+        let ev: Event = fetch(&svm, &event);
+        assert!(!ev.recurring);
+        let s: Session = fetch(&svm, &session_pda(&event, 1).0);
+        assert_eq!(s.event, event);
+        assert_eq!(s.session_id, 1);
+    }
+
+    /// Spec failure test 18
+    #[test]
+    fn t18_second_session_on_non_recurring_event_fails_not_recurring() {
+        let mut svm = setup();
+        let (authority, issuer, event) = new_event(&mut svm, false);
+
+        assert_eq!(try_session(&mut svm, &authority, &issuer, &event, &SessionArgs::new(1)), Ok(()));
+        let res = try_session(&mut svm, &authority, &issuer, &event, &SessionArgs::new(2));
+        assert_custom(res, 0, NOT_RECURRING);
+    }
+
+    /// Spec failure test 13: authority A signs with its own issuer A, but passes an event of issuer B.
+    #[test]
+    fn t13_session_on_event_of_other_issuer_fails_event_issuer_mismatch() {
+        let mut svm = setup();
+        let (authority_a, issuer_a) = new_issuer(&mut svm, "A");
+        let (_authority_b, _issuer_b, event_b) = new_event(&mut svm, true);
+
+        let res = try_session(&mut svm, &authority_a, &issuer_a, &event_b, &SessionArgs::new(1));
+        assert_custom(res, 0, EVENT_ISSUER_MISMATCH);
+        assert!(svm.get_account(&session_pda(&event_b, 1).0).is_none());
+    }
+
+    #[test]
+    fn create_session_by_non_authority_fails_has_one() {
+        let mut svm = setup();
+        let (_authority, issuer, event) = new_event(&mut svm, true);
+        let attacker = funded(&mut svm);
+
+        let res = try_session(&mut svm, &attacker, &issuer, &event, &SessionArgs::new(1));
+        assert_custom(res, 0, CONSTRAINT_HAS_ONE);
+    }
+
+    /// Spec failure test 19, plus the exact 7-day boundary.
+    #[test]
+    fn t19_invalid_window_fails_and_exact_7_days_ok() {
+        let mut svm = setup();
+        let (authority, issuer, event) = new_event(&mut svm, true);
+
+        let bad = [
+            (T0, T0),                // claim_end == claim_start
+            (T0, T0 - 1),            // claim_end < claim_start
+            (T0, T0 + 7 * DAY + 1),  // longer than 7 days
+            (i64::MIN, i64::MAX),    // claim_end - claim_start overflows
+        ];
+        for (i, (start, end)) in bad.into_iter().enumerate() {
+            let mut a = SessionArgs::new(10 + i as u64);
+            a.claim_start = start;
+            a.claim_end = end;
+            assert_custom(try_session(&mut svm, &authority, &issuer, &event, &a), 0, INVALID_WINDOW);
+        }
+
+        let mut a = SessionArgs::new(1);
+        a.claim_start = T0;
+        a.claim_end = T0 + 7 * DAY; // exactly 7 × 86400
+        assert_eq!(try_session(&mut svm, &authority, &issuer, &event, &a), Ok(()));
+    }
+
+    #[test]
+    fn invalid_cap_0_and_1001_fail_1_and_1000_ok() {
+        let mut svm = setup();
+        let (authority, issuer, event) = new_event(&mut svm, true);
+
+        for (id, cap) in [(1u64, 0u32), (2, 1001)] {
+            let mut a = SessionArgs::new(id);
+            a.max_participants = cap;
+            assert_custom(try_session(&mut svm, &authority, &issuer, &event, &a), 0, INVALID_CAP);
+        }
+        for (id, cap) in [(3u64, 1u32), (4, 1000)] {
+            let mut a = SessionArgs::new(id);
+            a.max_participants = cap;
+            assert_eq!(try_session(&mut svm, &authority, &issuer, &event, &a), Ok(()));
+        }
+    }
+
+    #[test]
+    fn place_48_bytes_ok_49_fails_name_too_long() {
+        let mut svm = setup();
+        let (authority, issuer, event) = new_event(&mut svm, true);
+
+        let mut a = SessionArgs::new(1);
+        a.place = "α".repeat(24); // 48 bytes
+        assert_eq!(try_session(&mut svm, &authority, &issuer, &event, &a), Ok(()));
+
+        let mut a = SessionArgs::new(2);
+        a.place = format!("{}a", "α".repeat(24)); // 49 bytes
+        assert_custom(try_session(&mut svm, &authority, &issuer, &event, &a), 0, NAME_TOO_LONG);
     }
 }
