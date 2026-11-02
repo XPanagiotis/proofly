@@ -11,7 +11,8 @@
     "format:check": "prettier --check .",
     "lint": "eslint",
     "setup": "npm run anchor-build && npm run codama:js",
-    "start": "next start"
+    "start": "next start",
+    "test": "tsx --test app/lib/*.test.ts"
   },
   "description": "Proofly: event participation credentials on Solana devnet and verifiable reviews",
   "keywords": [
@@ -53,6 +54,7 @@
     "eslint-config-next": "16.0.10",
     "prettier": "^3.6.2",
     "tailwindcss": "^4",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }
