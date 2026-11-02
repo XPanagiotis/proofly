@@ -6,7 +6,10 @@
  * @see https://github.com/codama-idl/codama
  */
 
+export * from "./closeReview";
 export * from "./createEvent";
 export * from "./createSession";
 export * from "./initIssuer";
+export * from "./issueCredential";
 export * from "./setClaimSigner";
+export * from "./writeReview";

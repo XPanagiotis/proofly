@@ -6,6 +6,9 @@
  * @see https://github.com/codama-idl/codama
  */
 
+export * from "./credential";
 export * from "./event";
 export * from "./issuer";
+export * from "./review";
 export * from "./session";
+export * from "./writeReviewCredential";

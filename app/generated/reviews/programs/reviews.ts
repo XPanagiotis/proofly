@@ -17,22 +17,30 @@ import {
   type ReadonlyUint8Array,
 } from "@solana/kit";
 import {
+  parseCloseReviewInstruction,
   parseCreateEventInstruction,
   parseCreateSessionInstruction,
   parseInitIssuerInstruction,
+  parseIssueCredentialInstruction,
   parseSetClaimSignerInstruction,
+  parseWriteReviewInstruction,
+  type ParsedCloseReviewInstruction,
   type ParsedCreateEventInstruction,
   type ParsedCreateSessionInstruction,
   type ParsedInitIssuerInstruction,
+  type ParsedIssueCredentialInstruction,
   type ParsedSetClaimSignerInstruction,
+  type ParsedWriteReviewInstruction,
 } from "../instructions";
 
 export const REVIEWS_PROGRAM_ADDRESS =
   "H9EN3buevcZxGkbfTBwUxtM4u7JGRB1vassBSRA9MBNf" as Address<"H9EN3buevcZxGkbfTBwUxtM4u7JGRB1vassBSRA9MBNf">;
 
 export enum ReviewsAccount {
+  Credential,
   Event,
   Issuer,
+  Review,
   Session,
 }
 
@@ -40,6 +48,17 @@ export function identifyReviewsAccount(
   account: { data: ReadonlyUint8Array } | ReadonlyUint8Array,
 ): ReviewsAccount {
   const data = "data" in account ? account.data : account;
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([145, 44, 68, 220, 67, 46, 100, 135]),
+      ),
+      0,
+    )
+  ) {
+    return ReviewsAccount.Credential;
+  }
   if (
     containsBytes(
       data,
@@ -66,6 +85,17 @@ export function identifyReviewsAccount(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([124, 63, 203, 215, 226, 30, 222, 15]),
+      ),
+      0,
+    )
+  ) {
+    return ReviewsAccount.Review;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
         new Uint8Array([243, 81, 72, 115, 214, 188, 72, 144]),
       ),
       0,
@@ -79,16 +109,30 @@ export function identifyReviewsAccount(
 }
 
 export enum ReviewsInstruction {
+  CloseReview,
   CreateEvent,
   CreateSession,
   InitIssuer,
+  IssueCredential,
   SetClaimSigner,
+  WriteReview,
 }
 
 export function identifyReviewsInstruction(
   instruction: { data: ReadonlyUint8Array } | ReadonlyUint8Array,
 ): ReviewsInstruction {
   const data = "data" in instruction ? instruction.data : instruction;
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([40, 68, 167, 50, 223, 182, 187, 66]),
+      ),
+      0,
+    )
+  ) {
+    return ReviewsInstruction.CloseReview;
+  }
   if (
     containsBytes(
       data,
@@ -126,12 +170,34 @@ export function identifyReviewsInstruction(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([255, 193, 171, 224, 68, 171, 194, 87]),
+      ),
+      0,
+    )
+  ) {
+    return ReviewsInstruction.IssueCredential;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
         new Uint8Array([23, 102, 135, 43, 161, 218, 136, 96]),
       ),
       0,
     )
   ) {
     return ReviewsInstruction.SetClaimSigner;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([103, 227, 176, 160, 73, 78, 63, 127]),
+      ),
+      0,
+    )
+  ) {
+    return ReviewsInstruction.WriteReview;
   }
   throw new Error(
     "The provided instruction could not be identified as a reviews instruction.",
@@ -142,6 +208,9 @@ export type ParsedReviewsInstruction<
   TProgram extends string = "H9EN3buevcZxGkbfTBwUxtM4u7JGRB1vassBSRA9MBNf",
 > =
   | ({
+      instructionType: ReviewsInstruction.CloseReview;
+    } & ParsedCloseReviewInstruction<TProgram>)
+  | ({
       instructionType: ReviewsInstruction.CreateEvent;
     } & ParsedCreateEventInstruction<TProgram>)
   | ({
@@ -151,14 +220,27 @@ export type ParsedReviewsInstruction<
       instructionType: ReviewsInstruction.InitIssuer;
     } & ParsedInitIssuerInstruction<TProgram>)
   | ({
+      instructionType: ReviewsInstruction.IssueCredential;
+    } & ParsedIssueCredentialInstruction<TProgram>)
+  | ({
       instructionType: ReviewsInstruction.SetClaimSigner;
-    } & ParsedSetClaimSignerInstruction<TProgram>);
+    } & ParsedSetClaimSignerInstruction<TProgram>)
+  | ({
+      instructionType: ReviewsInstruction.WriteReview;
+    } & ParsedWriteReviewInstruction<TProgram>);
 
 export function parseReviewsInstruction<TProgram extends string>(
   instruction: Instruction<TProgram> & InstructionWithData<ReadonlyUint8Array>,
 ): ParsedReviewsInstruction<TProgram> {
   const instructionType = identifyReviewsInstruction(instruction);
   switch (instructionType) {
+    case ReviewsInstruction.CloseReview: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: ReviewsInstruction.CloseReview,
+        ...parseCloseReviewInstruction(instruction),
+      };
+    }
     case ReviewsInstruction.CreateEvent: {
       assertIsInstructionWithAccounts(instruction);
       return {
@@ -180,11 +262,25 @@ export function parseReviewsInstruction<TProgram extends string>(
         ...parseInitIssuerInstruction(instruction),
       };
     }
+    case ReviewsInstruction.IssueCredential: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: ReviewsInstruction.IssueCredential,
+        ...parseIssueCredentialInstruction(instruction),
+      };
+    }
     case ReviewsInstruction.SetClaimSigner: {
       assertIsInstructionWithAccounts(instruction);
       return {
         instructionType: ReviewsInstruction.SetClaimSigner,
         ...parseSetClaimSignerInstruction(instruction),
+      };
+    }
+    case ReviewsInstruction.WriteReview: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: ReviewsInstruction.WriteReview,
+        ...parseWriteReviewInstruction(instruction),
       };
     }
     default:
