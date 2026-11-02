@@ -67,4 +67,8 @@ pub mod reviews {
     pub fn write_review(ctx: Context<WriteReview>, content_hash: [u8; 32], rating: u8) -> Result<()> {
         handle_write_review(ctx, content_hash, rating)
     }
+
+    pub fn close_review(ctx: Context<CloseReview>) -> Result<()> {
+        handle_close_review(ctx)
+    }
 }

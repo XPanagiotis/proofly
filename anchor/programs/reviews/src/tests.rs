@@ -286,6 +286,18 @@ mod tests {
         }
     }
 
+    fn ix_close_review(review: &Pubkey, author: &Pubkey) -> Instruction {
+        Instruction {
+            program_id: PROGRAM_ID,
+            accounts: crate::accounts::CloseReview {
+                review: *review,
+                author: *author,
+            }
+            .to_account_metas(None),
+            data: crate::instruction::CloseReview {}.data(),
+        }
+    }
+
     /// Sends write_review with the author's own Participation credential for this session.
     fn try_review(svm: &mut LiteSVM, issuer: &Pubkey, session: &Pubkey, author: &Keypair, rating: u8) -> Result<(), TransactionError> {
         let credential = credential_pda(session, &author.pubkey(), CredentialKind::Participation).0;
@@ -906,5 +918,45 @@ mod tests {
         let author = participant(&mut svm, &f);
         assert_eq!(try_review(&mut svm, &f.issuer, &f.session, &author, 5), Ok(()));
         assert_custom(try_review(&mut svm, &f.issuer, &f.session, &author, 3), 0, ALREADY_IN_USE);
+    }
+
+    // ---------- close_review ----------
+
+    #[test]
+    fn close_review_returns_deposit_and_allows_new_review() {
+        let mut svm = setup();
+        let f = fixture(&mut svm);
+        let author = participant(&mut svm, &f);
+        assert_eq!(try_review(&mut svm, &f.issuer, &f.session, &author, 2), Ok(()));
+
+        let review = review_pda(&f.session, &author.pubkey()).0;
+        let deposit = svm.get_account(&review).unwrap().lamports;
+        let before = svm.get_balance(&author.pubkey()).unwrap();
+
+        let ix = ix_close_review(&review, &author.pubkey());
+        assert_eq!(send(&mut svm, &[ix], &author, &[&author]), Ok(()));
+
+        assert!(svm.get_account(&review).map_or(true, |a| a.lamports == 0));
+        let after = svm.get_balance(&author.pubkey()).unwrap();
+        assert_eq!(after, before + deposit - 5_000); // minus one signature fee
+
+        // A5: withdraw, then a new review for the same session.
+        assert_eq!(try_review(&mut svm, &f.issuer, &f.session, &author, 5), Ok(()));
+        let r: Review = fetch(&svm, &review);
+        assert_eq!(r.rating, 5);
+    }
+
+    #[test]
+    fn t14_close_review_of_other_author_fails_constraint_seeds() {
+        let mut svm = setup();
+        let f = fixture(&mut svm);
+        let author = participant(&mut svm, &f);
+        assert_eq!(try_review(&mut svm, &f.issuer, &f.session, &author, 5), Ok(()));
+        let review = review_pda(&f.session, &author.pubkey()).0;
+
+        let other = funded(&mut svm);
+        let ix = ix_close_review(&review, &other.pubkey());
+        assert_custom(send(&mut svm, &[ix], &other, &[&other]), 0, CONSTRAINT_SEEDS);
+        assert!(svm.get_account(&review).is_some());
     }
 }
