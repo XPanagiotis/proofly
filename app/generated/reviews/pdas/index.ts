@@ -8,7 +8,9 @@
 
 export * from "./credential";
 export * from "./event";
+export * from "./issueExpertiseCredential";
 export * from "./issuer";
 export * from "./review";
 export * from "./session";
+export * from "./topic";
 export * from "./writeReviewCredential";

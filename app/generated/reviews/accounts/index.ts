@@ -11,3 +11,4 @@ export * from "./event";
 export * from "./issuer";
 export * from "./review";
 export * from "./session";
+export * from "./topic";

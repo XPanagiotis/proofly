@@ -20,15 +20,21 @@ import {
   parseCloseReviewInstruction,
   parseCreateEventInstruction,
   parseCreateSessionInstruction,
+  parseCreateTopicInstruction,
   parseInitIssuerInstruction,
   parseIssueCredentialInstruction,
+  parseIssueExpertiseInstruction,
+  parseRevokeCredentialInstruction,
   parseSetClaimSignerInstruction,
   parseWriteReviewInstruction,
   type ParsedCloseReviewInstruction,
   type ParsedCreateEventInstruction,
   type ParsedCreateSessionInstruction,
+  type ParsedCreateTopicInstruction,
   type ParsedInitIssuerInstruction,
   type ParsedIssueCredentialInstruction,
+  type ParsedIssueExpertiseInstruction,
+  type ParsedRevokeCredentialInstruction,
   type ParsedSetClaimSignerInstruction,
   type ParsedWriteReviewInstruction,
 } from "../instructions";
@@ -42,6 +48,7 @@ export enum ReviewsAccount {
   Issuer,
   Review,
   Session,
+  Topic,
 }
 
 export function identifyReviewsAccount(
@@ -103,6 +110,17 @@ export function identifyReviewsAccount(
   ) {
     return ReviewsAccount.Session;
   }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([181, 15, 35, 125, 85, 137, 67, 106]),
+      ),
+      0,
+    )
+  ) {
+    return ReviewsAccount.Topic;
+  }
   throw new Error(
     "The provided account could not be identified as a reviews account.",
   );
@@ -112,8 +130,11 @@ export enum ReviewsInstruction {
   CloseReview,
   CreateEvent,
   CreateSession,
+  CreateTopic,
   InitIssuer,
   IssueCredential,
+  IssueExpertise,
+  RevokeCredential,
   SetClaimSigner,
   WriteReview,
 }
@@ -159,6 +180,17 @@ export function identifyReviewsInstruction(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([17, 149, 231, 194, 81, 173, 176, 41]),
+      ),
+      0,
+    )
+  ) {
+    return ReviewsInstruction.CreateTopic;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
         new Uint8Array([186, 77, 49, 118, 203, 47, 30, 79]),
       ),
       0,
@@ -176,6 +208,28 @@ export function identifyReviewsInstruction(
     )
   ) {
     return ReviewsInstruction.IssueCredential;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([140, 242, 247, 133, 91, 196, 95, 44]),
+      ),
+      0,
+    )
+  ) {
+    return ReviewsInstruction.IssueExpertise;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([38, 123, 95, 95, 223, 158, 169, 87]),
+      ),
+      0,
+    )
+  ) {
+    return ReviewsInstruction.RevokeCredential;
   }
   if (
     containsBytes(
@@ -217,11 +271,20 @@ export type ParsedReviewsInstruction<
       instructionType: ReviewsInstruction.CreateSession;
     } & ParsedCreateSessionInstruction<TProgram>)
   | ({
+      instructionType: ReviewsInstruction.CreateTopic;
+    } & ParsedCreateTopicInstruction<TProgram>)
+  | ({
       instructionType: ReviewsInstruction.InitIssuer;
     } & ParsedInitIssuerInstruction<TProgram>)
   | ({
       instructionType: ReviewsInstruction.IssueCredential;
     } & ParsedIssueCredentialInstruction<TProgram>)
+  | ({
+      instructionType: ReviewsInstruction.IssueExpertise;
+    } & ParsedIssueExpertiseInstruction<TProgram>)
+  | ({
+      instructionType: ReviewsInstruction.RevokeCredential;
+    } & ParsedRevokeCredentialInstruction<TProgram>)
   | ({
       instructionType: ReviewsInstruction.SetClaimSigner;
     } & ParsedSetClaimSignerInstruction<TProgram>)
@@ -255,6 +318,13 @@ export function parseReviewsInstruction<TProgram extends string>(
         ...parseCreateSessionInstruction(instruction),
       };
     }
+    case ReviewsInstruction.CreateTopic: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: ReviewsInstruction.CreateTopic,
+        ...parseCreateTopicInstruction(instruction),
+      };
+    }
     case ReviewsInstruction.InitIssuer: {
       assertIsInstructionWithAccounts(instruction);
       return {
@@ -267,6 +337,20 @@ export function parseReviewsInstruction<TProgram extends string>(
       return {
         instructionType: ReviewsInstruction.IssueCredential,
         ...parseIssueCredentialInstruction(instruction),
+      };
+    }
+    case ReviewsInstruction.IssueExpertise: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: ReviewsInstruction.IssueExpertise,
+        ...parseIssueExpertiseInstruction(instruction),
+      };
+    }
+    case ReviewsInstruction.RevokeCredential: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: ReviewsInstruction.RevokeCredential,
+        ...parseRevokeCredentialInstruction(instruction),
       };
     }
     case ReviewsInstruction.SetClaimSigner: {
