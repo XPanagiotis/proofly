@@ -2,13 +2,9 @@
 
 Live demo (Solana devnet): https://proofly-chi-two.vercel.app
 
-Next.js starter with Tailwind CSS, `@solana/kit`, and an Anchor vault program example.
+Proofly: a reputation layer for events. Participation credentials on Solana devnet unlock one verifiable review per session. Built on the `solana-foundation/templates/kit/nextjs-anchor` template (Next.js, Tailwind CSS, `@solana/kit`, Anchor). The source of truth is [`docs/spec.md`](docs/spec.md).
 
 ## Getting Started
-
-```shell
-npx -y create-solana-dapp@latest -t solana-foundation/templates/kit/proofly
-```
 
 ```shell
 npm install
@@ -16,14 +12,14 @@ npm run setup   # Builds the Anchor program and generates the TypeScript client
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000), connect your wallet, and interact with the vault.
+Open [http://localhost:3000](http://localhost:3000), and connect your wallet.
 
 ## What's Included
 
 - **Wallet connection** via wallet-standard with auto-discovery and dropdown UI
 - **Cluster switching** — devnet, testnet, mainnet, and localnet from the header
 - **Wallet balance** display with airdrop button (devnet/testnet/localnet)
-- **SOL Vault program** — deposit and withdraw SOL from a personal PDA vault
+- **`reviews` program** — issuers, events, sessions, credentials and reviews (Anchor)
 - **Toast notifications** with explorer links for every transaction
 - **Error handling** — human-readable messages for common Solana and program errors
 - **Codama-generated client** — type-safe program interactions using `@solana/kit`
@@ -49,9 +45,8 @@ Open [http://localhost:3000](http://localhost:3000), connect your wallet, and in
 │   │   ├── grid-background.tsx  # Solana-branded decorative grid
 │   │   ├── providers.tsx        # Wallet + theme providers
 │   │   ├── theme-toggle.tsx     # Light/dark mode toggle
-│   │   ├── vault-card.tsx       # Vault deposit/withdraw UI
 │   │   └── wallet-button.tsx    # Wallet connect/disconnect dropdown
-│   ├── generated/vault/        # Codama-generated program client
+│   ├── generated/reviews/      # Codama-generated program client
 │   ├── lib/
 │   │   ├── wallet/             # Wallet-standard connection layer
 │   │   │   ├── types.ts        # Wallet types
@@ -68,7 +63,7 @@ Open [http://localhost:3000](http://localhost:3000), connect your wallet, and in
 │   │   └── explorer.ts         # Explorer URL builder + address helpers
 │   └── page.tsx                # Main page
 ├── anchor/                     # Anchor workspace
-│   └── programs/vault/         # Vault program (Rust)
+│   └── programs/reviews/       # Proofly program (Rust)
 └── codama.json                 # Codama client generation config
 ```
 
@@ -95,11 +90,11 @@ To test against a local validator instead of devnet:
 
 3. **Switch to localnet** in the app using the cluster selector in the header.
 
-## Deploy Your Own Vault
+## Deploying the Program
 
-The included vault program is already deployed to devnet. To deploy your own:
+Program ID: `H9EN3buevcZxGkbfTBwUxtM4u7JGRB1vassBSRA9MBNf` (not yet deployed to devnet).
 
-> **Note:** `npm run setup` and `npm run anchor-build` pass `--ignore-keys` to `anchor build` so the program keeps the devnet program ID shipped with this template (`F4jZpgbtTb6RWNWq6v35fUeiAsRJMrDczVPv9U23yXjB`). Anchor 1.x otherwise generates a fresh program keypair on build and rewrites `declare_id!`. The steps below build without that flag on purpose, so Anchor syncs your own program ID before deploying.
+> **Note:** `npm run setup` and `npm run anchor-build` pass `--ignore-keys` to `anchor build` so the program keeps the program ID above. Anchor 1.x otherwise generates a fresh program keypair on build if `target/deploy/reviews-keypair.json` is missing, and rewrites `declare_id!`. The steps below are for a fresh program ID only.
 
 ### Prerequisites
 
@@ -148,7 +143,7 @@ npm run anchor-build   # Build the program first
 npm run anchor-test    # Run tests
 ```
 
-The tests are in `anchor/programs/vault/src/tests.rs` and automatically use the program ID from `declare_id!`.
+The tests are in `anchor/programs/reviews/src/tests.rs` and automatically use the program ID from `declare_id!`.
 
 ## Regenerating the Client
 

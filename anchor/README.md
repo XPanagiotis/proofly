@@ -1,76 +1,25 @@
-# Anchor Vault Program
+# Anchor program: `reviews`
 
-This template includes a simple SOL vault program built with [Anchor](https://www.anchor-lang.com/).
+The Proofly on-chain program, built with [Anchor](https://www.anchor-lang.com/) 1.1.2. Accounts, seeds, instructions and errors follow [`docs/spec.md`](../docs/spec.md) (On-chain program).
 
-## Pre-deployed Program
+Program ID: `H9EN3buevcZxGkbfTBwUxtM4u7JGRB1vassBSRA9MBNf` (not yet deployed to devnet).
 
-The vault program is deployed on **devnet** at:
+## Layout
 
-```
-F4jZpgbtTb6RWNWq6v35fUeiAsRJMrDczVPv9U23yXjB
-```
+- `programs/reviews/src/state.rs`: the 6 accounts (`Issuer`, `Event`, `Session`, `Topic`, `Credential`, `Review`). Field order defines the memcmp offsets.
+- `programs/reviews/src/constants.rs`: PDA seeds and limits.
+- `programs/reviews/src/error.rs`: `ReviewsError`, codes 6000+ in locked order.
+- `programs/reviews/src/instructions/`: one file per instruction.
+- `programs/reviews/src/tests.rs`: Rust + LiteSVM tests.
 
-You can interact with it immediately by connecting your wallet to devnet.
+## Build and test
 
-## Deploying Your Own Program
-
-To deploy your own version of the program:
-
-### 1. Generate a new program keypair
+From the repo root:
 
 ```bash
-cd anchor
-solana-keygen new -o target/deploy/vault-keypair.json
+npm run anchor-build   # anchor build --ignore-keys
+npm run anchor-test    # build, then cargo test
+npm run codama:js      # regenerate app/generated/reviews from the IDL
 ```
 
-### 2. Get the new program ID
-
-```bash
-solana address -k target/deploy/vault-keypair.json
-```
-
-### 3. Update the program ID
-
-Update the program ID in these files:
-
-- `anchor/Anchor.toml` - Update `vault = "..."` under `[programs.devnet]`
-- `anchor/programs/vault/src/lib.rs` - Update `declare_id!("...")`
-
-### 4. Build and deploy
-
-```bash
-# Build the program
-anchor build
-
-# Get devnet SOL for deployment (~2 SOL needed)
-solana airdrop 2 --url devnet
-
-# Deploy to devnet
-anchor deploy --provider.cluster devnet
-```
-
-### 5. Regenerate the TypeScript client
-
-```bash
-cd ..
-npm run codama:js
-```
-
-This updates the generated client code in `app/generated/vault/` with your new program ID.
-
-## Program Overview
-
-The vault program allows users to:
-
-- **Deposit**: Send SOL to a personal vault PDA (Program Derived Address)
-- **Withdraw**: Retrieve all SOL from your vault
-
-Each user gets their own vault derived from their wallet address.
-
-## Testing
-
-Run the Anchor tests:
-
-```bash
-anchor test --skip-deploy
-```
+`--ignore-keys` keeps the program ID above. Without it, Anchor 1.x generates a new program keypair if `target/deploy/reviews-keypair.json` is missing and rewrites `declare_id!`.

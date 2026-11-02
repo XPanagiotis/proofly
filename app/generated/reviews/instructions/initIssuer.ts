@@ -7,6 +7,8 @@
  */
 
 import {
+  addDecoderSizePrefix,
+  addEncoderSizePrefix,
   combineCodec,
   fixDecoderSize,
   fixEncoderSize,
@@ -14,15 +16,17 @@ import {
   getBytesEncoder,
   getStructDecoder,
   getStructEncoder,
-  getU64Decoder,
-  getU64Encoder,
+  getU32Decoder,
+  getU32Encoder,
+  getUtf8Decoder,
+  getUtf8Encoder,
   transformEncoder,
   type AccountMeta,
   type AccountSignerMeta,
   type Address,
-  type FixedSizeCodec,
-  type FixedSizeDecoder,
-  type FixedSizeEncoder,
+  type Codec,
+  type Decoder,
+  type Encoder,
   type Instruction,
   type InstructionWithAccounts,
   type InstructionWithData,
@@ -32,26 +36,26 @@ import {
   type WritableAccount,
   type WritableSignerAccount,
 } from "@solana/kit";
-import { findVaultPda } from "../pdas";
-import { VAULT_PROGRAM_ADDRESS } from "../programs";
+import { findIssuerPda } from "../pdas";
+import { REVIEWS_PROGRAM_ADDRESS } from "../programs";
 import {
   expectAddress,
   getAccountMetaFactory,
   type ResolvedAccount,
 } from "../shared";
 
-export const DEPOSIT_DISCRIMINATOR = new Uint8Array([
-  242, 35, 198, 137, 82, 225, 242, 182,
+export const INIT_ISSUER_DISCRIMINATOR = new Uint8Array([
+  186, 77, 49, 118, 203, 47, 30, 79,
 ]);
 
-export function getDepositDiscriminatorBytes() {
-  return fixEncoderSize(getBytesEncoder(), 8).encode(DEPOSIT_DISCRIMINATOR);
+export function getInitIssuerDiscriminatorBytes() {
+  return fixEncoderSize(getBytesEncoder(), 8).encode(INIT_ISSUER_DISCRIMINATOR);
 }
 
-export type DepositInstruction<
-  TProgram extends string = typeof VAULT_PROGRAM_ADDRESS,
-  TAccountSigner extends string | AccountMeta<string> = string,
-  TAccountVault extends string | AccountMeta<string> = string,
+export type InitIssuerInstruction<
+  TProgram extends string = typeof REVIEWS_PROGRAM_ADDRESS,
+  TAccountIssuer extends string | AccountMeta<string> = string,
+  TAccountCreator extends string | AccountMeta<string> = string,
   TAccountSystemProgram extends string | AccountMeta<string> =
     "11111111111111111111111111111111",
   TRemainingAccounts extends readonly AccountMeta<string>[] = [],
@@ -59,13 +63,13 @@ export type DepositInstruction<
   InstructionWithData<ReadonlyUint8Array> &
   InstructionWithAccounts<
     [
-      TAccountSigner extends string
-        ? WritableSignerAccount<TAccountSigner> &
-            AccountSignerMeta<TAccountSigner>
-        : TAccountSigner,
-      TAccountVault extends string
-        ? WritableAccount<TAccountVault>
-        : TAccountVault,
+      TAccountIssuer extends string
+        ? WritableAccount<TAccountIssuer>
+        : TAccountIssuer,
+      TAccountCreator extends string
+        ? WritableSignerAccount<TAccountCreator> &
+            AccountSignerMeta<TAccountCreator>
+        : TAccountCreator,
       TAccountSystemProgram extends string
         ? ReadonlyAccount<TAccountSystemProgram>
         : TAccountSystemProgram,
@@ -73,78 +77,78 @@ export type DepositInstruction<
     ]
   >;
 
-export type DepositInstructionData = {
+export type InitIssuerInstructionData = {
   discriminator: ReadonlyUint8Array;
-  amount: bigint;
+  name: string;
 };
 
-export type DepositInstructionDataArgs = { amount: number | bigint };
+export type InitIssuerInstructionDataArgs = { name: string };
 
-export function getDepositInstructionDataEncoder(): FixedSizeEncoder<DepositInstructionDataArgs> {
+export function getInitIssuerInstructionDataEncoder(): Encoder<InitIssuerInstructionDataArgs> {
   return transformEncoder(
     getStructEncoder([
       ["discriminator", fixEncoderSize(getBytesEncoder(), 8)],
-      ["amount", getU64Encoder()],
+      ["name", addEncoderSizePrefix(getUtf8Encoder(), getU32Encoder())],
     ]),
-    (value) => ({ ...value, discriminator: DEPOSIT_DISCRIMINATOR }),
+    (value) => ({ ...value, discriminator: INIT_ISSUER_DISCRIMINATOR }),
   );
 }
 
-export function getDepositInstructionDataDecoder(): FixedSizeDecoder<DepositInstructionData> {
+export function getInitIssuerInstructionDataDecoder(): Decoder<InitIssuerInstructionData> {
   return getStructDecoder([
     ["discriminator", fixDecoderSize(getBytesDecoder(), 8)],
-    ["amount", getU64Decoder()],
+    ["name", addDecoderSizePrefix(getUtf8Decoder(), getU32Decoder())],
   ]);
 }
 
-export function getDepositInstructionDataCodec(): FixedSizeCodec<
-  DepositInstructionDataArgs,
-  DepositInstructionData
+export function getInitIssuerInstructionDataCodec(): Codec<
+  InitIssuerInstructionDataArgs,
+  InitIssuerInstructionData
 > {
   return combineCodec(
-    getDepositInstructionDataEncoder(),
-    getDepositInstructionDataDecoder(),
+    getInitIssuerInstructionDataEncoder(),
+    getInitIssuerInstructionDataDecoder(),
   );
 }
 
-export type DepositAsyncInput<
-  TAccountSigner extends string = string,
-  TAccountVault extends string = string,
+export type InitIssuerAsyncInput<
+  TAccountIssuer extends string = string,
+  TAccountCreator extends string = string,
   TAccountSystemProgram extends string = string,
 > = {
-  signer: TransactionSigner<TAccountSigner>;
-  vault?: Address<TAccountVault>;
+  issuer?: Address<TAccountIssuer>;
+  creator: TransactionSigner<TAccountCreator>;
   systemProgram?: Address<TAccountSystemProgram>;
-  amount: DepositInstructionDataArgs["amount"];
+  name: InitIssuerInstructionDataArgs["name"];
 };
 
-export async function getDepositInstructionAsync<
-  TAccountSigner extends string,
-  TAccountVault extends string,
+export async function getInitIssuerInstructionAsync<
+  TAccountIssuer extends string,
+  TAccountCreator extends string,
   TAccountSystemProgram extends string,
-  TProgramAddress extends Address = typeof VAULT_PROGRAM_ADDRESS,
+  TProgramAddress extends Address = typeof REVIEWS_PROGRAM_ADDRESS,
 >(
-  input: DepositAsyncInput<
-    TAccountSigner,
-    TAccountVault,
+  input: InitIssuerAsyncInput<
+    TAccountIssuer,
+    TAccountCreator,
     TAccountSystemProgram
   >,
   config?: { programAddress?: TProgramAddress },
 ): Promise<
-  DepositInstruction<
+  InitIssuerInstruction<
     TProgramAddress,
-    TAccountSigner,
-    TAccountVault,
+    TAccountIssuer,
+    TAccountCreator,
     TAccountSystemProgram
   >
 > {
   // Program address.
-  const programAddress = config?.programAddress ?? VAULT_PROGRAM_ADDRESS;
+  const programAddress = config?.programAddress ?? REVIEWS_PROGRAM_ADDRESS;
 
   // Original accounts.
   const originalAccounts = {
-    signer: { value: input.signer ?? null, isWritable: true },
-    vault: { value: input.vault ?? null, isWritable: true },
+    issuer: { value: input.issuer ?? null, isWritable: true },
+    creator: { value: input.creator ?? null, isWritable: true },
     systemProgram: { value: input.systemProgram ?? null, isWritable: false },
   };
   const accounts = originalAccounts as Record<
@@ -156,9 +160,9 @@ export async function getDepositInstructionAsync<
   const args = { ...input };
 
   // Resolve default values.
-  if (!accounts.vault.value) {
-    accounts.vault.value = await findVaultPda({
-      signer: expectAddress(accounts.signer.value),
+  if (!accounts.issuer.value) {
+    accounts.issuer.value = await findIssuerPda({
+      creator: expectAddress(accounts.creator.value),
     });
   }
   if (!accounts.systemProgram.value) {
@@ -169,54 +173,58 @@ export async function getDepositInstructionAsync<
   const getAccountMeta = getAccountMetaFactory(programAddress, "programId");
   return Object.freeze({
     accounts: [
-      getAccountMeta(accounts.signer),
-      getAccountMeta(accounts.vault),
+      getAccountMeta(accounts.issuer),
+      getAccountMeta(accounts.creator),
       getAccountMeta(accounts.systemProgram),
     ],
-    data: getDepositInstructionDataEncoder().encode(
-      args as DepositInstructionDataArgs,
+    data: getInitIssuerInstructionDataEncoder().encode(
+      args as InitIssuerInstructionDataArgs,
     ),
     programAddress,
-  } as DepositInstruction<
+  } as InitIssuerInstruction<
     TProgramAddress,
-    TAccountSigner,
-    TAccountVault,
+    TAccountIssuer,
+    TAccountCreator,
     TAccountSystemProgram
   >);
 }
 
-export type DepositInput<
-  TAccountSigner extends string = string,
-  TAccountVault extends string = string,
+export type InitIssuerInput<
+  TAccountIssuer extends string = string,
+  TAccountCreator extends string = string,
   TAccountSystemProgram extends string = string,
 > = {
-  signer: TransactionSigner<TAccountSigner>;
-  vault: Address<TAccountVault>;
+  issuer: Address<TAccountIssuer>;
+  creator: TransactionSigner<TAccountCreator>;
   systemProgram?: Address<TAccountSystemProgram>;
-  amount: DepositInstructionDataArgs["amount"];
+  name: InitIssuerInstructionDataArgs["name"];
 };
 
-export function getDepositInstruction<
-  TAccountSigner extends string,
-  TAccountVault extends string,
+export function getInitIssuerInstruction<
+  TAccountIssuer extends string,
+  TAccountCreator extends string,
   TAccountSystemProgram extends string,
-  TProgramAddress extends Address = typeof VAULT_PROGRAM_ADDRESS,
+  TProgramAddress extends Address = typeof REVIEWS_PROGRAM_ADDRESS,
 >(
-  input: DepositInput<TAccountSigner, TAccountVault, TAccountSystemProgram>,
+  input: InitIssuerInput<
+    TAccountIssuer,
+    TAccountCreator,
+    TAccountSystemProgram
+  >,
   config?: { programAddress?: TProgramAddress },
-): DepositInstruction<
+): InitIssuerInstruction<
   TProgramAddress,
-  TAccountSigner,
-  TAccountVault,
+  TAccountIssuer,
+  TAccountCreator,
   TAccountSystemProgram
 > {
   // Program address.
-  const programAddress = config?.programAddress ?? VAULT_PROGRAM_ADDRESS;
+  const programAddress = config?.programAddress ?? REVIEWS_PROGRAM_ADDRESS;
 
   // Original accounts.
   const originalAccounts = {
-    signer: { value: input.signer ?? null, isWritable: true },
-    vault: { value: input.vault ?? null, isWritable: true },
+    issuer: { value: input.issuer ?? null, isWritable: true },
+    creator: { value: input.creator ?? null, isWritable: true },
     systemProgram: { value: input.systemProgram ?? null, isWritable: false },
   };
   const accounts = originalAccounts as Record<
@@ -236,43 +244,43 @@ export function getDepositInstruction<
   const getAccountMeta = getAccountMetaFactory(programAddress, "programId");
   return Object.freeze({
     accounts: [
-      getAccountMeta(accounts.signer),
-      getAccountMeta(accounts.vault),
+      getAccountMeta(accounts.issuer),
+      getAccountMeta(accounts.creator),
       getAccountMeta(accounts.systemProgram),
     ],
-    data: getDepositInstructionDataEncoder().encode(
-      args as DepositInstructionDataArgs,
+    data: getInitIssuerInstructionDataEncoder().encode(
+      args as InitIssuerInstructionDataArgs,
     ),
     programAddress,
-  } as DepositInstruction<
+  } as InitIssuerInstruction<
     TProgramAddress,
-    TAccountSigner,
-    TAccountVault,
+    TAccountIssuer,
+    TAccountCreator,
     TAccountSystemProgram
   >);
 }
 
-export type ParsedDepositInstruction<
-  TProgram extends string = typeof VAULT_PROGRAM_ADDRESS,
+export type ParsedInitIssuerInstruction<
+  TProgram extends string = typeof REVIEWS_PROGRAM_ADDRESS,
   TAccountMetas extends readonly AccountMeta[] = readonly AccountMeta[],
 > = {
   programAddress: Address<TProgram>;
   accounts: {
-    signer: TAccountMetas[0];
-    vault: TAccountMetas[1];
+    issuer: TAccountMetas[0];
+    creator: TAccountMetas[1];
     systemProgram: TAccountMetas[2];
   };
-  data: DepositInstructionData;
+  data: InitIssuerInstructionData;
 };
 
-export function parseDepositInstruction<
+export function parseInitIssuerInstruction<
   TProgram extends string,
   TAccountMetas extends readonly AccountMeta[],
 >(
   instruction: Instruction<TProgram> &
     InstructionWithAccounts<TAccountMetas> &
     InstructionWithData<ReadonlyUint8Array>,
-): ParsedDepositInstruction<TProgram, TAccountMetas> {
+): ParsedInitIssuerInstruction<TProgram, TAccountMetas> {
   if (instruction.accounts.length < 3) {
     // TODO: Coded error.
     throw new Error("Not enough accounts");
@@ -286,10 +294,10 @@ export function parseDepositInstruction<
   return {
     programAddress: instruction.programAddress,
     accounts: {
-      signer: getNextAccount(),
-      vault: getNextAccount(),
+      issuer: getNextAccount(),
+      creator: getNextAccount(),
       systemProgram: getNextAccount(),
     },
-    data: getDepositInstructionDataDecoder().decode(instruction.data),
+    data: getInitIssuerInstructionDataDecoder().decode(instruction.data),
   };
 }
