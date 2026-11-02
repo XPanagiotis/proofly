@@ -20,6 +20,8 @@ mod tests {
 
     // Error codes. Custom program errors are 6000 + index (error.rs).
     const NAME_TOO_LONG: u32 = 6000;
+    // Anchor built-in: ErrorCode::ConstraintHasOne
+    const CONSTRAINT_HAS_ONE: u32 = 2001;
     // System Program: SystemError::AccountAlreadyInUse
     const ALREADY_IN_USE: u32 = 0;
 
@@ -92,6 +94,27 @@ mod tests {
             }
             .data(),
         }
+    }
+
+    fn ix_set_claim_signer(issuer: &Pubkey, authority: &Pubkey, claim_signer: Option<Pubkey>) -> Instruction {
+        Instruction {
+            program_id: PROGRAM_ID,
+            accounts: crate::accounts::SetClaimSigner {
+                issuer: *issuer,
+                authority: *authority,
+            }
+            .to_account_metas(None),
+            data: crate::instruction::SetClaimSigner { claim_signer }.data(),
+        }
+    }
+
+    /// Creates an issuer for a fresh funded creator. Returns (creator, issuer PDA).
+    fn new_issuer(svm: &mut LiteSVM, name: &str) -> (Keypair, Pubkey) {
+        let creator = funded(svm);
+        let res = send(svm, &[ix_init_issuer(&creator.pubkey(), name)], &creator, &[&creator]);
+        assert_eq!(res, Ok(()));
+        let pda = issuer_pda(&creator.pubkey()).0;
+        (creator, pda)
     }
 
     // ---------- layout ----------
@@ -180,5 +203,54 @@ mod tests {
 
         let issuer: Issuer = fetch(&svm, &issuer_pda(&creator.pubkey()).0);
         assert_eq!(issuer.name, "A");
+    }
+
+    // ---------- set_claim_signer ----------
+
+    #[test]
+    fn set_claim_signer_some_then_none_ok() {
+        let mut svm = setup();
+        let (authority, issuer) = new_issuer(&mut svm, "IslandDAO");
+        let signer = Keypair::new();
+
+        let res = send(&mut svm, &[ix_set_claim_signer(&issuer, &authority.pubkey(), Some(signer.pubkey()))], &authority, &[&authority]);
+        assert_eq!(res, Ok(()));
+        let acc: Issuer = fetch(&svm, &issuer);
+        assert_eq!(acc.claim_signer, Some(signer.pubkey()));
+
+        let res = send(&mut svm, &[ix_set_claim_signer(&issuer, &authority.pubkey(), None)], &authority, &[&authority]);
+        assert_eq!(res, Ok(()));
+        let acc: Issuer = fetch(&svm, &issuer);
+        assert_eq!(acc.claim_signer, None);
+        // nothing else changed
+        assert_eq!(acc.authority, authority.pubkey());
+        assert_eq!(acc.name, "IslandDAO");
+    }
+
+    #[test]
+    fn set_claim_signer_by_non_authority_fails_has_one() {
+        let mut svm = setup();
+        let (_authority, issuer) = new_issuer(&mut svm, "IslandDAO");
+        let attacker = funded(&mut svm);
+
+        let res = send(&mut svm, &[ix_set_claim_signer(&issuer, &attacker.pubkey(), Some(attacker.pubkey()))], &attacker, &[&attacker]);
+        assert_custom(res, 0, CONSTRAINT_HAS_ONE);
+
+        let acc: Issuer = fetch(&svm, &issuer);
+        assert_eq!(acc.claim_signer, None);
+    }
+
+    #[test]
+    fn claim_signer_cannot_set_claim_signer() {
+        // The claim signer is not the authority: it cannot replace or re-enable itself.
+        let mut svm = setup();
+        let (authority, issuer) = new_issuer(&mut svm, "IslandDAO");
+        let signer = funded(&mut svm);
+        let res = send(&mut svm, &[ix_set_claim_signer(&issuer, &authority.pubkey(), Some(signer.pubkey()))], &authority, &[&authority]);
+        assert_eq!(res, Ok(()));
+
+        let other = Keypair::new();
+        let res = send(&mut svm, &[ix_set_claim_signer(&issuer, &signer.pubkey(), Some(other.pubkey()))], &signer, &[&signer]);
+        assert_custom(res, 0, CONSTRAINT_HAS_ONE);
     }
 }

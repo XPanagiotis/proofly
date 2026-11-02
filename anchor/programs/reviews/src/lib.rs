@@ -21,4 +21,8 @@ pub mod reviews {
     pub fn init_issuer(ctx: Context<InitIssuer>, name: String) -> Result<()> {
         handle_init_issuer(ctx, name)
     }
+
+    pub fn set_claim_signer(ctx: Context<SetClaimSigner>, claim_signer: Option<Pubkey>) -> Result<()> {
+        handle_set_claim_signer(ctx, claim_signer)
+    }
 }
