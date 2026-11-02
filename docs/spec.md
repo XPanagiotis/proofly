@@ -181,9 +181,9 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 | `issue_credential()` | authority **ή** claim signer | ο υπογράφων είναι ο authority ή ο claim signer · `session.issuer == issuer` · claim\_start ≤ τώρα ≤ claim\_end · issued\_count < max\_participants, μετά +1 · μία ανά (session, holder) | `UnauthorizedIssuer` · `SessionIssuerMismatch` · `ClaimWindowClosed` · `SessionFull` · already in use | Must |
 | `write_review(content_hash, rating)` | author | `session.issuer == issuer` · credential στα seeds `["credential", session, author, Participation]` · όχι revoked · rating 1–5 · author ≠ authority και ≠ claim signer · review `init` | `SessionIssuerMismatch` · `AccountNotInitialized` · `ConstraintSeeds` · `CredentialRevoked` · `InvalidRating` · `SelfReview` · already in use | Must |
 | `close_review()` | author | seeds + `bump = review.bump` · `has_one = author` · `close = author` | `ConstraintSeeds` | Must |
-| `revoke_credential()` | authority | `has_one = authority` · `credential.issuer == issuer` · `revoked = true`, `revoked_at = τώρα`. Το `issued_count` δεν μειώνεται | `ConstraintHasOne` | Should |
-| `create_topic(topic_id, name)` | authority | όπως το `create_event` | `NameTooLong` | Should |
-| `issue_expertise(level)` | μόνο authority | level 1–3 · `topic.issuer == issuer` · μία ανά (topic, holder) | `InvalidLevel` · already in use | Should |
+| `revoke_credential()` | authority | `has_one = authority` · `credential.issuer == issuer` · όχι ήδη revoked, ώστε το `revoked_at` να μην αλλάζει ποτέ μετά την πρώτη ανάκληση · `revoked = true`, `revoked_at = τώρα`. Το `issued_count` δεν μειώνεται | `ConstraintHasOne` · `CredentialRevoked` | Should |
+| `create_topic(topic_id, name)` | authority | όπως το `create_event` | `ConstraintHasOne` · `NameTooLong` · already in use | Should |
+| `issue_expertise(level)` | μόνο authority | level 1–3 · `topic.issuer == issuer` · μία ανά (topic, holder) | `ConstraintHasOne` · `InvalidLevel` · already in use | Should |
 | `update_metadata(metadata_hash)` | authority | event ή session του εκδότη | `ConstraintHasOne` | Could |
 
 **Το παράθυρο ισχύει για όλους, και για τον authority.** Για όσους έχασαν το QR, το script τρέχει μέσα στο παράθυρο. Προεπιλογή στο dashboard: από 1 ώρα πριν μέχρι 24 ώρες μετά την έναρξη του session.
