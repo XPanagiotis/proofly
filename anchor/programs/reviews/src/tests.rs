@@ -29,6 +29,7 @@ mod tests {
     const SESSION_ISSUER_MISMATCH: u32 = 6006;
     const CLAIM_WINDOW_CLOSED: u32 = 6007;
     const SESSION_FULL: u32 = 6008;
+    const CREDENTIAL_REVOKED: u32 = 6009;
     const INVALID_RATING: u32 = 6010;
     const SELF_REVIEW: u32 = 6011;
     const INVALID_LEVEL: u32 = 6012;
@@ -414,6 +415,19 @@ mod tests {
             }
             .to_account_metas(None),
             data: crate::instruction::IssueExpertise { level }.data(),
+        }
+    }
+
+    fn ix_revoke_credential(issuer: &Pubkey, credential: &Pubkey, authority: &Pubkey) -> Instruction {
+        Instruction {
+            program_id: PROGRAM_ID,
+            accounts: crate::accounts::RevokeCredential {
+                issuer: *issuer,
+                credential: *credential,
+                authority: *authority,
+            }
+            .to_account_metas(None),
+            data: crate::instruction::RevokeCredential {}.data(),
         }
     }
 
@@ -1196,5 +1210,130 @@ mod tests {
         let ix = ix_write_review(&f.issuer, &f.session, &expertise, &author.pubkey(), 5);
         assert_custom(send(&mut svm, &[ix], &author, &[&author]), 0, CONSTRAINT_SEEDS);
         assert!(svm.get_account(&review_pda(&f.session, &author.pubkey()).0).is_none());
+    }
+
+    // ---------- revoke_credential ----------
+
+    fn participation_of(f: &Fixture, holder: &Keypair) -> Pubkey {
+        credential_pda(&f.session, &holder.pubkey(), CredentialKind::Participation).0
+    }
+
+    fn try_revoke(svm: &mut LiteSVM, f: &Fixture, credential: &Pubkey) -> Result<(), TransactionError> {
+        let ix = ix_revoke_credential(&f.issuer, credential, &f.authority.pubkey());
+        send(svm, &[ix], &f.authority, &[&f.authority])
+    }
+
+    #[test]
+    fn revoke_credential_ok_issued_count_unchanged() {
+        let mut svm = setup();
+        let f = fixture(&mut svm);
+        let p = participant(&mut svm, &f);
+        let cred = participation_of(&f, &p);
+        let before: Credential = fetch(&svm, &cred);
+        let count_before = fetch::<Session>(&svm, &f.session).issued_count;
+
+        set_clock(&mut svm, T0 + 600);
+        assert_eq!(try_revoke(&mut svm, &f, &cred), Ok(()));
+
+        let after: Credential = fetch(&svm, &cred);
+        assert!(after.revoked);
+        assert_eq!(after.revoked_at, T0 + 600);
+        // Everything else untouched; the account stays visible.
+        assert_eq!(after.issuer, before.issuer);
+        assert_eq!(after.scope, before.scope);
+        assert_eq!(after.holder, before.holder);
+        assert_eq!(after.kind, before.kind);
+        assert_eq!(after.issued_at, before.issued_at);
+        assert_eq!(after.bump, before.bump);
+        assert_eq!(fetch::<Session>(&svm, &f.session).issued_count, count_before);
+    }
+
+    #[test]
+    fn revoke_expertise_credential_ok() {
+        let mut svm = setup();
+        let f = fixture(&mut svm);
+        let topic = new_topic(&mut svm, &f.authority, &f.issuer, 1);
+        let holder = Pubkey::new_unique();
+        let ix = ix_issue_expertise(&f.issuer, &topic, &f.authority.pubkey(), &holder, 2);
+        assert_eq!(send(&mut svm, &[ix], &f.authority, &[&f.authority]), Ok(()));
+
+        let cred = credential_pda(&topic, &holder, CredentialKind::Expertise).0;
+        assert_eq!(try_revoke(&mut svm, &f, &cred), Ok(()));
+        assert!(fetch::<Credential>(&svm, &cred).revoked);
+    }
+
+    #[test]
+    fn t05_review_with_revoked_credential_fails_credential_revoked() {
+        let mut svm = setup();
+        let f = fixture(&mut svm);
+        let p = participant(&mut svm, &f);
+        assert_eq!(try_revoke(&mut svm, &f, &participation_of(&f, &p)), Ok(()));
+
+        assert_custom(try_review(&mut svm, &f.issuer, &f.session, &p, 5), 0, CREDENTIAL_REVOKED);
+        assert!(svm.get_account(&review_pda(&f.session, &p.pubkey()).0).is_none());
+    }
+
+    #[test]
+    fn t10b_claim_signer_revokes_fails_has_one_on_issuer() {
+        let mut svm = setup();
+        let f = fixture(&mut svm);
+        let claim_signer = funded(&mut svm);
+        let set = ix_set_claim_signer(&f.issuer, &f.authority.pubkey(), Some(claim_signer.pubkey()));
+        assert_eq!(send(&mut svm, &[set], &f.authority, &[&f.authority]), Ok(()));
+        let p = participant(&mut svm, &f);
+        let cred = participation_of(&f, &p);
+
+        let ix = ix_revoke_credential(&f.issuer, &cred, &claim_signer.pubkey());
+        assert_has_one(send_logged(&mut svm, &[ix], &claim_signer, &[&claim_signer]), "issuer");
+        assert!(!fetch::<Credential>(&svm, &cred).revoked);
+    }
+
+    #[test]
+    fn revoke_credential_of_other_issuer_fails_has_one_on_credential() {
+        let mut svm = setup();
+        let a = fixture(&mut svm);
+        let p = participant(&mut svm, &a);
+        let cred = participation_of(&a, &p);
+        let (b_authority, b_issuer) = new_issuer(&mut svm, "Other");
+
+        // B signs as its own authority, with its own issuer, but A's credential.
+        let ix = ix_revoke_credential(&b_issuer, &cred, &b_authority.pubkey());
+        assert_has_one(send_logged(&mut svm, &[ix], &b_authority, &[&b_authority]), "credential");
+        assert!(!fetch::<Credential>(&svm, &cred).revoked);
+    }
+
+    #[test]
+    fn revoke_twice_fails_credential_revoked_and_revoked_at_unchanged() {
+        let mut svm = setup();
+        let f = fixture(&mut svm);
+        let p = participant(&mut svm, &f);
+        let cred = participation_of(&f, &p);
+
+        set_clock(&mut svm, T0 + 600);
+        assert_eq!(try_revoke(&mut svm, &f, &cred), Ok(()));
+
+        set_clock(&mut svm, T0 + 3_600);
+        assert_custom(try_revoke(&mut svm, &f, &cred), 0, CREDENTIAL_REVOKED);
+        assert_eq!(fetch::<Credential>(&svm, &cred).revoked_at, T0 + 600);
+    }
+
+    #[test]
+    fn review_written_before_revoke_stays_on_chain() {
+        let mut svm = setup();
+        let f = fixture(&mut svm);
+        let p = participant(&mut svm, &f);
+        assert_eq!(try_review(&mut svm, &f.issuer, &f.session, &p, 1), Ok(()));
+        let review = review_pda(&f.session, &p.pubkey()).0;
+
+        set_clock(&mut svm, T0 + 600);
+        let cred = participation_of(&f, &p);
+        assert_eq!(try_revoke(&mut svm, &f, &cred), Ok(()));
+
+        // The review survives, and the order is provable on-chain:
+        // revoked_at > created_at means "revoked after the review".
+        let r: Review = fetch(&svm, &review);
+        let c: Credential = fetch(&svm, &cred);
+        assert_eq!(r.credential, cred);
+        assert!(c.revoked_at > r.created_at);
     }
 }

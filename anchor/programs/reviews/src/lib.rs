@@ -79,4 +79,8 @@ pub mod reviews {
     pub fn issue_expertise(ctx: Context<IssueExpertise>, level: u8) -> Result<()> {
         handle_issue_expertise(ctx, level)
     }
+
+    pub fn revoke_credential(ctx: Context<RevokeCredential>) -> Result<()> {
+        handle_revoke_credential(ctx)
+    }
 }

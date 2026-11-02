@@ -5,6 +5,7 @@ pub mod create_topic;
 pub mod init_issuer;
 pub mod issue_credential;
 pub mod issue_expertise;
+pub mod revoke_credential;
 pub mod set_claim_signer;
 pub mod write_review;
 
@@ -15,5 +16,6 @@ pub use create_topic::*;
 pub use init_issuer::*;
 pub use issue_credential::*;
 pub use issue_expertise::*;
+pub use revoke_credential::*;
 pub use set_claim_signer::*;
 pub use write_review::*;
