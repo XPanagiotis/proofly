@@ -1,9 +1,100 @@
 #[cfg(test)]
 mod tests {
+    use crate::constants::*;
     use crate::state::*;
-    use anchor_lang::Space;
+    use crate::ID as PROGRAM_ID;
+    use anchor_lang::{
+        system_program, AccountDeserialize, InstructionData, Space, ToAccountMetas,
+    };
+    use litesvm::LiteSVM;
+    use solana_sdk::{
+        instruction::{Instruction, InstructionError},
+        pubkey::Pubkey,
+        signature::Keypair,
+        signer::Signer,
+        transaction::{Transaction, TransactionError},
+    };
 
     const DISC: usize = 8;
+    const LAMPORTS_PER_SOL: u64 = 1_000_000_000;
+
+    // Error codes. Custom program errors are 6000 + index (error.rs).
+    const NAME_TOO_LONG: u32 = 6000;
+    // System Program: SystemError::AccountAlreadyInUse
+    const ALREADY_IN_USE: u32 = 0;
+
+    // ---------- harness ----------
+
+    fn setup() -> LiteSVM {
+        let mut svm = LiteSVM::new();
+        let bytes = include_bytes!("../../../target/deploy/reviews.so");
+        svm.add_program(PROGRAM_ID, bytes).unwrap();
+        svm
+    }
+
+    fn funded(svm: &mut LiteSVM) -> Keypair {
+        let kp = Keypair::new();
+        svm.airdrop(&kp.pubkey(), 10 * LAMPORTS_PER_SOL).unwrap();
+        kp
+    }
+
+    fn send(
+        svm: &mut LiteSVM,
+        ixs: &[Instruction],
+        payer: &Keypair,
+        signers: &[&Keypair],
+    ) -> Result<(), TransactionError> {
+        svm.expire_blockhash();
+        let tx = Transaction::new_signed_with_payer(
+            ixs,
+            Some(&payer.pubkey()),
+            signers,
+            svm.latest_blockhash(),
+        );
+        svm.send_transaction(tx).map(|_| ()).map_err(|e| e.err)
+    }
+
+    /// Asserts the transaction failed in instruction `ix_index` with this exact custom code.
+    fn assert_custom(res: Result<(), TransactionError>, ix_index: u8, code: u32) {
+        assert_eq!(
+            res,
+            Err(TransactionError::InstructionError(
+                ix_index,
+                InstructionError::Custom(code)
+            )),
+        );
+    }
+
+    fn fetch<T: AccountDeserialize>(svm: &LiteSVM, address: &Pubkey) -> T {
+        let account = svm.get_account(address).expect("account missing");
+        T::try_deserialize(&mut account.data.as_slice()).unwrap()
+    }
+
+    // ---------- PDAs ----------
+
+    fn issuer_pda(creator: &Pubkey) -> (Pubkey, u8) {
+        Pubkey::find_program_address(&[ISSUER_SEED, creator.as_ref()], &PROGRAM_ID)
+    }
+
+    // ---------- instruction builders ----------
+
+    fn ix_init_issuer(creator: &Pubkey, name: &str) -> Instruction {
+        Instruction {
+            program_id: PROGRAM_ID,
+            accounts: crate::accounts::InitIssuer {
+                issuer: issuer_pda(creator).0,
+                creator: *creator,
+                system_program: system_program::ID,
+            }
+            .to_account_metas(None),
+            data: crate::instruction::InitIssuer {
+                name: name.to_string(),
+            }
+            .data(),
+        }
+    }
+
+    // ---------- layout ----------
 
     #[test]
     fn account_sizes_match_spec() {
@@ -28,5 +119,66 @@ mod tests {
         let mut bytes = Vec::new();
         anchor_lang::AnchorSerialize::serialize(&CredentialKind::Expertise, &mut bytes).unwrap();
         assert_eq!(bytes, vec![1]);
+    }
+
+    // ---------- init_issuer ----------
+
+    #[test]
+    fn init_issuer_ok() {
+        let mut svm = setup();
+        let creator = funded(&mut svm);
+
+        let res = send(&mut svm, &[ix_init_issuer(&creator.pubkey(), "IslandDAO")], &creator, &[&creator]);
+        assert_eq!(res, Ok(()));
+
+        let (pda, bump) = issuer_pda(&creator.pubkey());
+        let raw = svm.get_account(&pda).unwrap();
+        assert_eq!(raw.owner, PROGRAM_ID);
+        assert_eq!(raw.data.len(), 160);
+
+        let issuer: Issuer = fetch(&svm, &pda);
+        assert_eq!(issuer.creator, creator.pubkey());
+        assert_eq!(issuer.authority, creator.pubkey());
+        assert_eq!(issuer.claim_signer, None);
+        assert_eq!(issuer.name, "IslandDAO");
+        assert_eq!(issuer.bump, bump);
+    }
+
+    #[test]
+    fn init_issuer_greek_name_50_bytes_ok() {
+        let mut svm = setup();
+        let creator = funded(&mut svm);
+        let name = "α".repeat(25); // 25 chars, 50 bytes: exactly the limit
+        assert_eq!(name.len(), 50);
+
+        let res = send(&mut svm, &[ix_init_issuer(&creator.pubkey(), &name)], &creator, &[&creator]);
+        assert_eq!(res, Ok(()));
+    }
+
+    #[test]
+    fn init_issuer_greek_name_52_bytes_fails_name_too_long() {
+        let mut svm = setup();
+        let creator = funded(&mut svm);
+        let name = "α".repeat(26); // 26 chars, but 52 bytes
+        assert_eq!(name.chars().count(), 26);
+        assert_eq!(name.len(), 52);
+
+        let res = send(&mut svm, &[ix_init_issuer(&creator.pubkey(), &name)], &creator, &[&creator]);
+        assert_custom(res, 0, NAME_TOO_LONG);
+    }
+
+    #[test]
+    fn init_issuer_twice_fails_already_in_use() {
+        let mut svm = setup();
+        let creator = funded(&mut svm);
+
+        let first = send(&mut svm, &[ix_init_issuer(&creator.pubkey(), "A")], &creator, &[&creator]);
+        assert_eq!(first, Ok(()));
+
+        let second = send(&mut svm, &[ix_init_issuer(&creator.pubkey(), "B")], &creator, &[&creator]);
+        assert_custom(second, 0, ALREADY_IN_USE);
+
+        let issuer: Issuer = fetch(&svm, &issuer_pda(&creator.pubkey()).0);
+        assert_eq!(issuer.name, "A");
     }
 }

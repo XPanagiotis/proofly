@@ -16,6 +16,9 @@ declare_id!("H9EN3buevcZxGkbfTBwUxtM4u7JGRB1vassBSRA9MBNf");
 
 #[program]
 pub mod reviews {
-    #[allow(unused_imports)]
     use super::*;
+
+    pub fn init_issuer(ctx: Context<InitIssuer>, name: String) -> Result<()> {
+        handle_init_issuer(ctx, name)
+    }
 }
