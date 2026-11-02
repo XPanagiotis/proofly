@@ -1,0 +1,45 @@
+{
+  "issuer": { "name": "IslandDAO Demo Issuer" },
+  "events": [
+    {
+      "eventId": 1,
+      "kind": "Meetup",
+      "name": "Solana Builders Meetup",
+      "recurring": true,
+      "description": "Μηνιαία συνάντηση για όσους χτίζουν στο Solana. Σύντομες παρουσιάσεις, ανοιχτή συζήτηση και demos από την κοινότητα.",
+      "sessions": [
+        {
+          "sessionId": 1,
+          "place": "Online",
+          "startsInMinutes": 0,
+          "maxParticipants": 200,
+          "description": "Πρώτη συνάντηση: PDAs, accounts και πώς σχεδιάζουμε ένα Anchor program."
+        },
+        {
+          "sessionId": 2,
+          "place": "Online",
+          "startsInMinutes": 60,
+          "maxParticipants": 200,
+          "description": "Δεύτερη συνάντηση: clients με @solana/kit και Codama."
+        }
+      ]
+    },
+    {
+      "eventId": 2,
+      "kind": "Workshop",
+      "name": "Workshop: Verifiable reviews on Solana",
+      "recurring": false,
+      "description": "Πρακτικό workshop: πιστοποιήσεις συμμετοχής on-chain και κριτικές που επαληθεύει ο καθένας στον browser.",
+      "sessions": [
+        {
+          "sessionId": 1,
+          "place": "Online",
+          "startsInMinutes": 0,
+          "maxParticipants": 100,
+          "description": ""
+        }
+      ]
+    }
+  ],
+  "credential": { "eventId": 1, "sessionId": 1 }
+}
