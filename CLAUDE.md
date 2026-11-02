@@ -34,7 +34,7 @@ Pana is the product owner. He is learning Solana from zero: he reads code and un
 - Talk to him in **Greek**. Keep technical terms in English, as they appear in the docs.
 - Expand every abbreviation the first time it appears in a session (e.g. PDA = Program Derived Address).
 - When a concept is new to him, give an everyday analogy first, then the exact version. No padding.
-- **Program work (Phase 1):** after each instruction, stop. Explain each constraint in one Greek line, ask him one short comprehension question, and wait for his answer before continuing.
+- **Program work (Phase 1):** no comprehension questions and no stop after each instruction. Work through the instructions of a sub-step in order, committing after each green step. Stop only at the end of the sub-step with one report: for each instruction, its constraints in one Greek line each; the table of tests with their error codes; anything that diverged from the plan. The plan before each sub-step still needs his OK. Anything that diverges from the spec or needs his decision: stop and ask.
 - **Off-chain work:** a 3–5 line summary per step is enough.
 - Be direct about time. If a task threatens the next checkpoint in the Schedule section, say so and name the cut that checkpoint allows.
 
