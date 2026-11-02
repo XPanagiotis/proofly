@@ -5,3 +5,6 @@ app/generated
 .agents
 agent
 pnpm-workspace.yaml
+docs/
+CLAUDE.md
+.claude/

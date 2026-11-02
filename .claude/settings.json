@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(npm run *)",
+      "Bash(npx tsx *)",
+      "Bash(cargo test *)",
+      "Bash(anchor build)",
+      "Bash(anchor build *)",
+      "Bash(anchor keys list)",
+      "Bash(solana balance *)",
+      "Bash(solana address)",
+      "Bash(solana config get)",
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git log *)"
+    ],
+    "ask": [
+      "Bash(anchor deploy)",
+      "Bash(anchor deploy *)",
+      "Bash(anchor upgrade *)",
+      "Bash(solana program *)",
+      "Bash(solana transfer *)",
+      "Bash(solana-keygen *)",
+      "Bash(anchor keys sync)",
+      "Bash(git push *)",
+      "Bash(npm install *)",
+      "Bash(npm i *)",
+      "Bash(vercel *)"
+    ],
+    "deny": [
+      "Read(~/.config/solana/**)",
+      "Read(**/*-keypair.json)",
+      "Read(**/id.json)",
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.*.local)",
+      "Read(./.env.production)"
+    ]
+  }
+}
