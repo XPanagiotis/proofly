@@ -179,7 +179,7 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 | `create_event(event_id, kind, name, metadata_hash, recurring)` | authority | `has_one = authority` · name ≤ 64 bytes | `ConstraintHasOne` · `NameTooLong` | Must |
 | `create_session(session_id, starts_at, place, metadata_hash, claim_start, claim_end, max_participants)` | authority | `has_one = authority` · `event.issuer == issuer` · recurring ή session\_id = 1 · claim\_start < claim\_end ≤ claim\_start + 7 ημέρες · 1 ≤ max\_participants ≤ 1.000 · place ≤ 48 bytes | `ConstraintHasOne` · `EventIssuerMismatch` · `NotRecurring` · `InvalidWindow` · `InvalidCap` · `NameTooLong` | Must |
 | `issue_credential()` | authority **ή** claim signer | ο υπογράφων είναι ο authority ή ο claim signer · `session.issuer == issuer` · claim\_start ≤ τώρα ≤ claim\_end · issued\_count < max\_participants, μετά +1 · μία ανά (session, holder) | `UnauthorizedIssuer` · `SessionIssuerMismatch` · `ClaimWindowClosed` · `SessionFull` · already in use | Must |
-| `write_review(content_hash, rating)` | author | credential στα seeds `["credential", session, author, Participation]` · όχι revoked · rating 1–5 · author ≠ authority και ≠ claim signer · review `init` | `AccountNotInitialized` · `ConstraintSeeds` · `CredentialRevoked` · `InvalidRating` · `SelfReview` · already in use | Must |
+| `write_review(content_hash, rating)` | author | `session.issuer == issuer` · credential στα seeds `["credential", session, author, Participation]` · όχι revoked · rating 1–5 · author ≠ authority και ≠ claim signer · review `init` | `SessionIssuerMismatch` · `AccountNotInitialized` · `ConstraintSeeds` · `CredentialRevoked` · `InvalidRating` · `SelfReview` · already in use | Must |
 | `close_review()` | author | seeds + `bump = review.bump` · `has_one = author` · `close = author` | `ConstraintSeeds` | Must |
 | `revoke_credential()` | authority | `has_one = authority` · `credential.issuer == issuer` · `revoked = true`, `revoked_at = τώρα`. Το `issued_count` δεν μειώνεται | `ConstraintHasOne` | Should |
 | `create_topic(topic_id, name)` | authority | όπως το `create_event` | `NameTooLong` | Should |
@@ -188,7 +188,7 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 
 **Το παράθυρο ισχύει για όλους, και για τον authority.** Για όσους έχασαν το QR, το script τρέχει μέσα στο παράθυρο. Προεπιλογή στο dashboard: από 1 ώρα πριν μέχρι 24 ώρες μετά την έναρξη του session.
 
-**Το `SelfReview` σταματάει το προφανές, όχι το έξυπνο.** Ένας εκδότης με δεύτερο wallet μπορεί να δώσει πιστοποίηση στον εαυτό του. Αυτό το δείχνει μόνο το δημόσιο ιστορικό του εκδότη (ενότητα «Ρίσκα»).
+**Το `SelfReview` σταματάει το προφανές, όχι το έξυπνο.** Ένας εκδότης με δεύτερο wallet μπορεί να δώσει πιστοποίηση στον εαυτό του. Αυτό το δείχνει μόνο το δημόσιο ιστορικό του εκδότη (ενότητα «Ρίσκα»). Ο έλεγχος αφορά τον τρέχοντα claim signer, οπότε ένας claim signer που αφαιρέθηκε μπορεί να γράψει κριτική αν έχει πιστοποίηση.
 
 ### Tests που πρέπει να αποτυγχάνουν
 
