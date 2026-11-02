@@ -8,6 +8,25 @@ Principles: *verified provenance, not verified truth*; reputation belongs to the
 
 **Source of truth: `docs/spec.md`** (in Greek). Before starting a task, read the spec sections it touches. If you believe the spec is wrong or impossible, stop and tell Pana. Never diverge silently.
 
+## Schedule (updated Mon 2 Nov 2026)
+
+This schedule **overrides the dates in `docs/spec.md` and `docs/prompts/`**. Those dates are outdated. Only the dates moved; the scope is unchanged. We are not behind schedule.
+
+| Phase | When |
+| --- | --- |
+| 0. Setup + 1. Program | Mon 2 Nov (Phase 1 may finish Tue 3 Nov morning) |
+| 2. Server and core screens | Tue 3 Nov |
+| 3. Dashboard and real users | Wed 4 Nov morning |
+| 4. Freeze | Wed 4 Nov afternoon |
+| Demo | Thu 5 Nov |
+
+Cuts happen **only** at these two checkpoints:
+
+1. **Tue 3 Nov morning:** if the program is not deployed on devnet, cut sub-step 1γ (the Should instructions in `docs/prompts/phase-1.md`).
+2. **Tue 3 Nov evening:** if the full cycle (QR → claim → review → verification) does not work from a phone, cut the Phase 3 Should items from last to first: revocation, expertise, issuer page, moderation, photos.
+
+Do not propose any other cut outside these checkpoints, even if the dates in the spec or the prompts suggest a phase has slipped.
+
 ## Who you work with
 
 Pana is the product owner. He is learning Solana from zero: he reads code and understands APIs, but this is his first web3 project. He must be able to explain every on-chain rule to the judges himself.
@@ -17,7 +36,7 @@ Pana is the product owner. He is learning Solana from zero: he reads code and un
 - When a concept is new to him, give an everyday analogy first, then the exact version. No padding.
 - **Program work (Phase 1):** after each instruction, stop. Explain each constraint in one Greek line, ask him one short comprehension question, and wait for his answer before continuing.
 - **Off-chain work:** a 3–5 line summary per step is enough.
-- Be direct about time. If a task threatens the phase deadline, say so and propose the cut, following the order in the spec.
+- Be direct about time. If a task threatens the next checkpoint in the Schedule section, say so and name the cut that checkpoint allows.
 
 ## Repo layout
 

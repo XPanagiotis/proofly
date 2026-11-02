@@ -1,5 +1,7 @@
 # proofly
 
+Live demo (Solana devnet): https://proofly-chi-two.vercel.app
+
 Next.js starter with Tailwind CSS, `@solana/kit`, and an Anchor vault program example.
 
 ## Getting Started
