@@ -14,6 +14,7 @@ mod tests {
         signer::Signer,
         transaction::{Transaction, TransactionError},
     };
+    use solana_sdk::clock::Clock;
 
     const DISC: usize = 8;
     const LAMPORTS_PER_SOL: u64 = 1_000_000_000;
@@ -24,6 +25,10 @@ mod tests {
     const INVALID_WINDOW: u32 = 6002;
     const INVALID_CAP: u32 = 6003;
     const EVENT_ISSUER_MISMATCH: u32 = 6004;
+    const UNAUTHORIZED_ISSUER: u32 = 6005;
+    const SESSION_ISSUER_MISMATCH: u32 = 6006;
+    const CLAIM_WINDOW_CLOSED: u32 = 6007;
+    const SESSION_FULL: u32 = 6008;
     // Anchor built-in: ErrorCode::ConstraintHasOne
     const CONSTRAINT_HAS_ONE: u32 = 2001;
     // System Program: SystemError::AccountAlreadyInUse
@@ -76,6 +81,13 @@ mod tests {
         T::try_deserialize(&mut account.data.as_slice()).unwrap()
     }
 
+    /// Sets the on-chain clock (Clock sysvar) to `unix_timestamp`. No real waiting.
+    fn set_clock(svm: &mut LiteSVM, unix_timestamp: i64) {
+        let mut clock: Clock = svm.get_sysvar();
+        clock.unix_timestamp = unix_timestamp;
+        svm.set_sysvar(&clock);
+    }
+
     // ---------- PDAs ----------
 
     fn issuer_pda(creator: &Pubkey) -> (Pubkey, u8) {
@@ -88,6 +100,13 @@ mod tests {
 
     fn session_pda(event: &Pubkey, session_id: u64) -> (Pubkey, u8) {
         Pubkey::find_program_address(&[SESSION_SEED, event.as_ref(), &session_id.to_le_bytes()], &PROGRAM_ID)
+    }
+
+    fn credential_pda(scope: &Pubkey, holder: &Pubkey, kind: CredentialKind) -> (Pubkey, u8) {
+        Pubkey::find_program_address(
+            &[CREDENTIAL_SEED, scope.as_ref(), holder.as_ref(), &kind.seed()],
+            &PROGRAM_ID,
+        )
     }
 
     // ---------- instruction builders ----------
@@ -217,6 +236,49 @@ mod tests {
         assert_eq!(res, Ok(()));
         let pda = issuer_pda(&creator.pubkey()).0;
         (creator, pda)
+    }
+
+    fn ix_issue_credential(issuer: &Pubkey, session: &Pubkey, signer: &Pubkey, holder: &Pubkey) -> Instruction {
+        Instruction {
+            program_id: PROGRAM_ID,
+            accounts: crate::accounts::IssueCredential {
+                issuer: *issuer,
+                session: *session,
+                signer: *signer,
+                holder: *holder,
+                credential: credential_pda(session, holder, CredentialKind::Participation).0,
+                system_program: system_program::ID,
+            }
+            .to_account_metas(None),
+            data: crate::instruction::IssueCredential {}.data(),
+        }
+    }
+
+    /// Issuer + recurring event + session 1 (window T0-1h..T0+1d, 50 seats).
+    /// The clock is set to T0, inside the window.
+    struct Fixture {
+        authority: Keypair,
+        issuer: Pubkey,
+        event: Pubkey,
+        session: Pubkey,
+    }
+
+    fn fixture(svm: &mut LiteSVM) -> Fixture {
+        fixture_with(svm, SessionArgs::new(1))
+    }
+
+    fn fixture_with(svm: &mut LiteSVM, a: SessionArgs) -> Fixture {
+        set_clock(svm, T0);
+        let (authority, issuer, event) = new_event(svm, true);
+        assert_eq!(try_session(svm, &authority, &issuer, &event, &a), Ok(()));
+        let session = session_pda(&event, a.session_id).0;
+        Fixture { authority, issuer, event, session }
+    }
+
+    /// Sends issue_credential signed (and paid) by `signer`.
+    fn try_issue(svm: &mut LiteSVM, issuer: &Pubkey, session: &Pubkey, signer: &Keypair, holder: &Pubkey) -> Result<(), TransactionError> {
+        let ix = ix_issue_credential(issuer, session, &signer.pubkey(), holder);
+        send(svm, &[ix], signer, &[signer])
     }
 
     // ---------- layout ----------
@@ -554,5 +616,132 @@ mod tests {
         let mut a = SessionArgs::new(2);
         a.place = format!("{}a", "α".repeat(24)); // 49 bytes
         assert_custom(try_session(&mut svm, &authority, &issuer, &event, &a), 0, NAME_TOO_LONG);
+    }
+
+    // ---------- issue_credential ----------
+
+    #[test]
+    fn issue_credential_by_authority_ok() {
+        let mut svm = setup();
+        let f = fixture(&mut svm);
+        let holder = Pubkey::new_unique();
+
+        assert_eq!(try_issue(&mut svm, &f.issuer, &f.session, &f.authority, &holder), Ok(()));
+
+        let (pda, bump) = credential_pda(&f.session, &holder, CredentialKind::Participation);
+        let c: Credential = fetch(&svm, &pda);
+        assert_eq!(c.issuer, f.issuer);
+        assert_eq!(c.scope, f.session);
+        assert_eq!(c.holder, holder);
+        assert_eq!(c.kind, CredentialKind::Participation);
+        assert_eq!(c.level, 0);
+        assert_eq!(c.issued_at, T0);
+        assert!(!c.revoked);
+        assert_eq!(c.revoked_at, 0);
+        assert_eq!(c.bump, bump);
+
+        let s: Session = fetch(&svm, &f.session);
+        assert_eq!(s.issued_count, 1);
+    }
+
+    #[test]
+    fn issue_credential_by_claim_signer_ok() {
+        let mut svm = setup();
+        let f = fixture(&mut svm);
+        let claim_signer = funded(&mut svm);
+        let ix = ix_set_claim_signer(&f.issuer, &f.authority.pubkey(), Some(claim_signer.pubkey()));
+        assert_eq!(send(&mut svm, &[ix], &f.authority, &[&f.authority]), Ok(()));
+
+        let holder = Pubkey::new_unique();
+        assert_eq!(try_issue(&mut svm, &f.issuer, &f.session, &claim_signer, &holder), Ok(()));
+        let s: Session = fetch(&svm, &f.session);
+        assert_eq!(s.issued_count, 1);
+    }
+
+    #[test]
+    fn issue_credential_twice_same_holder_fails_already_in_use() {
+        let mut svm = setup();
+        let f = fixture(&mut svm);
+        let holder = Pubkey::new_unique();
+        assert_eq!(try_issue(&mut svm, &f.issuer, &f.session, &f.authority, &holder), Ok(()));
+        assert_custom(try_issue(&mut svm, &f.issuer, &f.session, &f.authority, &holder), 0, ALREADY_IN_USE);
+    }
+
+    #[test]
+    fn t09_issue_by_stranger_fails_unauthorized_issuer() {
+        let mut svm = setup();
+        let f = fixture(&mut svm);
+        let stranger = funded(&mut svm);
+        let res = try_issue(&mut svm, &f.issuer, &f.session, &stranger, &Pubkey::new_unique());
+        assert_custom(res, 0, UNAUTHORIZED_ISSUER);
+    }
+
+    #[test]
+    fn t11_old_claim_signer_after_set_none_fails_unauthorized_issuer() {
+        let mut svm = setup();
+        let f = fixture(&mut svm);
+        let claim_signer = funded(&mut svm);
+        let ix = ix_set_claim_signer(&f.issuer, &f.authority.pubkey(), Some(claim_signer.pubkey()));
+        assert_eq!(send(&mut svm, &[ix], &f.authority, &[&f.authority]), Ok(()));
+        assert_eq!(try_issue(&mut svm, &f.issuer, &f.session, &claim_signer, &Pubkey::new_unique()), Ok(()));
+
+        let ix = ix_set_claim_signer(&f.issuer, &f.authority.pubkey(), None);
+        assert_eq!(send(&mut svm, &[ix], &f.authority, &[&f.authority]), Ok(()));
+
+        let res = try_issue(&mut svm, &f.issuer, &f.session, &claim_signer, &Pubkey::new_unique());
+        assert_custom(res, 0, UNAUTHORIZED_ISSUER);
+    }
+
+    #[test]
+    fn t12_issue_for_session_of_other_issuer_fails_session_issuer_mismatch() {
+        let mut svm = setup();
+        let a = fixture(&mut svm);
+        let (b_authority, b_issuer) = new_issuer(&mut svm, "Other");
+        // B signs as its own authority, with its own issuer, but A's session.
+        let res = try_issue(&mut svm, &b_issuer, &a.session, &b_authority, &Pubkey::new_unique());
+        assert_custom(res, 0, SESSION_ISSUER_MISMATCH);
+    }
+
+    #[test]
+    fn t15_issue_before_window_fails_claim_window_closed() {
+        let mut svm = setup();
+        let f = fixture(&mut svm);
+        let a = SessionArgs::new(1);
+
+        set_clock(&mut svm, a.claim_start - 1);
+        let res = try_issue(&mut svm, &f.issuer, &f.session, &f.authority, &Pubkey::new_unique());
+        assert_custom(res, 0, CLAIM_WINDOW_CLOSED);
+
+        set_clock(&mut svm, a.claim_start); // the edge is inside
+        assert_eq!(try_issue(&mut svm, &f.issuer, &f.session, &f.authority, &Pubkey::new_unique()), Ok(()));
+    }
+
+    #[test]
+    fn t16_issue_after_window_by_authority_fails_claim_window_closed() {
+        let mut svm = setup();
+        let f = fixture(&mut svm);
+        let a = SessionArgs::new(1);
+
+        set_clock(&mut svm, a.claim_end); // the edge is inside
+        assert_eq!(try_issue(&mut svm, &f.issuer, &f.session, &f.authority, &Pubkey::new_unique()), Ok(()));
+
+        set_clock(&mut svm, a.claim_end + 1);
+        let res = try_issue(&mut svm, &f.issuer, &f.session, &f.authority, &Pubkey::new_unique());
+        assert_custom(res, 0, CLAIM_WINDOW_CLOSED);
+    }
+
+    #[test]
+    fn t17_issue_over_cap_fails_session_full() {
+        let mut svm = setup();
+        let mut a = SessionArgs::new(1);
+        a.max_participants = 1;
+        let f = fixture_with(&mut svm, a);
+
+        assert_eq!(try_issue(&mut svm, &f.issuer, &f.session, &f.authority, &Pubkey::new_unique()), Ok(()));
+        let res = try_issue(&mut svm, &f.issuer, &f.session, &f.authority, &Pubkey::new_unique());
+        assert_custom(res, 0, SESSION_FULL);
+
+        let s: Session = fetch(&svm, &f.session);
+        assert_eq!(s.issued_count, 1);
     }
 }

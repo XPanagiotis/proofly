@@ -59,4 +59,8 @@ pub mod reviews {
             max_participants,
         )
     }
+
+    pub fn issue_credential(ctx: Context<IssueCredential>) -> Result<()> {
+        handle_issue_credential(ctx)
+    }
 }
