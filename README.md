@@ -94,7 +94,11 @@ To test against a local validator instead of devnet:
 
 ## Deploying the Program
 
-Program ID: `H9EN3buevcZxGkbfTBwUxtM4u7JGRB1vassBSRA9MBNf` (not yet deployed to devnet).
+Program ID: `H9EN3buevcZxGkbfTBwUxtM4u7JGRB1vassBSRA9MBNf`, deployed to devnet on 2 Nov 2026.
+
+- Program: [Explorer](https://explorer.solana.com/address/H9EN3buevcZxGkbfTBwUxtM4u7JGRB1vassBSRA9MBNf?cluster=devnet)
+- IDL: uploaded on-chain by `anchor deploy` (metadata account `ARtKEa5tCPdhkvH4rZY2U8Dnjn8TxBL33NV7RXQ6tbg7`); view it in the [Explorer's Anchor Program IDL tab](https://explorer.solana.com/address/H9EN3buevcZxGkbfTBwUxtM4u7JGRB1vassBSRA9MBNf/anchor-program?cluster=devnet). Locally, `npm run anchor-build` writes it to `anchor/target/idl/reviews.json`.
+- Demo data: `npx tsx scripts/seed-demo.ts --keypair <issuer keypair outside the repo> --holder <test wallet>`; issue from a CSV with `npx tsx scripts/issue.ts` (see the header of each script).
 
 > **Note:** `npm run setup` and `npm run anchor-build` pass `--ignore-keys` to `anchor build` so the program keeps the program ID above. Anchor 1.x otherwise generates a fresh program keypair on build if `target/deploy/reviews-keypair.json` is missing, and rewrites `declare_id!`. The steps below are for a fresh program ID only.
 
