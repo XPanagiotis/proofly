@@ -2,6 +2,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { NonceStore } from "./auth";
+import type { MetaRow, MetaStore } from "./meta";
 
 export function nonceStore(db: SupabaseClient): NonceStore {
   return {
@@ -23,6 +24,26 @@ export function nonceStore(db: SupabaseClient): NonceStore {
         .select("nonce");
       if (error) throw new Error(`auth_nonces consume: ${error.message}`);
       return (data?.length ?? 0) === 1;
+    },
+  };
+}
+
+export function metaStore(db: SupabaseClient): MetaStore {
+  return {
+    async get(account) {
+      const { data, error } = await db
+        .from("meta")
+        .select("account,kind,description,status,removed_reason")
+        .eq("account", account)
+        .maybeSingle();
+      if (error) throw new Error(`meta select: ${error.message}`);
+      return (data as MetaRow | null) ?? null;
+    },
+    async insertIfAbsent(row) {
+      const { error } = await db
+        .from("meta")
+        .upsert(row, { onConflict: "account", ignoreDuplicates: true });
+      if (error) throw new Error(`meta insert: ${error.message}`);
     },
   };
 }
