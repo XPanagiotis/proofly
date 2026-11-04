@@ -975,6 +975,116 @@
     letter-spacing: 0;
   }
 
+  /* issuer dashboard */
+  .panel {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: var(--radius-card);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  .panel.form {
+    max-width: 560px;
+    gap: 14px;
+  }
+  .row.between {
+    justify-content: space-between;
+  }
+  .two {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  @media (min-width: 560px) {
+    .two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  input.input,
+  select.input {
+    font-size: 16px; /* no zoom on iOS */
+    min-height: 44px;
+  }
+  input.input[type="datetime-local"] {
+    color-scheme: dark;
+  }
+  fieldset.window {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-tile);
+    padding: 12px;
+    gap: 10px;
+    min-width: 0;
+  }
+  fieldset.window legend {
+    padding-inline: 4px;
+  }
+  .toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .toggle input {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--accent);
+  }
+  .plain {
+    color: inherit;
+  }
+  .plain:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .dsess-list {
+    display: flex;
+    flex-direction: column;
+  }
+  .dsess {
+    border-top: 1px solid var(--line);
+    padding: 12px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .dsess-top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .dsess-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    font-size: 14px;
+  }
+  .wstate {
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .wstate.open {
+    color: var(--text);
+  }
+  .attendees {
+    border: 1px solid var(--line);
+    background: var(--surface-sunken);
+    border-radius: var(--radius-tile);
+    padding: 10px 12px;
+  }
+  .notice.warn {
+    background: var(--warn-bg);
+    border-color: var(--warn-line);
+    color: var(--warn-text);
+  }
+
   /* tablet: content max 720px, explore in 2 columns */
   @media (min-width: 768px) {
     .shell {

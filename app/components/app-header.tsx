@@ -43,6 +43,11 @@ export function AppHeader() {
       current: pathname === "/" || pathname.startsWith("/e/"),
     },
   ];
+  nav.push({
+    href: "/issue",
+    label: "Dashboard",
+    current: pathname.startsWith("/issue"),
+  });
   if (me)
     nav.push({
       href: `/u/${me}`,

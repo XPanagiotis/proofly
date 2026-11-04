@@ -28,6 +28,10 @@ export type ChainRpc = Rpc<
 
 /** Byte offset of Credential.holder (spec: "Credential issuer @8, scope @40, holder @72"). */
 export const CREDENTIAL_HOLDER_OFFSET = 72n;
+/** Spec memcmp offsets used by the issuer dashboard. */
+export const EVENT_ISSUER_OFFSET = 8n;
+export const SESSION_ISSUER_OFFSET = 40n;
+export const CREDENTIAL_SCOPE_OFFSET = 40n;
 
 export async function fetchRawMany(
   rpc: ChainRpc,
@@ -133,4 +137,67 @@ export async function credentialsAt(
     });
   }
   return out;
+}
+
+/**
+ * Every account of `kind` with `address` at byte `offset` (getProgramAccounts + memcmp on the
+ * discriminator and the field). Decoded with owner and discriminator checks; foreign ones skipped.
+ */
+export async function programAccountsWith<K extends AccountKind>(
+  rpc: ChainRpc,
+  kind: K,
+  offset: bigint,
+  address: Address
+): Promise<(AccountData<K> & { address: Address })[]> {
+  const accounts = await rpc
+    .getProgramAccounts(REVIEWS_PROGRAM_ADDRESS, {
+      encoding: "base64",
+      commitment: "confirmed",
+      filters: [
+        {
+          memcmp: {
+            offset: 0n,
+            bytes: discriminatorBase58(kind) as never,
+            encoding: "base58",
+          },
+        },
+        { memcmp: { offset, bytes: address as never, encoding: "base58" } },
+      ],
+    })
+    .send();
+  const out: (AccountData<K> & { address: Address })[] = [];
+  for (const a of accounts) {
+    const d = tryDecode(
+      { owner: a.account.owner, data: base64Bytes(a.account.data[0]) },
+      kind
+    );
+    if (d) out.push({ ...d, address: a.pubkey });
+  }
+  return out;
+}
+
+/** An issuer's events and sessions, fresh from the RPC (the dashboard must see what it just created). */
+export async function issuerCatalog(rpc: ChainRpc, issuer: Address) {
+  const [events, sessions] = await Promise.all([
+    programAccountsWith(rpc, "event", EVENT_ISSUER_OFFSET, issuer),
+    programAccountsWith(rpc, "session", SESSION_ISSUER_OFFSET, issuer),
+  ]);
+  return {
+    events: events.filter((e) => e.issuer === issuer),
+    sessions: sessions.filter((s) => s.issuer === issuer),
+  };
+}
+
+/** The credentials issued for a session (memcmp scope @40). */
+export async function sessionCredentials(
+  rpc: ChainRpc,
+  session: Address
+): Promise<CredentialAccount[]> {
+  const list = await programAccountsWith(
+    rpc,
+    "credential",
+    CREDENTIAL_SCOPE_OFFSET,
+    session
+  );
+  return list.filter((c) => c.scope === session);
 }

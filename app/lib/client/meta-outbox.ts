@@ -1,0 +1,148 @@
+"use client";
+// Descriptions of new events and sessions waiting for POST /api/meta (flow Α, step 5). The
+// create transaction is already confirmed and metadata_hash can never change (no update_metadata),
+// so the text must not be lost: it stays in localStorage until the server accepts it.
+// An empty description needs no POST: the server already answers "" for metadataHash("").
+// Retried on every dashboard load and every 20 s while the dashboard is open.
+
+import { useEffect, useSyncExternalStore } from "react";
+
+const KEY = "proofly:meta-outbox";
+const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+export type MetaEntry = { account: string; description: string; at: number };
+
+const listeners = new Set<() => void>();
+let cache: { raw: string | null; list: MetaEntry[] } = { raw: null, list: [] };
+
+function parse(raw: string | null): MetaEntry[] {
+  if (!raw) return [];
+  try {
+    const v: unknown = JSON.parse(raw);
+    return Array.isArray(v)
+      ? v.filter(
+          (e): e is MetaEntry =>
+            !!e &&
+            typeof e.account === "string" &&
+            typeof e.description === "string" &&
+            typeof e.at === "number"
+        )
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function read(): MetaEntry[] {
+  const raw = localStorage.getItem(KEY);
+  if (raw !== cache.raw) cache = { raw, list: parse(raw) };
+  return cache.list;
+}
+
+function write(list: MetaEntry[]) {
+  if (list.length) localStorage.setItem(KEY, JSON.stringify(list));
+  else localStorage.removeItem(KEY);
+  listeners.forEach((l) => l());
+}
+
+function remove(account: string) {
+  write(read().filter((e) => e.account !== account));
+}
+
+/** Queues a description before its transaction is sent. Empty descriptions are not queued. */
+export function queueMeta(account: string, description: string) {
+  if (!description) return;
+  write([
+    ...read().filter((e) => e.account !== account),
+    { account, description, at: Date.now() },
+  ]);
+}
+
+export function dropQueuedMeta(account: string) {
+  remove(account);
+}
+
+/**
+ * 2xx → stored; 400 / 403 / 422 → can never succeed, dropped; anything else (401 signed out,
+ * 404 before the server's RPC sees the account, 429, 5xx, network) → kept for a retry.
+ */
+export function metaAfterPost(status: number | "network"): "done" | "drop" | "keep" {
+  if (status === "network") return "keep";
+  if (status >= 200 && status < 300) return "done";
+  if (status === 400 || status === 403 || status === 422) return "drop";
+  return "keep";
+}
+
+export async function sendMeta(
+  e: MetaEntry
+): Promise<{ result: "done" | "drop" | "keep"; error?: string }> {
+  let status: number | "network";
+  let error: string | undefined;
+  try {
+    const res = await fetch(`/api/meta/${e.account}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ description: e.description }),
+    });
+    status = res.status;
+    if (!res.ok)
+      error = ((await res.json().catch(() => ({}))) as { error?: string })
+        .error;
+  } catch {
+    status = "network";
+    error = "Network error";
+  }
+  const result = metaAfterPost(status);
+  if (result !== "keep") remove(e.account);
+  return { result, error };
+}
+
+/** Sends a queued description, retrying a few times (the server's RPC may lag a second or two). */
+export async function sendMetaWithRetry(account: string) {
+  for (let i = 0; i < 4; i++) {
+    const e = read().find((x) => x.account === account);
+    if (!e) return { result: "done" as const };
+    const r = await sendMeta(e);
+    if (r.result !== "keep" || i === 3) return r;
+    await new Promise((res) => setTimeout(res, 1500 * (i + 1)));
+  }
+  return { result: "keep" as const };
+}
+
+let flushing = false;
+async function flush() {
+  if (flushing) return;
+  flushing = true;
+  try {
+    const now = Date.now();
+    for (const e of read()) {
+      if (now - e.at > MAX_AGE_MS) remove(e.account);
+      else await sendMeta(e);
+    }
+  } finally {
+    flushing = false;
+  }
+}
+
+const EMPTY: MetaEntry[] = [];
+export function useMetaOutbox(): MetaEntry[] {
+  return useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    read,
+    () => EMPTY
+  );
+}
+
+/** Mounted on the dashboard while the issuer is signed in (POST /api/meta needs the cookie). */
+export function useMetaOutboxRunner(enabled: boolean) {
+  const pending = useMetaOutbox().length;
+  useEffect(() => {
+    if (!enabled || !pending) return;
+    void flush();
+    const t = setInterval(() => void flush(), 20_000);
+    return () => clearInterval(t);
+  }, [enabled, pending]);
+}
