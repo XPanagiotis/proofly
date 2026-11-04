@@ -2,6 +2,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { NonceStore } from "./auth";
+import type { ClaimStore } from "./claim";
 import type { MetaRow, MetaStore } from "./meta";
 import type { ReviewRow, ReviewStore } from "./reviews";
 
@@ -77,6 +78,64 @@ export function reviewStore(db: SupabaseClient): ReviewStore {
         .in("review", reviews);
       if (error) throw new Error(`reviews list: ${error.message}`);
       return (data as ReviewRow[]) ?? [];
+    },
+  };
+}
+
+export function claimStore(db: SupabaseClient): ClaimStore {
+  async function count(
+    q: PromiseLike<{ count: number | null; error: { message: string } | null }>
+  ) {
+    const { count, error } = await q;
+    if (error) throw new Error(`claims count: ${error.message}`);
+    return count ?? 0;
+  }
+  return {
+    countByWallet(wallet, since) {
+      return count(
+        db
+          .from("claims")
+          .select("id", { count: "exact", head: true })
+          .eq("wallet", wallet)
+          .gte("created_at", since.toISOString())
+      );
+    },
+    countByIpAndSession(ip, session, since) {
+      return count(
+        db
+          .from("claims")
+          .select("id", { count: "exact", head: true })
+          .eq("ip", ip)
+          .eq("session", session)
+          .gte("created_at", since.toISOString())
+      );
+    },
+    async hasToppedUp(wallet) {
+      const n = await count(
+        db
+          .from("claims")
+          .select("id", { count: "exact", head: true })
+          .eq("wallet", wallet)
+          .eq("topped_up", true)
+          .not("tx_signature", "is", null)
+      );
+      return n > 0;
+    },
+    async insertAttempt(row) {
+      const { data, error } = await db
+        .from("claims")
+        .insert(row)
+        .select("id")
+        .single();
+      if (error) throw new Error(`claims insert: ${error.message}`);
+      return (data as { id: number }).id;
+    },
+    async recordTx(id, signature, toppedUp) {
+      const { error } = await db
+        .from("claims")
+        .update({ tx_signature: signature, topped_up: toppedUp })
+        .eq("id", id);
+      if (error) throw new Error(`claims update: ${error.message}`);
     },
   };
 }
