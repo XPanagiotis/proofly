@@ -155,6 +155,23 @@ export function ReviewGate({
         <p className="muted small">Checking your credentials on Solana…</p>
       </div>
     );
+  if (me && creds.error)
+    return (
+      <div className="gate">
+        <p className="bad small">
+          Could not read your credentials from Solana.
+        </p>
+        <div>
+          <button
+            type="button"
+            className="btn small"
+            onClick={() => void creds.mutate()}
+          >
+            Try again
+          </button>
+        </div>
+      </div>
+    );
   if (gate.kind === "issuer")
     return (
       <div className="gate locked">
