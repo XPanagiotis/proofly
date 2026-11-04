@@ -31,6 +31,8 @@
       "Bash(vercel *)"
     ],
     "deny": [
+      "Bash(npx tsx --env-file*)",
+      "Bash(node --env-file*)",
       "Read(~/.config/solana/**)",
       "Read(**/*-keypair.json)",
       "Read(**/id.json)",

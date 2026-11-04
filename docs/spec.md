@@ -255,17 +255,27 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 | POST | `/api/claim` | `{token, wallet}` → `issue_credential` και top-up, επιστρέφει το signature | Κωδικός ≤ 60 δευτερόλεπτα · rate limit ανά IP και wallet · προέλεγχος παραθύρου και ορίου | Must |
 | DELETE | `/api/admin/content/:id` | Αφαίρεση κειμένου, περιγραφής ή φωτογραφίας, με λόγο | Admin token | Should |
 
-**Ο κωδικός του QR.** Είναι `HMAC(μυστικό, session ‖ αριθμός 30λεπτου)`, κομμένος σε 12 χαρακτήρες. HMAC = Hash-based Message Authentication Code. Αναλογία: μια σφραγίδα με ημερομηνία, που μόνο ο server ξέρει να φτιάξει και που λήγει σε ένα λεπτό. Δεν χρειάζεται βάση: ο server ξαναυπολογίζει τον κωδικό και συγκρίνει.
+**Ο κωδικός του QR.** Είναι `HMAC(μυστικό, session ‖ αριθμός διαστήματος 30 δευτερολέπτων)`, κομμένος σε 12 χαρακτήρες. HMAC = Hash-based Message Authentication Code. Αναλογία: μια σφραγίδα με ημερομηνία, που μόνο ο server ξέρει να φτιάξει και που λήγει σε ένα λεπτό. Δεν χρειάζεται βάση: ο server ξαναυπολογίζει τον κωδικό και συγκρίνει.
 
 **Η σύνδεση του εκδότη.** Μία υπογραφή μηνύματος (`signMessage`) στην αρχή, δωρεάν και χωρίς συναλλαγή. Ο server επαληθεύει την υπογραφή με το public key και δίνει cookie 8 ωρών. Αναλογία: υπογράφεις ένα σημείωμα, δεν κάνεις κίνηση στην τράπεζα.
 
 ### Δεδομένα (Supabase)
 
 - `meta`: account (PK, primary key: το μοναδικό κλειδί της γραμμής), kind (event, session), description, status, removed\_reason
-- `photos`: id, owner (event, session ή review), storage\_key, sha256, position, status
-- `reviews`: review (PK), session, event, author, text, salt, status, removed\_reason, created\_at
-- `claims`: session, wallet, ip, tx\_signature, topped\_up, created\_at. Από εδώ βγαίνουν και τα rate limits.
-- Οι φωτογραφίες ζουν στο Supabase Storage, όχι μέσα στη βάση.
+- `photos`: id, owner (event, session ή review), **content\_hash**, storage\_key, sha256, position, status, **removed\_reason**. **Μοναδικό: (owner, content\_hash, position).**
+- `reviews`: review (PK), session, event, author, **content\_hash**, text, salt, status, removed\_reason, created\_at
+- `claims`: **id (PK)**, session, wallet, ip, tx\_signature, topped\_up, created\_at. Από εδώ βγαίνουν και τα rate limits.
+- **`auth_nonces`**: nonce (PK), expires\_at, used\_at. Τα nonces του `/api/auth` ζουν στη βάση, γιατί στο Vercel κάθε instance έχει δική του μνήμη.
+- Οι φωτογραφίες ζουν στο Supabase Storage (bucket `photos`, δημόσιο για ανάγνωση, ≤ 2 MB, JPEG ή WebP), όχι μέσα στη βάση.
+
+Προσθήκες σε σχέση με την αρχική λίστα (σε έντονα), και γιατί:
+
+- **`reviews.content_hash`:** το PDA `["review", session, author]` μένει ίδιο μετά από `close_review` και νέα κριτική (Α5), άρα το `review` δεν είναι μοναδικό στον χρόνο. Το `POST /api/reviews` γράφει ή αντικαθιστά τη γραμμή μόνο αν κείμενο + salt (+ φωτογραφίες) δίνουν το **τρέχον** on-chain `content_hash`. Αν η γραμμή έχει ήδη αυτό το hash, δεν αλλάζει τίποτα (idempotent). Το κείμενο εμφανίζεται μόνο όταν το `content_hash` της γραμμής είναι ίσο με το on-chain. Μια αντικατάσταση ξεκινάει με `status` active, γιατί είναι νέο περιεχόμενο.
+- **`photos.content_hash`:** το hash on-chain στο οποίο ανήκει η φωτογραφία: `metadata_hash` για event και session, `content_hash` για κριτική. Μια φωτογραφία εμφανίζεται μόνο όταν αυτό είναι ίσο με το τρέχον on-chain hash του owner. Έτσι οι φωτογραφίες μιας νέας κριτικής μπαίνουν δίπλα στις παλιές χωρίς σύγκρουση στο μοναδικό κλειδί, και οι παλιές απλώς παύουν να εμφανίζονται, χωρίς transaction ανάμεσα σε πολλές κλήσεις.
+- **`photos.removed_reason`:** η αφαίρεση φωτογραφίας από moderator γίνεται «με λόγο» (ροή ΣΤ), όπως στα κείμενα.
+- **`claims.id`:** η αρχική λίστα δεν είχε κλειδί. Μία γραμμή ανά προσπάθεια claim, οπότε το `tx_signature` μπορεί να είναι κενό.
+- **`auth_nonces`:** «μίας χρήσης, λήξη 5 λεπτών» σε όλα τα instances. Η κατανάλωση είναι ένα `UPDATE … SET used_at = now() WHERE nonce = … AND used_at IS NULL AND expires_at > now()`: αν δεν επιστρέψει γραμμή, το nonce απορρίπτεται.
+- Όλοι οι πίνακες έχουν RLS (Row Level Security) χωρίς policies: μόνο ο server, με το secret key, διαβάζει και γράφει.
 
 ### Κανόνες
 
