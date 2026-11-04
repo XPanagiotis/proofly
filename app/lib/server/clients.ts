@@ -6,6 +6,7 @@ import { serverEnv } from "./env";
 import { createServerRpc, type ServerRpc } from "./rpc";
 import { createSupabaseAdmin } from "./supabase";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { type KeyPairSigner, createKeyPairSignerFromBytes } from "@solana/kit";
 
 let supabase: SupabaseClient | undefined;
 let rpc: ServerRpc | undefined;
@@ -22,4 +23,23 @@ export function getSupabase(): SupabaseClient {
 export function getRpc(): ServerRpc {
   rpc ??= createServerRpc(serverEnv("RPC_URL"));
   return rpc;
+}
+
+let claimSigner: Promise<KeyPairSigner> | undefined;
+
+/** The claim signer from CLAIM_SIGNER_KEYPAIR (JSON array of 64 bytes). Errors never include the value. */
+export function getClaimSigner(): Promise<KeyPairSigner> {
+  claimSigner ??= (async () => {
+    let bytes: Uint8Array;
+    try {
+      const arr = JSON.parse(serverEnv("CLAIM_SIGNER_KEYPAIR")) as unknown;
+      if (!Array.isArray(arr) || arr.length !== 64) throw new Error();
+      bytes = Uint8Array.from(arr as number[]);
+    } catch {
+      throw new Error("CLAIM_SIGNER_KEYPAIR is not a JSON array of 64 bytes");
+    }
+    return createKeyPairSignerFromBytes(bytes);
+  })();
+  claimSigner.catch(() => (claimSigner = undefined));
+  return claimSigner;
 }
