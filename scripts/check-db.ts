@@ -1,4 +1,5 @@
-// Checks that supabase/migrations/0001_init.sql was applied and that the secret key works.
+// Checks that supabase/migrations/0001_init.sql and 0002_auth_nonce_ip.sql were applied and that
+// the secret key works.
 // Pana runs it in his own terminal (Claude Code never loads .env.local):
 //
 //   npx tsx --env-file=.env.local scripts/check-db.ts
@@ -17,7 +18,7 @@ const COLUMNS: Record<string, string> = {
   reviews:
     "review,session,event,author,content_hash,text,salt,status,removed_reason,created_at",
   claims: "id,session,wallet,ip,tx_signature,topped_up,created_at",
-  auth_nonces: "nonce,expires_at,used_at",
+  auth_nonces: "nonce,expires_at,used_at,ip", // ip: migration 0002
 };
 
 let failures = 0;
@@ -65,8 +66,19 @@ async function main() {
     const expires = new Date(Date.now() + 5 * 60_000).toISOString();
     const ins = await db
       .from("auth_nonces")
-      .insert({ nonce: tag, expires_at: expires });
-    check(!ins.error, "auth_nonces: insert", ins.error?.message);
+      .insert({ nonce: tag, expires_at: expires, ip: "192.0.2.1" }); // documentation IP
+    check(!ins.error, "auth_nonces: insert with ip", ins.error?.message);
+    // The per-IP count of GET /api/auth (unexpired nonces of one IP).
+    const perIp = await db
+      .from("auth_nonces")
+      .select("nonce", { count: "exact", head: true })
+      .eq("ip", "192.0.2.1")
+      .gt("expires_at", new Date().toISOString());
+    check(
+      !perIp.error && (perIp.count ?? 0) >= 1,
+      "auth_nonces: count by ip",
+      perIp.error ? `HTTP ${perIp.status}` : undefined
+    );
     const consume = () =>
       db
         .from("auth_nonces")
