@@ -1,6 +1,6 @@
 # Proofly MVP: Απαιτήσεις, αρχιτεκτονική και roadmap
 
-> Πηγή αλήθειας για το build. v3, 30/10/2026. Η ζωντανή έκδοση, με τα διαγράμματα, είναι το Claude Doc: https://claude.ai/artifact/EyQnRcCxKA3FinTdq6NxPB. Αν κάτι εδώ αλλάξει, αλλάζει πρώτα εκεί.
+> Πηγή αλήθειας για το build. v3, 30/10/2026. Από τις 5/11 η **μόνη** πηγή αλήθειας είναι αυτό το αρχείο του repo. Το παλιό Claude Doc δεν ενημερώνεται πια. Κάθε αλλαγή γράφεται εδώ.
 
 Oct 30, 2026 · @Pana · Βήμα 1 από 4 (σχέδιο → τρόπος χτισίματος → setup → build) · v3
 
@@ -52,7 +52,7 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 
 ## Χάρτης features
 
-30 features, **20 Must**. Νέα στη v3: επαναλαμβανόμενα events, παράθυρο και όριο ανά session, QR που αλλάζει (Must) και φωτογραφίες συμμετεχόντων (Should). Αν μείνουμε πίσω, κόβουμε από κάτω προς τα πάνω: πρώτα τα Could, μετά τα Should.
+31 features, **20 Must**. Νέα στη v3: επαναλαμβανόμενα events, παράθυρο και όριο ανά session, QR που αλλάζει (Must) και φωτογραφίες συμμετεχόντων (Should). Αν μείνουμε πίσω, κόβουμε από κάτω προς τα πάνω: πρώτα τα Could, μετά τα Should.
 
 | ID | Feature | Κομμάτι | Προτεραιότητα | Σημείωση |
 | --- | --- | --- | --- | --- |
@@ -65,7 +65,7 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 | F07 | Απόσυρση κριτικής (`close_review`) | Program | Must | Α5 |
 | F08 | Topic και expertise 1–3 (`create_topic`, `issue_expertise`) | Program | Should | Α4, μόνο από το script |
 | F09 | Ανάκληση πιστοποίησης (`revoke_credential`) | Program | Should | Μένει ορατή, με ώρα ανάκλησης |
-| F10 | Αλλαγή περιγραφής event ή session (`update_metadata`) | Program | Could |  |
+| F10 | Αλλαγή περιγραφής event ή session (`update_metadata`) | Program | Could | Απόφαση του Pana (5/11): δεν υλοποιείται, το program δεν αλλάζει. Τα πραγματικά events φτιάχνονται μετά τις φωτογραφίες (F13) |
 | F11 | Script έκδοσης από CSV (Comma-Separated Values) + 0,01 devnet SOL | Script | Must | Και expertise, και δεδομένα του demo |
 | F12 | Περιγραφές event και session, μόνο αν ταιριάζουν με το αποτύπωμα | Server | Must |  |
 | F13 | Φωτογραφίες εκδότη: έως 3 ανά event ή session | Server | Should | Β2 |
@@ -85,6 +85,7 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 | F27 | Expertise badges στις κριτικές | Frontend | Should | Μαζί με το F08 |
 | F28 | Σελίδα moderation | Frontend | Should |  |
 | F29 | Οθόνη QR πλήρους οθόνης, με κωδικό που αλλάζει κάθε 30 δευτερόλεπτα | Frontend | Must | Β4: μια φωτογραφία του QR λήγει σε 1 λεπτό |
+| F31 | Διακόπτης «Simulate a server that changed one letter» στο πάνελ επαλήθευσης, για το demo | Frontend | Could | Αλλάζει ένα γράμμα μόνο στο αντίγραφο του browser πριν το hash. Δείχνει ✗, δεν αγγίζει server ή chain |
 | F30 | Καταστήματα και προϊόντα, αγορές on-chain, SAS, mainnet, proof of personhood | Όλα | Won't | Α1, Α2 |
 
 ## Ροές χρήστη
@@ -245,7 +246,7 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 
 | Μέθοδος | Διαδρομή | Τι κάνει | Έλεγχοι | MoSCoW |
 | --- | --- | --- | --- | --- |
-| GET | `/api/auth` | Νέο nonce για το μήνυμα του SIWS, και το wallet του τρέχοντος cookie αν υπάρχει | — | Must |
+| GET | `/api/auth` | Νέο nonce για το μήνυμα του SIWS, και το wallet του τρέχοντος cookie αν υπάρχει. Σβήνει τα ληγμένα nonces | Έως 20 ενεργά nonces ανά IP (5 λεπτά), αλλιώς 429 | Must |
 | POST | `/api/auth` | Σύνδεση με υπογραφή μηνύματος (Sign In With Solana), cookie 8 ωρών | Υπογραφή, nonce μίας χρήσης, λήξη 5 λεπτών | Must |
 | DELETE | `/api/auth` | Αποσύνδεση: σβήνει το cookie | — | Must |
 | GET | `/api/index` | Events, sessions και κριτικές από το blockchain, αποκωδικοποιημένα, με cache 10 δευτερολέπτων | — | Must |
@@ -253,6 +254,7 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 | GET | `/api/meta/:account` | Περιγραφή, URLs φωτογραφιών, κατάσταση | — | Must |
 | POST | `/api/reviews` | Αποθηκεύει `{review, text, salt, photos}` | Το `Review` υπάρχει, owner το program, το hash ταιριάζει. Αν σταλεί δύο φορές, το αποτέλεσμα είναι ίδιο (idempotent) | Must |
 | GET | `/api/reviews?event=…` ή `?session=…` | Κείμενα, salts, φωτογραφίες και κατάσταση | — | Must |
+| GET | `/api/claim-signer` | `{address, low}`: το public key του claim signer του server, για το «Turn on QR claims», και αν το υπόλοιπό του είναι κάτω από 0,5 SOL. Το secret key δεν φεύγει ποτέ από τον server | — | Must |
 | GET | `/api/sessions/:session/qr` | Ο τρέχων κωδικός του QR | Ο authority του session συνδεδεμένος · claim signer ενεργός | Must |
 | POST | `/api/claim` | `{token, wallet}` → `issue_credential` και top-up, επιστρέφει το signature | Κωδικός ≤ 60 δευτερόλεπτα · rate limit ανά IP και wallet · προέλεγχος παραθύρου και ορίου | Must |
 | DELETE | `/api/admin/content/:id` | Αφαίρεση κειμένου, περιγραφής ή φωτογραφίας, με λόγο | Admin token | Should |
@@ -269,7 +271,7 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 - `photos`: id, owner (event, session ή review), **content\_hash**, storage\_key, sha256, position, status, **removed\_reason**. **Μοναδικό: (owner, content\_hash, position).**
 - `reviews`: review (PK), session, event, author, **content\_hash**, text, salt, status, removed\_reason, created\_at
 - `claims`: **id (PK)**, session, wallet, ip, tx\_signature, topped\_up, created\_at. Από εδώ βγαίνουν και τα rate limits.
-- **`auth_nonces`**: nonce (PK), expires\_at, used\_at. Τα nonces του `/api/auth` ζουν στη βάση, γιατί στο Vercel κάθε instance έχει δική του μνήμη.
+- **`auth_nonces`**: nonce (PK), expires\_at, used\_at, **ip**. Τα nonces του `/api/auth` ζουν στη βάση, γιατί στο Vercel κάθε instance έχει δική του μνήμη.
 - Οι φωτογραφίες ζουν στο Supabase Storage (bucket `photos`, δημόσιο για ανάγνωση, ≤ 2 MB, JPEG ή WebP), όχι μέσα στη βάση.
 
 Προσθήκες σε σχέση με την αρχική λίστα (σε έντονα), και γιατί:
@@ -279,6 +281,7 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 - **`photos.removed_reason`:** η αφαίρεση φωτογραφίας από moderator γίνεται «με λόγο» (ροή ΣΤ), όπως στα κείμενα.
 - **`claims.id`:** η αρχική λίστα δεν είχε κλειδί. Μία γραμμή ανά προσπάθεια claim, οπότε το `tx_signature` μπορεί να είναι κενό.
 - **`auth_nonces`:** «μίας χρήσης, λήξη 5 λεπτών» σε όλα τα instances. Η κατανάλωση είναι ένα `UPDATE … SET used_at = now() WHERE nonce = … AND used_at IS NULL AND expires_at > now()`: αν δεν επιστρέψει γραμμή, το nonce απορρίπτεται.
+- **`auth_nonces.ip`** (migration 0002): για το όριο του `GET /api/auth` ανά IP. Το ίδιο request σβήνει πρώτα τα ληγμένα nonces, οπότε ο πίνακας δεν μεγαλώνει.
 - Όλοι οι πίνακες έχουν RLS (Row Level Security) χωρίς policies: μόνο ο server, με το secret key, διαβάζει και γράφει.
 
 ### Κανόνες
@@ -299,7 +302,7 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 | `/e/[event]` | Event | Συνολικά στατιστικά, λίστα sessions με μέσο όρο το καθένα, όλες οι κριτικές με φίλτρο. Σε event χωρίς επανάληψη, δείχνει κατευθείαν το μοναδικό session | Must |
 | `/e/[event]/s/[session]` | Session | Δική του περιγραφή και φωτογραφίες, μέσος όρος, κριτικές με ✓ participant και ✓ hash, «Write a review» | Must |
 | `/e/[event]/s/[session]/write` | Φόρμα κριτικής | Αστέρια, κείμενο έως 1.000 χαρακτήρες, έως 3 φωτογραφίες (Should), υπογραφή, link συναλλαγής | Must |
-| Πάνελ σε κάθε κριτική | Επαλήθευση | Βήμα βήμα: κριτική, αποτύπωμα, πιστοποίηση στο ίδιο session, όχι ο εκδότης, εκδότης. ✓ ή ✗ στο καθένα | Must |
+| Πάνελ σε κάθε κριτική | Επαλήθευση | Βήμα βήμα: κριτική, αποτύπωμα, πιστοποίηση στο ίδιο session, όχι ο εκδότης, εκδότης. ✓ ή ✗ στο καθένα. Διακόπτης παραποίησης (F31): Could | Must |
 | `/u/[wallet]` | Προφίλ | Πιστοποιήσεις ανά εκδότη (οι ανακληθείσες σημειωμένες) και κριτικές | Must |
 | `/c/[token]` | Claim | Σύνδεση wallet. Αν η σελίδα δεν είναι μέσα σε wallet, «Open in Phantom». Μετά «Claim» και «Write review» | Must |
 | `/issue` | Issuer dashboard | Σύνδεση με υπογραφή, νέο event (με ή χωρίς επανάληψη), session με παράθυρο και όριο, QR claims, λίστα συμμετεχόντων. Ανάκληση: Should | Must |
@@ -428,7 +431,7 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 | 3. Dashboard και πραγματικοί χρήστες | Δευ 2/11 βράδυ – Τρ 3/11 | Issuer dashboard και οθόνη QR · μετά τα Should με τη σειρά: φωτογραφίες, moderation, σελίδα εκδότη, expertise, ανάκληση · sessions με 2–3 εκδότες | Τα κριτήρια αποδοχής είναι τσεκαρισμένα |
 | 4. Freeze | Τετ 4/11 | Μόνο διορθώσεις · session «Demo Day» με παράθυρο την ώρα του demo · pitch, slides, βίντεο εφεδρείας, πρόβα | Δύο πρόβες χωρίς σφάλμα |
 
-**Αν μια φάση γλιστρήσει, κόβουμε με αυτή τη σειρά:** το Could (αλλαγή περιγραφής), μετά τα Should από το τέλος προς την αρχή: ανάκληση, expertise, σελίδα εκδότη, moderation (γίνεται με το χέρι στη βάση), φωτογραφίες. **Δεν κόβονται ποτέ:** οι κανόνες on-chain (παράθυρο, όριο, μία κριτική ανά session, όχι ο εκδότης), η επαλήθευση και το ζωντανό link στο devnet.
+**Αν μια φάση γλιστρήσει, κόβουμε με αυτή τη σειρά:** το Could (διακόπτης παραποίησης, F31· το F10 δεν υλοποιείται), μετά τα Should από το τέλος προς την αρχή: ανάκληση, expertise, σελίδα εκδότη, moderation (γίνεται με το χέρι στη βάση), φωτογραφίες. **Δεν κόβονται ποτέ:** οι κανόνες on-chain (παράθυρο, όριο, μία κριτική ανά session, όχι ο εκδότης), η επαλήθευση και το ζωντανό link στο devnet.
 
 **Παράλληλα, με ανθρώπους:** το Σάββατο μιλάς σε 2–3 οικοδεσπότες και κλείνετε sessions για Δευτέρα–Τρίτη. Την Κυριακή μαζεύεις τα wallets τους, ώστε να είναι έτοιμοι εκδότες.
 
