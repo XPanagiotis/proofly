@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Proofly Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap">
+<style>
+/* Layout: a workbench. Left, the index of screens and flows. Middle, the app in a phone-width frame.
+   Right, what happens underneath. Greek explanation lives on pale "margin note" paper, the product UI stays English. */
+:root{
+  --bg:#ECEEF3; --surface:#FFFFFF; --surface-2:#F5F6F9; --line:#D7DBE4; --line-strong:#B6BCCA;
+  --fg:#151A27; --muted:#596074;
+  --accent:#2744C4; --accent-soft:#E2E7FB; --on-accent:#FFFFFF;
+  --good:#10724A; --good-soft:#DBF1E4; --warn:#945800; --warn-soft:#FAEED5; --bad:#AD261F; --bad-soft:#FAE1DE;
+  --star:#BF8300;
+  --note-bg:#FFF6D6; --note-fg:#4A3B0B; --note-line:#E6D398;
+  --l-wallet:#6A4ED6; --l-program:#0B727E; --l-server:#A0550E; --l-rpc:#596074; --l-cli:#2D6932; --l-browser:#2744C4;
+  --cov-s:42%; --cov-l1:84%; --cov-l2:71%; --cov-line:rgba(255,255,255,.4);
+  --shadow:rgba(24,34,70,.30); --scrim:rgba(12,16,28,.42);
+  --f-ui:'Commissioner','Segoe UI',system-ui,-apple-system,sans-serif;
+  --f-note:'Literata',Georgia,'Times New Roman',serif;
+  --f-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1118; --surface:#161A24; --surface-2:#1C2130; --line:#2A3142; --line-strong:#3D465B;
+    --fg:#E6E9F1; --muted:#9BA3B7;
+    --accent:#8299FF; --accent-soft:#1F2850; --on-accent:#0B1020;
+    --good:#55C894; --good-soft:#12301F; --warn:#E6A84E; --warn-soft:#33260F; --bad:#FF8177; --bad-soft:#3B1714;
+    --star:#F0BF45;
+    --note-bg:#29230F; --note-fg:#EEDFAC; --note-line:#4A3F1B;
+    --l-wallet:#AA97FF; --l-program:#4FC7D3; --l-server:#F0A35A; --l-rpc:#9BA3B7; --l-cli:#7CCB80; --l-browser:#8299FF;
+    --cov-s:38%; --cov-l1:30%; --cov-l2:21%; --cov-line:rgba(255,255,255,.06);
+    --shadow:rgba(0,0,0,.55); --scrim:rgba(0,0,0,.6);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1118; --surface:#161A24; --surface-2:#1C2130; --line:#2A3142; --line-strong:#3D465B;
+  --fg:#E6E9F1; --muted:#9BA3B7;
+  --accent:#8299FF; --accent-soft:#1F2850; --on-accent:#0B1020;
+  --good:#55C894; --good-soft:#12301F; --warn:#E6A84E; --warn-soft:#33260F; --bad:#FF8177; --bad-soft:#3B1714;
+  --star:#F0BF45;
+  --note-bg:#29230F; --note-fg:#EEDFAC; --note-line:#4A3F1B;
+  --l-wallet:#AA97FF; --l-program:#4FC7D3; --l-server:#F0A35A; --l-rpc:#9BA3B7; --l-cli:#7CCB80; --l-browser:#8299FF;
+  --cov-s:38%; --cov-l1:30%; --cov-l2:21%; --cov-line:rgba(255,255,255,.06);
+  --shadow:rgba(0,0,0,.55); --scrim:rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-ui);font-size:14px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h2,h3,h4{margin:0;text-wrap:balance}
+p{margin:0}
+code,.mono{font-family:var(--f-mono);font-size:12.5px}
+code{word-break:break-all}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+.bad{color:var(--bad)}
+.lbl{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+/* top bar */
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--surface);border-bottom:1px solid var(--line);padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.topbar-inner{max-width:1440px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px}
+.brand-proto{display:flex;flex-direction:column;gap:1px;min-width:0}
+.brand-proto b{font-weight:700;font-size:15px;letter-spacing:-.01em}
+.brand-proto span{font-size:12px;color:var(--muted)}
+.roles{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;min-width:0}
+.role-btns{display:flex;flex-wrap:wrap;gap:4px}
+.role{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 11px;font-size:13px}
+.role:hover{border-color:var(--line-strong)}
+.role[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.role-who{font-size:12px;color:var(--muted)}
+.tools{margin-left:auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.switch{display:inline-flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;font-weight:500}
+.switch input{appearance:none;-webkit-appearance:none;width:34px;height:20px;border-radius:999px;background:var(--line-strong);position:relative;margin:0;cursor:pointer;transition:background .15s}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--surface);transition:transform .15s}
+.switch input:checked{background:var(--accent)}
+.switch input:checked::after{transform:translateX(14px)}
+
+/* buttons */
+.btn{border:1px solid var(--line-strong);background:var(--surface);border-radius:8px;padding:7px 12px;font-size:13px;font-weight:500;line-height:1.2}
+.btn:hover{border-color:var(--fg)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.danger{border-color:var(--bad);color:var(--bad);background:transparent}
+.btn.ghost{border-color:transparent;background:transparent;padding-inline:4px;color:var(--accent)}
+.btn.ghost:hover{text-decoration:underline}
+.btn.small{padding:4px 9px;font-size:12px}
+.btn.wide{width:100%;padding-block:10px}
+
+/* bench */
+.bench{max-width:1440px;margin:0 auto;display:grid;grid-template-columns:220px minmax(340px,440px) minmax(0,1fr);gap:24px;align-items:start;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+@media (max-width:1100px){ .bench{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .index{grid-column:1/-1} }
+@media (max-width:760px){ .bench{grid-template-columns:minmax(0,1fr)} }
+
+/* index */
+.index{display:flex;flex-direction:column;gap:20px;min-width:0;position:sticky;top:calc(env(safe-area-inset-top,0px) + 80px);max-height:calc(100vh - 104px);overflow:auto}
+.index section{display:flex;flex-direction:column;gap:6px;min-width:0}
+.idx-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.idx-item,.flow{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1px 8px;text-align:left;border:0;background:transparent;border-radius:8px;padding:7px 8px}
+.idx-item:hover,.flow:hover{background:var(--surface)}
+.idx-item[aria-current="true"]{background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+.idx-item.is-cut .idx-label{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line-strong)}
+.idx-label{font-weight:500}
+.who{grid-column:1/-1;font-size:11.5px;color:var(--muted)}
+.flow span:first-child{grid-column:1/-1}
+@media (max-width:1100px){
+  .index{position:static;max-height:none;flex-direction:row;flex-wrap:wrap;gap:12px 28px}
+  .idx-list{flex-direction:row;flex-wrap:wrap;gap:4px}
+  .idx-item,.flow{width:auto;border:1px solid var(--line);background:var(--surface)}
+  .idx-item .who,.flow .who{display:none}
+}
+
+/* device */
+.stage{min-width:0;display:flex;justify-content:center}
+.device{position:relative;width:100%;max-width:440px;background:var(--surface);border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 24px 48px -30px var(--shadow)}
+.app-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.app-logo{display:flex;align-items:center;gap:7px;font-weight:700;letter-spacing:-.02em;font-size:16px}
+.app-logo svg{width:20px;height:20px;color:var(--accent)}
+.pill-net{font:600 10px/1 var(--f-mono);text-transform:uppercase;letter-spacing:.07em;color:var(--warn);background:var(--warn-soft);border-radius:4px;padding:4px 5px}
+.wallet-area{margin-left:auto;display:flex;align-items:center}
+.wchip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 8px;font-size:12px;background:var(--surface-2);white-space:nowrap}
+@media (max-width:440px){ .wchip .bal{display:none} .app-head{gap:6px} }
+@media (max-width:760px){ .topbar{position:static} }
+.wchip .dot{width:8px;height:8px;border-radius:50%;background:var(--good)}
+.wchip .bal{color:var(--muted);font-variant-numeric:tabular-nums}
+.app-nav{display:flex;gap:2px;padding:0 10px;border-bottom:1px solid var(--line);overflow-x:auto}
+.app-nav button{border:0;background:transparent;padding:10px 8px;font-size:13px;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
+.app-nav button[aria-current="true"]{color:var(--fg);border-bottom-color:var(--fg);font-weight:600}
+.app-body{padding:16px;display:flex;flex-direction:column;gap:14px;min-height:600px}
+.back{align-self:flex-start;border:0;background:transparent;padding:0;color:var(--accent);font-size:13px}
+.scr-head{display:flex;flex-direction:column;gap:4px}
+.scr-head h2{font-size:21px;letter-spacing:-.015em;line-height:1.2}
+.sub{color:var(--muted);font-size:13px}
+.h3{font-size:14px;font-weight:600}
+.empty{color:var(--muted);font-size:13px;padding:8px 0}
+
+/* chips and marks */
+.kind{font:600 10.5px/1.2 var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:500;padding:2px 8px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);white-space:nowrap}
+.badge.good{background:var(--good-soft);color:var(--good);border-color:transparent}
+.badge.warn{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.badge.exp{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.mos{display:inline-block;font:700 9.5px/1 var(--f-ui);letter-spacing:.08em;text-transform:uppercase;padding:4px 6px;border-radius:4px;white-space:nowrap}
+.mos-must{background:var(--accent);color:var(--on-accent)}
+.mos-should{border:1px solid var(--accent);color:var(--accent);padding:3px 5px}
+.mos-could{border:1px dashed var(--muted);color:var(--muted);padding:3px 5px}
+.fid{font:500 11px var(--f-mono);color:var(--muted)}
+.dchip{font:600 10.5px/1.3 var(--f-mono);border:1px dashed var(--note-fg);color:var(--note-fg);background:var(--note-bg);border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle}
+.dchip.static{margin-left:0}
+.cut{display:inline-flex;gap:6px;align-items:center;border:1px dashed var(--line-strong);color:var(--muted);font-size:11.5px;padding:3px 8px;border-radius:6px}
+.cut.block{display:flex;padding:8px 10px;font-size:12px}
+.stars{color:var(--star);letter-spacing:1px;white-space:nowrap}
+.stars .off{color:var(--line-strong)}
+
+/* notes */
+.note{background:var(--note-bg);color:var(--note-fg);border:1px solid var(--note-line);border-radius:10px;padding:10px 12px;font-family:var(--f-note);font-size:13.5px;line-height:1.5}
+.note-tag{display:block;font:700 9.5px/1.4 var(--f-ui);letter-spacing:.1em;text-transform:uppercase;opacity:.8;margin-bottom:2px}
+.note code{font-size:12px}
+
+/* covers */
+.cover{position:relative;overflow:hidden;border-radius:12px;height:112px;background:var(--surface-2);flex:none}
+.cover img{width:100%;height:100%;object-fit:cover;display:block}
+.cover.gen{background:linear-gradient(135deg,hsl(var(--h) var(--cov-s) var(--cov-l1)),hsl(calc(var(--h) + 50) var(--cov-s) var(--cov-l2)))}
+.cover.gen::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 12px,var(--cov-line) 12px 13px)}
+.cover.sm{height:64px;border-radius:8px}
+.cover.xs{height:40px;border-radius:8px}
+
+/* home */
+.cards{display:flex;flex-direction:column;gap:8px}
+.card.ev{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px}
+.card.ev:hover{border-color:var(--line-strong);background:var(--surface-2)}
+.ev-body{display:flex;flex-direction:column;gap:3px;padding:0 6px 4px}
+.subj-name{font-weight:600;font-size:15px}
+.subj-by{font-size:12.5px;color:var(--muted)}
+.subj-rate{font-size:12.5px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;color:var(--muted)}
+.subj-rate b{color:var(--fg)}
+.banner{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface-2)}
+
+/* event */
+.subj-hero{display:flex;flex-direction:column;gap:4px}
+.subj-hero h2{font-size:22px;letter-spacing:-.015em;line-height:1.2}
+.by{font-size:13px;color:var(--muted)}
+.desc{font-size:14px;line-height:1.55}
+.linkish{border:0;background:transparent;padding:0;color:var(--accent);font:inherit;text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:1px}
+.rate-big{display:flex;align-items:baseline;gap:8px;margin-top:4px;flex-wrap:wrap}
+.rate-big b{font-size:28px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 10px;font-size:12.5px;text-align:left}
+.chip:hover{border-color:var(--line-strong)}
+.chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.gate{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface-2);display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.gate.locked{background:var(--warn-soft);border-color:transparent}
+.gate-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.revs{display:flex;flex-direction:column}
+.rev{padding:14px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.rev-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.sess-tag{font-size:12px;color:var(--muted)}
+.rev-text{font-size:14px;line-height:1.5}
+.rev-photo{border-radius:8px;max-height:220px;width:100%;object-fit:cover}
+.removed{font-size:13px;background:var(--surface-2);border:1px dashed var(--line-strong);border-radius:8px;padding:8px 10px;color:var(--muted)}
+.removed b{color:var(--fg)}
+.rev-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.addr{font-family:var(--f-mono);font-size:12px;border:0;background:transparent;padding:0;color:var(--fg);text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px}
+.rev-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.modbox{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.modbox select{font-size:12px;padding:3px 6px;width:auto}
+.verify{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--surface-2)}
+.step{display:grid;grid-template-columns:22px minmax(0,1fr);gap:2px 8px;font-size:13px}
+.step .ic{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;grid-row:span 2}
+.ic.ok{background:var(--good-soft);color:var(--good)}
+.ic.bad{background:var(--bad-soft);color:var(--bad)}
+.ic.warn{background:var(--warn-soft);color:var(--warn)}
+.ic.na{background:var(--surface);border:1px solid var(--line-strong);color:var(--muted)}
+.step-title{font-weight:600}
+.step-body{color:var(--muted);font-size:12.5px}
+.hashes{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;margin-top:4px;font-size:11.5px}
+.hashes code{font-size:11.5px;color:var(--fg)}
+.hashes code.bad{color:var(--bad)}
+.tamper{display:flex;gap:8px;align-items:center;font-size:12.5px;border-top:1px solid var(--line);padding-top:10px}
+
+/* forms */
+.field{display:flex;flex-direction:column;gap:6px}
+.flabel{font-size:12.5px;font-weight:600}
+.rating{display:flex;gap:4px}
+.starbtn{border:1px solid var(--line);background:var(--surface);border-radius:8px;width:42px;height:40px;font-size:20px;color:var(--line-strong);line-height:1}
+.starbtn.on{color:var(--star);border-color:var(--star)}
+textarea,input[type="text"],input[type="number"],input[type="date"],select{border:1px solid var(--line-strong);border-radius:8px;padding:8px 10px;background:var(--surface);width:100%;min-width:0}
+input[type="file"]{font-size:12.5px;border:1px dashed var(--line-strong);border-radius:8px;padding:8px;width:100%;background:var(--surface)}
+textarea{resize:vertical;line-height:1.45}
+.counter{align-self:flex-end;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.where{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.where>div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:3px;font-size:12.5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:420px){ .two{grid-template-columns:1fr} }
+.photo-prev{display:flex;gap:10px;align-items:center}
+.photo-prev img{width:72px;height:72px;object-fit:cover;border-radius:8px}
+
+/* profile */
+.iss-group{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.iss-group header{font-weight:600;font-size:13.5px}
+.creds{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.creds li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:13px;align-items:center}
+.creds .meta{grid-column:1/-1;font-size:11.5px;color:var(--muted)}
+.myrevs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.myrevs li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:13px;align-items:center}
+.myrevs button{border:0;background:transparent;padding:0;text-align:left;color:var(--accent)}
+
+/* claim */
+.claim-hero{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--surface-2)}
+.claim-hero h2{font-size:20px}
+.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+.steps li.done{color:var(--muted)}
+.steps li.done::marker{color:var(--good)}
+.success{background:var(--good-soft);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+
+/* issuer record */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:2px}
+.stat b{font-size:20px;font-variant-numeric:tabular-nums}
+.stat span{font-size:11px;color:var(--muted);line-height:1.2}
+.stat.warn{background:var(--warn-soft);border-color:transparent}
+.stat.warn b{color:var(--warn)}
+@media (max-width:400px){ .stats{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.tbl-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:11px;letter-spacing:.04em;padding:6px 8px 6px 0;border-bottom:1px solid var(--line)}
+td{padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+
+/* dashboard + admin */
+.section{display:flex;flex-direction:column;gap:8px}
+.sec-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tool{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.dsess-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.dsess{border-top:1px solid var(--line);padding:8px 0;display:flex;flex-direction:column;gap:8px}
+.dsess-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:center}
+.modlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.modlist li{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid var(--line);font-size:13px}
+.modlist li.is-removed p{color:var(--muted);font-style:italic}
+.term{margin:0;background:var(--fg);color:var(--bg);border-radius:8px;padding:10px;font:12px/1.5 var(--f-mono);overflow-x:auto;white-space:pre}
+.qr-box{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--surface-2)}
+.qr-info{display:flex;flex-direction:column;gap:4px;align-items:flex-start;min-width:0}
+.qr{width:96px;height:96px;flex:none}
+.qr .d{fill:var(--fg)} .qr .l{fill:var(--surface)}
+.codes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.codes li{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+.cutscreen{display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding:24px 0}
+
+/* wallet modal */
+.overlay{position:absolute;inset:0;background:var(--scrim);display:flex;align-items:flex-end;padding:12px;z-index:5}
+.sheet{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 40px -20px var(--shadow)}
+.sheet-head{display:flex;gap:10px;align-items:center}
+.wlogo{width:30px;height:30px;border-radius:9px;background:var(--l-wallet);color:var(--surface);display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+.sheet-head div{display:flex;flex-direction:column}
+.txrows{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;margin:0;font-size:12.5px}
+.txrows dt{color:var(--muted)}
+.txrows dd{margin:0;text-align:right;font-family:var(--f-mono);font-size:12px;word-break:break-word}
+.txbal{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px;font-size:13px;font-variant-numeric:tabular-nums}
+.sheet-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sheet .note{font-size:12.5px}
+
+/* panel */
+.panel{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 80px);max-height:calc(100vh - 104px);display:flex;flex-direction:column}
+@media (max-width:1100px){ .panel{position:static;max-height:none} }
+.ptabs{display:flex;border-bottom:1px solid var(--line);overflow-x:auto;padding:0 8px;flex:none}
+.ptabs button{border:0;background:transparent;padding:12px 10px 10px;font-size:13px;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap;display:inline-flex;gap:6px;align-items:center}
+.ptabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--fg);font-weight:600}
+.count{font:600 10.5px/1 var(--f-mono);background:var(--accent);color:var(--on-accent);border-radius:999px;padding:3px 6px}
+.pbody{padding:16px;overflow:auto;display:flex;flex-direction:column;gap:16px;min-height:0}
+.pnote-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;font-family:var(--f-ui)}
+.pnote-head h3{font-size:15px;font-family:var(--f-ui);color:var(--note-fg)}
+.note p+p,.note p+ol,.note ol+p{margin-top:8px}
+.note ol{margin:6px 0 0;padding-left:20px}
+.mynotes{display:flex;flex-direction:column;gap:6px}
+.mynotes textarea{font-family:var(--f-ui);font-size:13.5px}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.log-item{display:grid;grid-template-columns:68px minmax(0,1fr);gap:4px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.log-item:first-child{border-top:0}
+.layer{font:600 10.5px/1.7 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--lc)}
+.log-title{font-weight:600;font-size:13px;display:flex;justify-content:space-between;gap:8px}
+.log-time{font:400 11px var(--f-mono);color:var(--muted);white-space:nowrap}
+.log-item.fail .log-title{color:var(--bad)}
+.log-lines{margin:4px 0 0;padding-left:16px;font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:1px}
+.why{margin-top:5px;font-family:var(--f-note);font-style:italic;font-size:13px;color:var(--fg)}
+.dh{font-size:13.5px;font-weight:700;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.dgroup{display:flex;flex-direction:column}
+.dgroup h4{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:6px 0}
+.acct{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:7px 0;border-top:1px solid var(--line);font-size:12.5px}
+.acct .lam{font:500 11.5px var(--f-mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.acct .seeds{grid-column:1/-1;font:11px var(--f-mono);color:var(--muted);word-break:break-all}
+.acct.new,tr.new{animation:flash 2s ease-out}
+@keyframes flash{from{background:var(--accent-soft)}to{background:transparent}}
+.decs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.dec{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:5px;font-size:13px}
+.dec.on{border-color:var(--note-fg);background:var(--note-bg);color:var(--note-fg)}
+.dec-head{display:flex;gap:8px;align-items:center}
+.dec .lbl{margin-right:6px}
+.closed{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.closed li{display:flex;gap:8px;align-items:baseline;padding:4px 6px;border-radius:6px}
+.closed li.on{background:var(--note-bg);color:var(--note-fg)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:13px;z-index:20;max-width:calc(100% - 32px);box-shadow:0 10px 30px -12px var(--shadow)}
+@media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
+</style>
+
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand-proto">
+      <b>Proofly · prototype v3</b>
+      <span>Ψεύτικα δεδομένα, χωρίς blockchain. Ό,τι συμβαίνει από κάτω φαίνεται δεξιά.</span>
+    </div>
+    <div class="roles">
+      <span class="lbl">Ρόλος</span>
+      <div class="role-btns" id="roles"></div>
+      <span class="role-who" id="rolewho"></span>
+    </div>
+    <div class="tools">
+      <label class="switch" for="mustonly"><input type="checkbox" id="mustonly"> Μόνο Must</label>
+      <button class="btn small" data-act="reset">Επαναφορά</button>
+    </div>
+  </div>
+</div>
+
+<div class="bench">
+  <nav class="index" id="index" aria-label="Οθόνες και ροές"></nav>
+  <main class="stage"><div class="device" id="device"></div></main>
+  <aside class="panel" id="panel" aria-label="Τι συμβαίνει από κάτω"></aside>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- SHA-256 and base58: real hashing, fake addresses ---------- */
+const K=new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+function sha256(msg){
+  const l=msg.length, total=((l+9+63)>>6)<<6;
+  const buf=new Uint8Array(total); buf.set(msg); buf[l]=0x80;
+  const dv=new DataView(buf.buffer);
+  dv.setUint32(total-4,(l*8)>>>0); dv.setUint32(total-8,Math.floor(l/0x20000000));
+  let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+  const w=new Uint32Array(64);
+  for(let o=0;o<total;o+=64){
+    for(let i=0;i<16;i++) w[i]=dv.getUint32(o+i*4);
+    for(let i=16;i<64;i++){
+      const a=w[i-15], b=w[i-2];
+      const s0=((a>>>7)|(a<<25))^((a>>>18)|(a<<14))^(a>>>3);
+      const s1=((b>>>17)|(b<<15))^((b>>>19)|(b<<13))^(b>>>10);
+      w[i]=(w[i-16]+s0+w[i-7]+s1)|0;
+    }
+    let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+    for(let i=0;i<64;i++){
+      const S1=((e>>>6)|(e<<26))^((e>>>11)|(e<<21))^((e>>>25)|(e<<7));
+      const ch=(e&f)^(~e&g);
+      const t1=(h+S1+ch+K[i]+w[i])|0;
+      const S0=((a>>>2)|(a<<30))^((a>>>13)|(a<<19))^((a>>>22)|(a<<10));
+      const mj=(a&b)^(a&c)^(b&c);
+      const t2=(S0+mj)|0;
+      h=g; g=f; f=e; e=(d+t1)|0; d=c; c=b; b=a; a=(t1+t2)|0;
+    }
+    h0=(h0+a)|0; h1=(h1+b)|0; h2=(h2+c)|0; h3=(h3+d)|0; h4=(h4+e)|0; h5=(h5+f)|0; h6=(h6+g)|0; h7=(h7+h)|0;
+  }
+  const out=new Uint8Array(32), odv=new DataView(out.buffer);
+  [h0,h1,h2,h3,h4,h5,h6,h7].forEach((v,i)=>odv.setUint32(i*4,v>>>0));
+  return out;
+}
+const enc=new TextEncoder();
+const hex=u=>Array.from(u,b=>b.toString(16).padStart(2,'0')).join('');
+const unhex=h=>{const u=new Uint8Array(h.length/2);for(let i=0;i<u.length;i++)u[i]=parseInt(h.substr(i*2,2),16);return u;};
+const B58='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+function b58(bytes){
+  const digits=[0];
+  for(const byte of bytes){
+    let carry=byte;
+    for(let j=0;j<digits.length;j++){carry+=digits[j]<<8;digits[j]=carry%58;carry=(carry/58)|0;}
+    while(carry){digits.push(carry%58);carry=(carry/58)|0;}
+  }
+  let s='';
+  for(const byte of bytes){if(byte===0)s+='1';else break;}
+  for(let i=digits.length-1;i>=0;i--)s+=B58[digits[i]];
+  return s;
+}
+const addr=label=>b58(sha256(enc.encode(label)));
+const PROGRAM=addr('program:reviews');
+const pda=(...parts)=>b58(sha256(enc.encode(['pda',PROGRAM].concat(parts).join('|'))));
+const short=a=>a.slice(0,4)+'…'+a.slice(-4);
+const EMPTY=new Uint8Array(0);
+function cat(parts){let n=0;parts.forEach(p=>{n+=p.length;});const o=new Uint8Array(n);let i=0;parts.forEach(p=>{o.set(p,i);i+=p.length;});return o;}
+/* One formula for everything stored off-chain: SHA-256(salt ‖ SHA-256(text) ‖ SHA-256(photo1) ‖ …) */
+function contentHash(salt,text,photos){return sha256(cat([salt,sha256(enc.encode(String(text).normalize('NFC')))].concat((photos||[]).map(p=>sha256(p)))));}
+function urlBytes(u){try{const b=atob(u.split(',')[1]);const o=new Uint8Array(b.length);for(let i=0;i<b.length;i++)o[i]=b.charCodeAt(i);return o;}catch(_){return EMPTY;}}
+const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+function newSalt(){try{return crypto.getRandomValues(new Uint8Array(16));}catch(_){return sha256(enc.encode('salt|'+Math.random()+'|'+Date.now())).slice(0,16);}}
+const byteLen=s=>enc.encode(s).length;
+
+/* ---------- money and time ---------- */
+const COST={fee:5000,issuer:1463040,event:1412240,session:1366520,topic:1173480,credential:1280160,review:1554480,topup:10000000};
+function fmtSol(l){const dp=Math.abs(l)<100000?6:5;return (l/1e9).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:dp});}
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const pad=n=>String(n).padStart(2,'0');
+function fmtDate(ms){const d=new Date(ms);return d.getUTCDate()+' '+MON[d.getUTCMonth()]+', '+pad(d.getUTCHours())+':'+pad(d.getUTCMinutes());}
+function fmtDay(ms){const d=new Date(ms);return d.getUTCDate()+' '+MON[d.getUTCMonth()];}
+function fmtTime(ms){const d=new Date(ms);return d.getUTCDate()+'/'+(d.getUTCMonth()+1)+' '+pad(d.getUTCHours())+':'+pad(d.getUTCMinutes());}
+const T=(m,d,h,mi)=>Date.UTC(2026,m-1,d,h,mi);
+const isoDay=ms=>new Date(ms).toISOString().slice(0,10);
+
+/* ---------- cast ---------- */
+const PEOPLE={
+  pana:{name:'Pana'},maria:{name:'Maria'},nikos:{name:'Nikos'},eleni:{name:'Eleni'},joao:{name:'João'},kostas:{name:'Kostas'},ana:{name:'Ana'},
+  lab:{name:'κλειδί Rust & Anchor Lab'},dao:{name:'κλειδί IslandDAO v5 Hosts'},claim:{name:'claim signer του server'}
+};
+for(const k in PEOPLE)PEOPLE[k].addr=addr('wallet:'+k);
+function nameOf(a){for(const k in PEOPLE)if(PEOPLE[k].addr===a)return PEOPLE[k].name;return short(a);}
+const ROLES=[
+  {id:'reader',label:'Αναγνώστης',wallet:null,who:'Χωρίς wallet. Διαβάζει και επαληθεύει.'},
+  {id:'pana',label:'Pana',wallet:'pana',who:'Συμμετέχων με πιστοποιήσεις από δύο εκδότες.'},
+  {id:'maria',label:'Maria',wallet:'maria',who:'Ήταν στο Opening Night, όχι στο Anchor Workshop.'},
+  {id:'issuer',label:'Εκδότης',wallet:'lab',who:'Rust & Anchor Lab, με το δικό του wallet.'},
+  {id:'mod',label:'Moderator',wallet:null,who:'Εσύ, με admin token.'}
+];
+const REASONS=['Personal data','Illegal content','Spam or off-topic'];
+const LAYER={wallet:'Wallet',program:'Program',server:'Server',rpc:'RPC',cli:'CLI',browser:'Browser'};
+const KINDS=['Workshop','Talk','Meetup','Course'];
+
+/* ---------- state ---------- */
+let S, ISS, EV, SS, TOPIC;
+function fresh(){
+  S={chain:{issuers:{},events:{},sessions:{},topics:{},creds:{},reviews:{}},srv:{meta:{},reviews:{},claims:{}},bal:{},log:[],unseen:0,
+    role:'pana',scr:'home',arg:null,filter:'all',must:false,tab:'screen',flash:new Set(),verifyOpen:null,tamper:false,
+    draft:{rating:0,text:'',photo:null},modal:null,scriptOut:null,qr:null,openAtt:null,addSess:null,
+    sf:{date:'2026-11-04',place:'Florianópolis, BR'},ne:{name:'Rust for Solana, part 2',kind:'Workshop',desc:'Traits, errors and the borrow checker, with examples from real Anchor programs.',photo:null},
+    sc:{target:null,level:'2',list:''},decision:null,clock:T(11,2,18,0)};
+  seed();
+}
+function mkIssuer(key,name,claimSigner){
+  const creator=PEOPLE[key].addr,a=pda('issuer',creator);
+  S.chain.issuers[a]={addr:a,creator,authority:creator,claimSigner:claimSigner||null,name,lamports:COST.issuer,seeds:'["issuer", '+short(creator)+']'};
+  return a;
+}
+function mkEvent(issuer,id,kind,name,desc,photo){
+  const a=pda('event',issuer,String(id));
+  S.chain.events[a]={addr:a,issuer,id,kind,name,metaHash:contentHash(EMPTY,desc,photo?[urlBytes(photo)]:[]),lamports:COST.event,seeds:'["event", '+short(issuer)+', '+id+']'};
+  S.srv.meta[a]={description:desc,photo:photo||null,status:'active',reason:null};
+  return a;
+}
+function mkSession(event,id,startsAt,place){
+  const a=pda('session',event,String(id)),ev=S.chain.events[event];
+  S.chain.sessions[a]={addr:a,event,issuer:ev.issuer,id,startsAt,place,lamports:COST.session,seeds:'["session", '+short(event)+', '+id+']'};
+  return a;
+}
+function mkTopic(issuer,id,name){
+  const a=pda('topic',issuer,String(id));
+  S.chain.topics[a]={addr:a,issuer,id,name,lamports:COST.topic,seeds:'["topic", '+short(issuer)+', '+id+']'};
+  return a;
+}
+function mkCred(scope,holder,kind,level,when){
+  const a=pda('credential',scope,holder,kind),sc=S.chain.sessions[scope]||S.chain.topics[scope];
+  S.chain.creds[a]={addr:a,issuer:sc.issuer,scope,holder,kind,level:level||0,issued:when,revoked:false,revokedAt:0,lamports:COST.credential,
+    seeds:'["credential", '+short(scope)+', '+short(holder)+', '+kind+']'};
+  return a;
+}
+function putReview(session,author,rating,hash,when){
+  const a=pda('review',session,author),s=S.chain.sessions[session];
+  S.chain.reviews[a]={addr:a,author,session,event:s.event,credential:pda('credential',session,author,'Participation'),hash,rating,created:when,lamports:COST.review,
+    seeds:'["review", '+short(session)+', '+short(author)+']'};
+  return a;
+}
+function seedReview(session,who,rating,text,when){
+  const author=PEOPLE[who].addr,salt=sha256(enc.encode('salt|'+session+'|'+author)).slice(0,16);
+  const a=putReview(session,author,rating,contentHash(salt,text,[]),when);
+  S.srv.reviews[a]={text,salt:hex(salt),photo:null,status:'active',reason:null};
+}
+function seed(){
+  const P=PEOPLE;
+  [['pana',0.05],['maria',0.02],['nikos',0.03],['eleni',0.03],['joao',0.04],['kostas',0.01],['ana',0.02],['lab',1.5],['dao',1.5],['claim',3]]
+    .forEach(([k,v])=>{S.bal[P[k].addr]=Math.round(v*1e9);});
+  ISS={dao:mkIssuer('dao','IslandDAO v5 Hosts',P.claim.addr),lab:mkIssuer('lab','Rust & Anchor Lab',null)};
+  EV={
+    anchor:mkEvent(ISS.lab,1,'Workshop','Anchor Workshop','Hands-on, from an empty folder to a program on devnet. Accounts, PDAs and seeds, and tests that are supposed to fail. Bring a laptop with the Solana CLI installed.',null),
+    litesvm:mkEvent(ISS.lab,2,'Workshop','Testing with LiteSVM','Fast tests for Solana programs without a validator. We write the failing tests first, then the program.',null),
+    opening:mkEvent(ISS.dao,1,'Talk','Opening Night','Founder talks and introductions for the first week of the retreat.',null),
+    demo:mkEvent(ISS.dao,2,'Talk','Demo Day','Every team presents what it built during the retreat. Five minutes each, live on devnet.',null)
+  };
+  SS={
+    lisbon:mkSession(EV.anchor,1,T(9,12,17,0),'Lisbon, PT'),
+    floripa:mkSession(EV.anchor,2,T(10,30,16,0),'Florianópolis, BR'),
+    litesvm:mkSession(EV.litesvm,1,T(11,3,16,0),'Florianópolis, BR'),
+    opening:mkSession(EV.opening,1,T(10,21,21,0),'Florianópolis, BR'),
+    demo:mkSession(EV.demo,1,T(11,5,15,0),'Florianópolis, BR')
+  };
+  TOPIC=mkTopic(ISS.lab,1,'Solana development');
+  const c=(s,p,k,l,t)=>mkCred(s,P[p].addr,k,l,t);
+  c(SS.lisbon,'joao','Participation',0,T(9,12,19,0)); c(SS.lisbon,'ana','Participation',0,T(9,12,19,1));
+  ['pana','nikos','eleni','kostas'].forEach((p,i)=>c(SS.floripa,p,'Participation',0,T(10,30,18,i)));
+  ['maria','nikos','joao','pana'].forEach((p,i)=>c(SS.opening,p,'Participation',0,T(10,21,23,40+i)));
+  c(TOPIC,'pana','Expertise',2,T(10,30,18,30)); c(TOPIC,'eleni','Expertise',3,T(10,30,18,31));
+  seedReview(SS.lisbon,'joao',4,'Good introduction to accounts and seeds. The room was too small for thirty people.',T(9,13,9,0));
+  seedReview(SS.lisbon,'ana',5,'Best hands-on Solana session I have done. I left with a program on devnet and understood every constraint.',T(9,13,11,20));
+  seedReview(SS.floripa,'kostas',2,'Too basic for me.',T(10,30,19,20));
+  seedReview(SS.floripa,'nikos',5,'Clear walkthrough of PDAs and seeds. We left with a program deployed on devnet.',T(10,30,19,40));
+  seedReview(SS.floripa,'eleni',4,'Good pace for beginners. I would add a section on tests that are supposed to fail.',T(10,30,19,52));
+  seedReview(SS.opening,'nikos',4,'Great energy and good people. The founder panel ran long, so networking felt rushed.',T(10,22,9,15));
+  seedReview(SS.opening,'maria',5,'Best way to start the retreat. I met my hackathon team here.',T(10,22,10,2));
+  const kc=S.chain.creds[pda('credential',SS.floripa,P.kostas.addr,'Participation')];kc.revoked=true;kc.revokedAt=T(10,30,21,5);
+  S.srv.claims.DEMODAY={code:'DEMODAY',session:SS.demo,max:200,uses:0,expires:'5 Nov, 23:59'};
+  S.sc.target=SS.floripa;S.sc.list=P.maria.addr;
+}
+
+/* ---------- queries ---------- */
+const eventsOf=i=>Object.values(S.chain.events).filter(e=>e.issuer===i);
+const sessionsOf=e=>Object.values(S.chain.sessions).filter(s=>s.event===e).sort((a,b)=>a.startsAt-b.startsAt);
+const reviewsOfEvent=e=>Object.values(S.chain.reviews).filter(r=>r.event===e).sort((a,b)=>b.created-a.created);
+const reviewsOfSession=s=>Object.values(S.chain.reviews).filter(r=>r.session===s);
+const credAt=(scope,h,k)=>S.chain.creds[pda('credential',scope,h,k)];
+const credsOf=h=>Object.values(S.chain.creds).filter(c=>c.holder===h).sort((a,b)=>b.issued-a.issued);
+const expertiseOf=h=>credsOf(h).filter(c=>c.kind==='Expertise'&&!c.revoked);
+const reviewBy=(s,a)=>S.chain.reviews[pda('review',s,a)];
+const avgOf=l=>l.length?l.reduce((x,y)=>x+y.rating,0)/l.length:null;
+const sessLabel=s=>s.place+' · '+fmtDay(s.startsAt);
+const isIssuerKey=(iss,w)=>!!w&&(w===iss.authority||(!!iss.claimSigner&&w===iss.claimSigner));
+function revokedAfterReview(c){if(!c.revoked||c.kind!=='Participation')return false;const r=reviewBy(c.scope,c.holder);return !!r&&c.revokedAt>r.created;}
+function scopeName(c){if(c.kind==='Expertise')return S.chain.topics[c.scope].name;const s=S.chain.sessions[c.scope];return S.chain.events[s.event].name+' · '+sessLabel(s);}
+function latestPast(evAddr){const ss=sessionsOf(evAddr),past=ss.filter(s=>s.startsAt<=S.clock);return (past.length?past:ss).slice(-1)[0];}
+const curRole=()=>ROLES.find(r=>r.id===S.role);
+const me=()=>{const r=curRole();return r.wallet?PEOPLE[r.wallet].addr:null;};
+const labIssuer=()=>S.chain.issuers[ISS.lab];
+
+/* ---------- log ---------- */
+function log(layer,title,lines,opts){opts=opts||{};S.log.unshift({t:S.clock,layer,title,lines:lines||[],fail:!!opts.fail,why:opts.why||''});S.unseen++;if(S.log.length>150)S.log.pop();}
+function tick(m){S.clock+=(m||1)*60000;}
+
+/* ---------- HTML helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const trunc=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
+function starHTML(v){const n=Math.round(v);return '<span class="stars" aria-label="'+(Math.round(v*10)/10)+' of 5">'+'★'.repeat(n)+'<span class="off">'+'★'.repeat(5-n)+'</span></span>';}
+const mos=l=>'<span class="mos mos-'+l.toLowerCase()+'">'+l+'</span>';
+const dchip=id=>'<button class="dchip" data-act="dec" data-arg="'+id+'" title="Απόφαση '+id+'">'+id+'</button>';
+function inlineNote(html,dec){return '<div class="note"><span class="note-tag">Σημείωση</span>'+html+(dec?dchip(dec):'')+'</div>';}
+function gate(level,f,label,html,inline){
+  if(!S.must||level==='Must')return html;
+  return inline?'<span class="cut" title="Κρυμμένο στο «Μόνο Must»">'+esc(label)+' · '+f+' '+level+'</span>'
+               :'<div class="cut block">Κρυμμένο στο «Μόνο Must»: '+esc(label)+' · '+f+' · '+level+'</div>';
+}
+const kindChip=k=>'<span class="kind">'+k+'</span>';
+function issuerLink(iss){return S.must?esc(iss.name):'<button class="linkish" data-act="go" data-scr="issuer" data-arg="'+iss.addr+'">'+esc(iss.name)+'</button>';}
+const back=(scr,arg,label)=>'<button class="back" data-act="go" data-scr="'+scr+'" data-arg="'+(arg||'')+'">← '+esc(label)+'</button>';
+function hueOf(a){return Math.round(sha256(enc.encode(a))[0]*360/256);}
+function coverHTML(ev,cls){
+  const m=S.srv.meta[ev.addr];
+  if(m&&m.photo&&m.status==='active'&&!S.must)return '<div class="cover '+(cls||'')+'"><img src="'+m.photo+'" alt="Cover photo for '+esc(ev.name)+'"></div>';
+  return '<div class="cover gen '+(cls||'')+'" style="--h:'+hueOf(ev.addr)+'" aria-hidden="true"></div>';
+}
+function qrSVG(code){
+  let cells='';
+  for(let y=0;y<21;y++){
+    const row=sha256(enc.encode('qr|'+code+'|'+y));
+    for(let x=0;x<21;x++){
+      if((x<8&&y<8)||(x>12&&y<8)||(x<8&&y>12))continue;
+      if((row[x]&1)===1)cells+='<rect x="'+x+'" y="'+y+'" width="1" height="1"/>';
+    }
+  }
+  const f=(x,y)=>'<rect class="d" x="'+x+'" y="'+y+'" width="7" height="7"/><rect class="l" x="'+(x+1)+'" y="'+(y+1)+'" width="5" height="5"/><rect class="d" x="'+(x+2)+'" y="'+(y+2)+'" width="3" height="3"/>';
+  return '<svg class="qr" viewBox="-1 -1 23 23" role="img" aria-label="QR για τον κωδικό '+code+' (εικονογράφηση)"><rect class="l" x="-1" y="-1" width="23" height="23"/><g class="d">'+cells+'</g>'+f(0,0)+f(14,0)+f(0,14)+'</svg>';
+}
+function loadPhoto(file,cb){
+  if(!file)return;
+  if(file.size>15e6){toast('That image is over 15 MB. Pick a smaller one.');return;}
+  const r=new FileReader();
+  r.onload=()=>{
+    const img=new Image();
+    img.onload=()=>{
+      const max=1200,sc=Math.min(1,max/Math.max(img.width,img.height));
+      const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*sc));c.height=Math.max(1,Math.round(img.height*sc));
+      let url;try{c.getContext('2d').drawImage(img,0,0,c.width,c.height);url=c.toDataURL('image/jpeg',0.85);}catch(_){url=r.result;}
+      cb(url);
+    };
+    img.onerror=()=>toast('That file is not an image the browser can read.');
+    img.src=r.result;
+  };
+  r.readAsDataURL(file);
+}
+
+/* ---------- content: screens, notes, decisions ---------- */
+const SCREENS=[
+  {id:'home',label:'Explore',mos:'Must',f:'F19',who:'Όλοι, και χωρίς wallet'},
+  {id:'event',label:'Event + Verify',mos:'Must',f:'F20 · F22',who:'Όλοι',arg:()=>EV.anchor},
+  {id:'write',label:'Write review',mos:'Must',f:'F21',who:'Συμμετέχων με πιστοποίηση',role:'pana',arg:()=>SS.floripa},
+  {id:'profile',label:'Wallet profile',mos:'Must',f:'F23',who:'Όλοι (δημόσιο)',arg:()=>PEOPLE.pana.addr},
+  {id:'claim',label:'Claim (QR)',mos:'Must',f:'F24 · F15',who:'Συμμετέχων',arg:()=>'DEMODAY'},
+  {id:'dashboard',label:'Issuer dashboard',mos:'Must',f:'F25 · F04 · F11',who:'Εκδότης',role:'issuer'},
+  {id:'issuer',label:'Issuer record',mos:'Should',f:'F26',who:'Όλοι',arg:()=>ISS.lab},
+  {id:'admin',label:'Moderation',mos:'Should',f:'F28 · F16',who:'Moderator',role:'mod'}
+];
+const CUT_ALT={
+  issuer:'Το ιστορικό του εκδότη υπάρχει on-chain, αλλά φαίνεται μόνο από τον Explorer. Χάνεται ο πιο ορατός έλεγχος της σύγκρουσης συμφέροντος: οι ανακλήσεις μετά από κριτική.',
+  admin:'Η αφαίρεση γίνεται χειροκίνητα, κατευθείαν στη βάση δεδομένων.'
+};
+const FLOWS=[
+  {label:'Γράψε μια κριτική',role:'Pana',run:()=>{setRole('pana');go('event',EV.anchor);}},
+  {label:'Επαλήθευσε μια κριτική',role:'Αναγνώστης',run:()=>{setRole('reader');go('event',EV.anchor);S.verifyOpen=pda('review',SS.floripa,PEOPLE.nikos.addr);logVerify(S.verifyOpen);}},
+  {label:'Γιατί η Maria δεν μπορεί να γράψει',role:'Maria',run:()=>{setRole('maria');go('event',EV.anchor);}},
+  {label:'Στήσε event και session',role:'Εκδότης',run:()=>{setRole('issuer');go('dashboard');},hint:'Κάτω στο dashboard: «New event», μετά «Add session».'},
+  {label:'Άνοιξε QR, η Maria σκανάρει',role:'Εκδότης → Maria',run:()=>{setRole('issuer');go('dashboard');},hint:'Πρώτα «Turn on QR claims», μετά «Open QR» στο Florianópolis.'},
+  {label:'Ο εκδότης κρίνει τα δικά του',role:'Εκδότης',run:()=>{setRole('issuer');go('event',EV.anchor);}},
+  {label:'QR στο Demo Day',role:'Pana',run:()=>{setRole('pana');go('claim','DEMODAY');}},
+  {label:'Αφαίρεσε ένα κείμενο',role:'Moderator',run:()=>{setRole('mod');go('admin');}},
+  {label:'Ιστορικό εκδότη',role:'Αναγνώστης',run:()=>{setRole('reader');go('issuer',ISS.lab);}},
+  {label:'Φορητή φήμη ενός wallet',role:'Αναγνώστης',run:()=>{setRole('reader');go('profile',PEOPLE.pana.addr);}}
+];
+const NOTES={
+  home:`<p>Η πρώτη οθόνη. Δεν χρειάζεται wallet.</p>
+<p><b>Από πού:</b> τα <code>Event</code> accounts του program, και ο μέσος όρος από τις κριτικές <b>όλων</b> των sessions κάθε event. Περιγραφές και φωτογραφίες έρχονται από τον server.</p>
+<p><b>Β1:</b> κάθε κάρτα είναι ένα event. Τα sessions (πότε και πού) είναι μέσα στη σελίδα του. Το Anchor Workshop έχει δύο: Lisbon και Florianópolis.</p>`,
+  event:`<p>Η καρδιά του demo. Πάνω: τι είναι το event, ποιος το εκδίδει, και αν η περιγραφή ταιριάζει με το αποτύπωμά της on-chain. Μετά: τα sessions με μέσο όρο το καθένα, ως φίλτρο. Κάτω: οι κριτικές, η καθεμία δεμένη με ένα session.</p>
+<p><b>Το «Write a review»</b> εμφανίζεται ανά session, μόνο όπου το wallet έχει πιστοποίηση στη θυρίδα <code>["credential", session, wallet, Participation]</code>. Ο πραγματικός έλεγχος γίνεται στο program: δοκίμασε τη Maria και την παράκαμψη.</p>
+<p><b>Δοκίμασε και τον ρόλο Εκδότης</b> σε αυτή τη σελίδα: ο εκδότης δεν κρίνει τα δικά του (Β4).</p>`,
+  write:`<ol><li>Ο browser φτιάχνει salt και υπολογίζει <code>SHA-256(salt ‖ SHA-256(κείμενο) ‖ SHA-256(φωτογραφία))</code>. Το wallet υπογράφει <code>write_review(content_hash, rating)</code>.</li>
+<li>Μετά την επιβεβαίωση, κείμενο, salt και φωτογραφία πάνε στον server. Ο server τα κρατάει μόνο αν το hash ταιριάζει με το account.</li></ol>
+<p><b>Κόστος για τον χρήστη:</b> 0,000005 SOL fee και 0,00155 SOL εγγύηση, που επιστρέφει αν αποσύρει την κριτική (Α5).</p>
+<p><b>Η φωτογραφία είναι Could (Β2).</b> Ο τύπος του αποτυπώματος τη δέχεται χωρίς καμία αλλαγή στο program.</p>`,
+  profile:`<p>Η «φορητή φήμη»: ό,τι έχει αυτό το wallet, από όλους τους εκδότες, σε μία σελίδα. Δημόσια, χωρίς σύνδεση.</p>
+<p><b>Από πού:</b> <code>getProgramAccounts</code> για τα <code>Credential</code> με φίλτρο στον holder, και για τα <code>Review</code> με φίλτρο στον author.</p>
+<p><b>«Reputation belongs to the user»:</b> τίποτα από αυτά δεν είναι στη βάση της πλατφόρμας. Αν η πλατφόρμα κλείσει, μια άλλη εφαρμογή διαβάζει τα ίδια accounts.</p>`,
+  claim:`<p>Ο συμμετέχων σκανάρει το QR που δείχνει ο εκδότης στο τέλος του session.</p>
+<p><b>Ποιος υπογράφει:</b> ο claim signer του server, και μόνο αν ο εκδότης τον έχει εξουσιοδοτήσει (Β3). Το κύριο κλειδί του εκδότη δεν είναι στον server. Το wallet του χρήστη δεν υπογράφει τίποτα σε αυτό το βήμα.</p>
+<p><b>Top-up:</b> 0,01 devnet SOL, για να πληρώσει ο συμμετέχων την εγγύηση της κριτικής του (Α6).</p>`,
+  dashboard:`<p>Ο εκδότης στήνει μόνος του ό,τι χρειάζεται, από τον browser με το wallet του.</p>
+<ol><li><b>New event:</b> το όνομα on-chain, η περιγραφή και η φωτογραφία στον server, με αποτύπωμα on-chain.</li>
+<li><b>Add session:</b> ημερομηνία και τόπος. Το ίδιο event, πολλά sessions (Β1).</li>
+<li><b>Turn on QR claims</b> μία φορά, μετά <b>Open QR</b> σε κάθε session. Το «Open QR» θέλει μόνο υπογραφή μηνύματος, όχι συναλλαγή.</li></ol>
+<p><b>Script</b> (Must): για όσους έχασαν το QR, και για expertise.</p>`,
+  issuer:`<p>«Κάθε κριτική είναι τόσο αξιόπιστη όσο ο εκδότης της.» Εδώ φαίνεται τι έκανε ο εκδότης, και ο συνολικός του μέσος όρος από όλα τα events του.</p>
+<p><b>Η σύγκρουση συμφέροντος σε έναν αριθμό:</b> «revoked after a review». Αν ένας εκδότης ανακαλεί όσους έγραψαν κακή κριτική, φαίνεται εδώ. Δες τον Kostas.</p>
+<p>Τα νούμερα δεν αποθηκεύονται πουθενά. Υπολογίζονται από τα accounts κάθε φορά.</p>`,
+  admin:`<p>Εσύ, με admin token. Αφαιρείς κείμενα κριτικών και περιγραφές ή φωτογραφίες events.</p>
+<p><b>On-chain δεν αλλάζει τίποτα:</b> ποιος έγραψε, πότε, με ποια πιστοποίηση και με ποιον βαθμό μένουν. Φεύγει μόνο το περιεχόμενο, μαζί με το salt.</p>`
+};
+const DEC=[
+  {id:'Α1',q:'Σενάριο demo',a:'Μόνο events'},
+  {id:'Α2',q:'Πού ζουν οι πιστοποιήσεις',a:'Δικό μας program'},
+  {id:'Α3',q:'Τρόπος έκδοσης',a:'Script και QR, Must'},
+  {id:'Α4',q:'Expertise',a:'Ναι, μόνο εμφάνιση'},
+  {id:'Α5',q:'Επεξεργασία κριτικής',a:'Απόσυρση και νέα'},
+  {id:'Α6',q:'Εγγύηση κριτικής',a:'Ο χρήστης, με top-up'},
+  {id:'Α7',q:'Βαθμός μετά από αφαίρεση',a:'Μετράει'},
+  {id:'Α8',q:'Όνομα',a:'Proofly'},
+  {id:'Β1',q:'Δομή event',a:'Με ή χωρίς επανάληψη. Κάθε session κρίνεται χωριστά, το event δείχνει τα συνολικά'},
+  {id:'Β2',q:'Φωτογραφίες',a:'Από εκδότη και συμμετέχοντες, έως 3'},
+  {id:'Β3',q:'Ποιος υπογράφει το QR',a:'Claim signer με όρια on-chain'},
+  {id:'Β4',q:'Κατά της κατάχρησης',a:'Όχι self-review, παράθυρο και όριο ατόμων on-chain, QR που αλλάζει'},
+  {id:'Β5',q:'Μία κριτική ανά',a:'Session'}
+];
+
+/* ---------- navigation ---------- */
+function setRole(id){if(S.role!==id){S.role=id;S.modal=null;S.verifyOpen=null;S.tamper=false;S.draft={rating:0,text:'',photo:null};}}
+function go(scr,arg){
+  arg=(arg===undefined||arg==='')?null:arg;
+  const changed=scr!==S.scr||arg!==S.arg;
+  S.scr=scr;S.arg=arg;S.modal=null;
+  if(changed){S.verifyOpen=null;S.tamper=false;if(scr==='event')S.filter='all';logRead();}
+}
+function logRead(){
+  const ch=S.chain;
+  if(S.scr==='home'){log('rpc','Φόρτωση αρχικής',['getProgramAccounts(Event) → '+Object.keys(ch.events).length,'getProgramAccounts(Review) → '+Object.keys(ch.reviews).length+', για τους μέσους όρους','GET /api/events/metadata → περιγραφές και εξώφυλλα'],{why:'Βαθμοί και αποτυπώματα από το blockchain. Από τον server μόνο περιγραφές και φωτογραφίες.'});}
+  else if(S.scr==='event'){const e=ch.events[S.arg];if(!e)return;log('rpc','Φόρτωση: '+e.name,['getAccountInfo(Event '+short(e.addr)+')','getProgramAccounts(Session, memcmp event @8) → '+sessionsOf(e.addr).length,'getProgramAccounts(Review, memcmp event @72) → '+reviewsOfEvent(e.addr).length,'GET /api/events/'+short(e.addr)+'/metadata · GET /api/reviews?event=…'],{why:'Το Review κρατάει και το event, ώστε ένα ερώτημα να φέρνει τις κριτικές όλων των sessions.'});}
+  else if(S.scr==='profile'){const w=S.arg||me();if(!w)return;log('rpc','Φόρτωση προφίλ '+short(w),['getProgramAccounts(Credential, memcmp holder @72) → '+credsOf(w).length,'getProgramAccounts(Review, memcmp author @8) → '+Object.values(ch.reviews).filter(r=>r.author===w).length]);}
+  else if(S.scr==='issuer'&&!S.must){const i=ch.issuers[S.arg];if(!i)return;log('rpc','Φόρτωση ιστορικού: '+i.name,['getProgramAccounts(Event, memcmp issuer @8) → '+eventsOf(i.addr).length,'getProgramAccounts(Credential, memcmp issuer @8) → '+Object.values(ch.creds).filter(c=>c.issuer===i.addr).length],{why:'Τα νούμερα του ιστορικού υπολογίζονται εδώ, δεν αποθηκεύονται.'});}
+  else if(S.scr==='dashboard'&&S.role==='issuer'){const i=labIssuer();log('rpc','Φόρτωση dashboard',['getAccountInfo(Issuer '+short(i.addr)+') · claim_signer = '+(i.claimSigner?short(i.claimSigner):'None'),'getProgramAccounts(Event / Session / Credential, memcmp issuer)']);}
+}
+function logVerify(revA){
+  const r=S.chain.reviews[revA];if(!r)return;const row=S.srv.reviews[revA];
+  const lines=['getAccountInfo(Review '+short(revA)+') ✓','getAccountInfo(Credential '+short(r.credential)+') '+(S.chain.creds[r.credential]?'✓':'✗'),'getAccountInfo(Session, Event, Issuer) ✓'];
+  if(row&&row.status==='active')lines.push('SHA-256(salt ‖ SHA-256(κείμενο)'+(row.photo?' ‖ SHA-256(φωτογραφία)':'')+') τοπικά');
+  log('browser','Επαλήθευση κριτικής',lines,{why:'Ο έλεγχος τρέχει στον browser του αναγνώστη. Κανένας server δεν «λέει» ότι η κριτική είναι γνήσια.'});
+}
+
+/* ---------- actions that touch the "chain" ---------- */
+function txModal(o){S.modal=o;}
+function programWriteReview(sAddr,w,hash,rating){
+  const sess=S.chain.sessions[sAddr],iss=S.chain.issuers[sess.issuer],cred=credAt(sAddr,w,'Participation'),revA=pda('review',sAddr,w);
+  log('wallet','Υπογραφή: write_review',['signer '+short(w),'fee '+fmtSol(COST.fee)+' SOL']);
+  const fail=(code,why)=>{S.bal[w]=(S.bal[w]||0)-COST.fee;log('program','write_review απέτυχε: '+code,['το program σταμάτησε πριν δημιουργήσει οτιδήποτε','fee '+fmtSol(COST.fee)+' SOL χρεώθηκε'],{fail:true,why});return {ok:false,code};};
+  if(!cred)return fail('AccountNotInitialized','Δεν υπάρχει account στη θυρίδα ["credential", session, author, Participation]. Ο κανόνας ζει στο program, όχι στο UI. Στην πράξη το preflight του wallet θα σε προειδοποιούσε πριν τη στείλεις.');
+  if(cred.revoked)return fail('CredentialRevoked','Η πιστοποίηση υπάρχει αλλά έχει ανακληθεί. Δεν ξεκλειδώνει νέα κριτική.');
+  if(isIssuerKey(iss,w))return fail('SelfReview','Ο συγγραφέας είναι κλειδί του ίδιου του εκδότη. Ο εκδότης δεν κρίνει τα δικά του (Β4). Ένα δεύτερο wallet δεν σταματιέται έτσι: το δείχνει το δημόσιο ιστορικό.');
+  if(S.chain.reviews[revA])return fail('already in use','Το System Program αρνήθηκε: η θυρίδα ["review", session, author] είναι πιασμένη. Μία κριτική ανά session (Β5).');
+  S.bal[w]-=COST.fee+COST.review;
+  putReview(sAddr,w,rating,hash,S.clock);S.flash.add(revA);
+  log('program','write_review ✓',['credential '+short(cred.addr)+' ✓ · όχι revoked ✓ · όχι ο εκδότης ✓ · rating 1–5 ✓','init Review @ '+short(revA)+' = PDA ["review", session, author]','εγγύηση '+fmtSol(COST.review)+' SOL από τον author'],{why:'Το «μόνο συμμετέχοντες», το «όχι ο εκδότης» και το «μία φορά ανά session» επιβάλλονται εδώ, on-chain. Το UI απλώς τα προλαβαίνει.'});
+  return {ok:true,addr:revA};
+}
+function startWrite(){
+  const sAddr=S.arg,s=S.chain.sessions[sAddr],w=me(),rating=S.draft.rating,text=S.draft.text,photo=S.must?null:S.draft.photo;
+  if(!rating){toast('Pick a rating from 1 to 5.');return;}
+  if(!text.trim()){toast('Write a few words first.');return;}
+  const salt=newSalt(),h=contentHash(salt,text,photo?[urlBytes(photo)]:[]),revA=pda('review',sAddr,w),cred=pda('credential',sAddr,w,'Participation');
+  const rows=[['Program','reviews · '+short(PROGRAM)],['Instruction','write_review'],['Session',sessLabel(s)],['rating',String(rating)],['content_hash',hex(h).slice(0,16)+'…'],['New account','Review '+short(revA)],['Reads','Credential '+short(cred)],['Network fee',fmtSol(COST.fee)+' SOL'],['Deposit, refundable',fmtSol(COST.review)+' SOL']];
+  txModal({title:'Approve transaction',signer:w,cost:COST.fee+COST.review,rows,
+    note:'Ούτε το κείμενο ούτε η φωτογραφία μπαίνουν στη συναλλαγή, μόνο το αποτύπωμά τους. Η εγγύηση επιστρέφει αν αποσύρεις την κριτική.',
+    onApprove:()=>{
+      tick();const res=programWriteReview(sAddr,w,h,rating);if(!res.ok){toast('The program rejected it.');return;}
+      tick();S.srv.reviews[res.addr]={text,salt:hex(salt),photo:photo||null,status:'active',reason:null};
+      log('server','POST /api/reviews ✓',['διαβάζει το Review '+short(res.addr)+' μέσω RPC','ξαναϋπολογίζει το αποτύπωμα = '+hex(h).slice(0,12)+'… ταιριάζει ✓','αποθηκεύει κείμενο, salt'+(photo?' και φωτογραφία':'')],{why:'Ο server δέχεται μόνο περιεχόμενο που ταιριάζει με το αποτύπωμα on-chain.'});
+      S.draft={rating:0,text:'',photo:null};S.tab='log';go('event',s.event);S.filter=sAddr;toast('Review published.');
+    }});
+}
+function bypass(sAddr){
+  const w=me(),salt=newSalt(),h=contentHash(salt,'Sent with my own script',[]),revA=pda('review',sAddr,w);
+  txModal({title:'Approve transaction',signer:w,cost:COST.fee+COST.review,
+    rows:[['Program','reviews · '+short(PROGRAM)],['Instruction','write_review'],['Session',sessLabel(S.chain.sessions[sAddr])],['rating','5'],['New account','Review '+short(revA)],['Network fee',fmtSol(COST.fee)+' SOL'],['Deposit, refundable',fmtSol(COST.review)+' SOL']],
+    note:'Η συναλλαγή στέλνεται κατευθείαν στο RPC, με δικό σου script, χωρίς το app. Δες στο «Από κάτω» ποιος τη σταματάει.',
+    onApprove:()=>{tick();const r=programWriteReview(sAddr,w,h,5);S.tab='log';toast(r.ok?'Published.':'The program rejected it. The fee was charged.');}});
+}
+function selfReview(sAddr){
+  const w=me(),s=S.chain.sessions[sAddr],iss=S.chain.issuers[s.issuer],has=credAt(sAddr,w,'Participation');
+  const salt=newSalt(),h=contentHash(salt,'Best workshop ever.',[]);
+  txModal({title:'Approve transaction',signer:w,cost:COST.fee+(has?0:COST.fee+COST.credential),
+    rows:(has?[]:[['Instruction 1','issue_credential (to yourself)']]).concat([['Instruction'+(has?'':' 2'),'write_review'],['Session',sessLabel(s)],['rating','5'],['Network fee',fmtSol(COST.fee)+' SOL']]),
+    note:'Ο εκδότης πρώτα δίνει στον εαυτό του πιστοποίηση. Αυτό το program το επιτρέπει. Δες τι γίνεται στο write_review.',
+    onApprove:()=>{
+      tick();
+      if(!has){const ca=mkCred(sAddr,w,'Participation',0,S.clock);S.flash.add(ca);S.bal[w]-=COST.fee+COST.credential;
+        log('program','issue_credential ✓ (στον εαυτό του)',['signer = authority του '+iss.name,'init Credential @ '+short(ca)],{why:'Η έκδοση στον εαυτό σου δεν απαγορεύεται. Η κριτική απαγορεύεται.'});}
+      tick();programWriteReview(sAddr,w,h,5);S.tab='log';toast('The program rejected it: SelfReview.');
+    }});
+}
+function withdraw(revA){
+  const w=me();
+  txModal({title:'Approve transaction',signer:w,cost:COST.fee-COST.review,
+    rows:[['Instruction','close_review'],['Closes','Review '+short(revA)],['Network fee',fmtSol(COST.fee)+' SOL'],['Refund','+'+fmtSol(COST.review)+' SOL']],
+    note:'Η κριτική κλείνει και η εγγύηση γυρίζει σε σένα. Οι δύο συναλλαγές μένουν για πάντα στο ιστορικό.',
+    onApprove:()=>{
+      tick();log('wallet','Υπογραφή: close_review',['signer '+short(w)]);
+      delete S.chain.reviews[revA];S.bal[w]+=COST.review-COST.fee;
+      log('program','close_review ✓',['seeds + bump ✓ · has_one author ✓','close = author: +'+fmtSol(COST.review)+' SOL πίσω'],{why:'Μπορείς να γράψεις νέα κριτική για το ίδιο session (Α5). Ένας indexer βλέπει ότι η πρώτη αποσύρθηκε.'});
+      if(S.srv.reviews[revA]){S.srv.reviews[revA].status='orphan';S.flash.add(revA);}
+      log('server','Το κείμενο μένει ορφανό',['το frontend δείχνει μόνο κριτικές που υπάρχουν on-chain'],{why:'Ένας καθαρισμός αργότερα σβήνει τις ορφανές γραμμές.'});
+      S.tab='log';toast('Review withdrawn. Deposit refunded.');
+    }});
+}
+function removeText(revA,reason){
+  tick();const row=S.srv.reviews[revA];if(!row)return;
+  row.status='removed';row.reason=reason;row.text=null;row.salt=null;row.photo=null;S.flash.add(revA);
+  log('server','DELETE /api/admin/content ✓ (κριτική)',['admin token ✓','σβήνει κείμενο, salt και φωτογραφία','κρατάει: status = removed, λόγος = '+reason],{why:'On-chain δεν άλλαξε τίποτα: συγγραφέας, πιστοποίηση, βαθμός και hash μένουν, και ο βαθμός μετράει (Α7). Χωρίς το salt, το hash δεν προδίδει το κείμενο.'});
+  S.tab='log';toast('Text removed. The on-chain record stays.');
+}
+function removeMeta(evAddr,reason){
+  tick();const m=S.srv.meta[evAddr];if(!m)return;
+  m.status='removed';m.reason=reason;m.description=null;m.photo=null;S.flash.add(evAddr);
+  log('server','DELETE /api/admin/content ✓ (event)',['admin token ✓','σβήνει περιγραφή και φωτογραφία','κρατάει: status = removed, λόγος = '+reason],{why:'Το event, τα sessions του και το metadata_hash μένουν on-chain. Οι κριτικές του δεν επηρεάζονται.'});
+  S.tab='log';toast('Description removed.');
+}
+function claim(code){
+  const c=S.srv.claims[code],sess=S.chain.sessions[c.session],iss=S.chain.issuers[sess.issuer],w=me(),ck=PEOPLE.claim.addr;
+  tick();
+  if(iss.claimSigner!==ck){log('server','POST /api/claim απέτυχε',['ο εκδότης δεν έχει εξουσιοδοτήσει τον claim signer'],{fail:true,why:'Χωρίς το set_claim_signer, το program θα απέρριπτε την υπογραφή του server με UnauthorizedIssuer. Ο server δεν τη στέλνει καν.'});toast('This issuer hasn’t turned on QR claims.');return;}
+  log('server','POST /api/claim',['code '+code+' ✓ · '+c.uses+'/'+c.max+' χρήσεις · λήγει '+c.expires,'wallet '+short(w)],{why:'Ο κωδικός αποδεικνύει ότι ήσουν στην αίθουσα. Το wallet του χρήστη δεν υπογράφει τίποτα εδώ.'});
+  const ca=mkCred(sess.addr,w,'Participation',0,S.clock);S.flash.add(ca);c.uses++;
+  S.bal[ck]-=COST.credential+COST.fee+COST.topup;S.bal[w]=(S.bal[w]||0)+COST.topup;
+  log('program','issue_credential ✓',['signer: claim signer '+short(ck),'issuer.claim_signer == signer ✓ · session.issuer == issuer ✓','init Credential @ '+short(ca)+' = PDA ["credential", session, holder, Participation]','εγγύηση '+fmtSol(COST.credential)+' SOL από τον claim signer'],{why:'Ο claim signer μπορεί μόνο αυτό: συμμετοχές, για εκδότες που τον εξουσιοδότησαν (Β3). Το κύριο κλειδί του εκδότη δεν είναι στον server.'});
+  log('program','System Program: transfer ✓',['+'+fmtSol(COST.topup)+' SOL στο '+short(w)+' (top-up)'],{why:'Για να πληρώσει ο συμμετέχων την εγγύηση της κριτικής του (Α6).'});
+  S.tab='log';toast('Credential claimed.');
+}
+function setClaimSigner(on){
+  const iss=labIssuer(),ck=PEOPLE.claim.addr;
+  txModal({title:'Approve transaction',signer:iss.authority,cost:COST.fee,
+    rows:[['Instruction','set_claim_signer'],['claim_signer',on?short(ck):'None'],['Network fee',fmtSol(COST.fee)+' SOL']],
+    note:on?'Εξουσιοδοτείς το κλειδί του server να εκδίδει μόνο πιστοποιήσεις συμμετοχής για τα sessions σου. Δεν φτιάχνει events, δεν ανακαλεί, δεν δίνει expertise.':'Από τώρα ο server δεν μπορεί να εκδώσει τίποτα για σένα.',
+    onApprove:()=>{tick();log('wallet','Υπογραφή: set_claim_signer',['signer '+short(iss.authority)]);iss.claimSigner=on?ck:null;S.bal[iss.authority]-=COST.fee;S.flash.add(iss.addr);
+      log('program','set_claim_signer ✓',['has_one authority ✓','Issuer.claim_signer = '+(on?short(ck):'None')],{why:on?'Μία συναλλαγή, μία φορά. Μετά κάθε «Open QR» είναι δωρεάν.':'Κάθε εκδότης κόβει την εξουσιοδότηση όποτε θέλει. Οι πιστοποιήσεις που εκδόθηκαν μένουν.'});
+      S.tab='log';toast(on?'QR claims are on.':'QR claims are off.');}});
+}
+function openQR(sAddr){
+  const iss=labIssuer(),s=S.chain.sessions[sAddr];
+  if(!iss.claimSigner){toast('Turn on QR claims first.');return;}
+  txModal({title:'Sign message',signer:iss.authority,cost:0,msg:true,
+    rows:[['Message','Open QR for session '+short(sAddr)+' · '+fmtTime(S.clock)],['Session',sessLabel(s)],['Transaction','None'],['Fee','None']],
+    note:'Δεν είναι συναλλαγή. Η υπογραφή αποδεικνύει στον server ότι είσαι ο authority του εκδότη, χωρίς κόστος.',
+    onApprove:()=>{
+      tick();const code=('C'+hex(sha256(enc.encode(sAddr+'|'+S.clock+'|'+Object.keys(S.srv.claims).length))).slice(0,5)).toUpperCase();
+      S.srv.claims[code]={code,session:sAddr,max:50,uses:0,expires:fmtDate(S.clock+3*3600e3)};S.qr=code;
+      log('wallet','signMessage',['μήνυμα με session και ώρα','χωρίς συναλλαγή, χωρίς fee']);
+      log('server','POST /api/sessions/'+short(sAddr)+'/claims ✓',['υπογραφή μηνύματος από τον authority ✓ · μέσα σε 5 λεπτά ✓','code '+code+' · λήγει σε 3 ώρες · έως 50 χρήσεις'],{why:'Ο κωδικός ζει μόνο στον server. Το blockchain δεν τον ξέρει.'});
+      S.tab='log';toast('QR is open.');
+    }});
+}
+function createEvent(){
+  const iss=labIssuer(),ne=S.ne,name=ne.name.trim(),desc=ne.desc.trim(),photo=S.must?null:ne.photo;
+  if(!name){toast('Give the event a name.');return;}
+  if(byteLen(name)>64){toast('Name is over 64 bytes. Greek letters count as 2.');return;}
+  if(!desc){toast('Add a short description.');return;}
+  const id=eventsOf(iss.addr).length+1,a=pda('event',iss.addr,String(id)),h=contentHash(EMPTY,desc,photo?[urlBytes(photo)]:[]);
+  txModal({title:'Approve transaction',signer:iss.authority,cost:COST.fee+COST.event,
+    rows:[['Instruction','create_event'],['event_id',String(id)],['kind',ne.kind],['name',name],['metadata_hash',hex(h).slice(0,16)+'…'],['New account','Event '+short(a)],['Network fee',fmtSol(COST.fee)+' SOL'],['Deposit',fmtSol(COST.event)+' SOL']],
+    note:'Η περιγραφή'+(photo?' και η φωτογραφία':'')+' δεν μπαίνουν στη συναλλαγή, μόνο το αποτύπωμά τους.',
+    onApprove:()=>{
+      tick();log('wallet','Υπογραφή: create_event',['signer '+short(iss.authority)]);
+      mkEvent(iss.addr,id,ne.kind,name,desc,photo);S.flash.add(a);S.bal[iss.authority]-=COST.fee+COST.event;
+      log('program','create_event ✓',['has_one authority ✓ · name ≤ 64 bytes ✓','init Event @ '+short(a)+' = PDA ["event", issuer, '+id+']','metadata_hash = '+hex(h).slice(0,12)+'…']);
+      tick();log('server','POST /api/events/'+short(a)+'/metadata ✓',['ξαναϋπολογίζει το αποτύπωμα περιγραφής'+(photo?' και φωτογραφίας':'')+' ✓','αποθηκεύει'+(photo?' περιγραφή και φωτογραφία ('+Math.round(urlBytes(photo).length/1024)+' KB)':' την περιγραφή')]);
+      S.ne={name:'',kind:'Workshop',desc:'',photo:null};S.addSess=a;S.tab='log';toast('Event created. Add its first session.');
+    }});
+}
+function createSession(evAddr){
+  const iss=labIssuer(),place=S.sf.place.trim(),ms=Date.parse(S.sf.date+'T18:00:00Z');
+  if(!place){toast('Add a place.');return;}
+  if(byteLen(place)>48){toast('Place is over 48 bytes.');return;}
+  if(!isFinite(ms)){toast('Pick a date.');return;}
+  const id=sessionsOf(evAddr).length+1,a=pda('session',evAddr,String(id));
+  txModal({title:'Approve transaction',signer:iss.authority,cost:COST.fee+COST.session,
+    rows:[['Instruction','create_session'],['Event',S.chain.events[evAddr].name],['session_id',String(id)],['starts_at',fmtDate(ms)],['place',place],['New account','Session '+short(a)],['Network fee',fmtSol(COST.fee)+' SOL'],['Deposit',fmtSol(COST.session)+' SOL']],
+    onApprove:()=>{tick();log('wallet','Υπογραφή: create_session',['signer '+short(iss.authority)]);mkSession(evAddr,id,ms,place);S.flash.add(a);S.bal[iss.authority]-=COST.fee+COST.session;
+      log('program','create_session ✓',['has_one authority ✓ · event.issuer == issuer ✓ · place ≤ 48 bytes ✓','init Session @ '+short(a)+' = PDA ["session", event, '+id+']'],{why:'Το ίδιο event, άλλη φορά και άλλο μέρος (Β1). Οι κριτικές του session θα μετράνε και στο event.'});
+      S.addSess=null;S.tab='log';toast('Session added.');}});
+}
+function revoke(ca){
+  const iss=labIssuer(),c=S.chain.creds[ca],after=!!reviewBy(c.scope,c.holder);
+  txModal({title:'Approve transaction',signer:iss.authority,cost:COST.fee,
+    rows:[['Instruction','revoke_credential'],['Credential',short(ca)],['Holder',short(c.holder)],['Network fee',fmtSol(COST.fee)+' SOL']],
+    note:'Η πιστοποίηση δεν σβήνεται. Μένει δημόσια, σημειωμένη ως ανακληθείσα, με την ώρα της ανάκλησης.'+(after?' Ο κάτοχος έχει ήδη γράψει κριτική: θα μετρήσει ως «revoked after a review» στο ιστορικό σου.':''),
+    onApprove:()=>{tick();log('wallet','Υπογραφή: revoke_credential',['signer '+short(iss.authority)]);c.revoked=true;c.revokedAt=S.clock;S.flash.add(ca);S.bal[iss.authority]-=COST.fee;
+      log('program','revoke_credential ✓',['has_one authority ✓ · credential.issuer == issuer ✓','revoked = true · revoked_at = '+fmtTime(S.clock)],{why:after?'Η κριτική μένει, με σήμανση. Το ιστορικό του εκδότη δείχνει την ανάκληση μετά από κριτική.':'Νέα κριτική με αυτή την πιστοποίηση δεν γίνεται.'});S.tab='log';toast('Credential revoked.');}});
+}
+function runScript(){
+  const iss=labIssuer(),t=S.sc.target,isTopic=!!S.chain.topics[t];
+  if(isTopic&&S.must){toast('Expertise is hidden in «Μόνο Must».');return;}
+  const kind=isTopic?'Expertise':'Participation',level=isTopic?parseInt(S.sc.level,10):0,label=isTopic?S.chain.topics[t].name:scopeName({kind:'Participation',scope:t});
+  const lines=S.sc.list.split(/\s+/).map(x=>x.trim()).filter(Boolean);
+  const out=['$ npx tsx scripts/issue.ts --scope '+short(t)+' --kind '+kind+(level?' --level '+level:'')+' --file wallets.csv','  signer: issuer authority '+short(iss.authority)+' (key file)'];
+  let ok=0;tick();
+  lines.forEach(a=>{
+    if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a)){out.push('  skip  '+trunc(a,14)+'  not a wallet address');return;}
+    if(credAt(t,a,kind)){out.push('  skip  '+short(a)+'  already issued');return;}
+    const ca=mkCred(t,a,kind,level,S.clock);S.flash.add(ca);ok++;
+    S.bal[iss.authority]-=COST.credential+COST.fee+COST.topup;S.bal[a]=(S.bal[a]||0)+COST.topup;
+    out.push('  ok    '+short(a)+'  '+(isTopic?'issue_expertise':'issue_credential')+' + 0.01 SOL');
+  });
+  out.push('  done: '+ok+' issued, '+(lines.length-ok)+' skipped');
+  S.scriptOut=out;
+  log('cli','scripts/issue.ts',[ok+' × '+(isTopic?'issue_expertise (L'+level+')':'issue_credential')+' για «'+label+'»',ok+' × 0,01 devnet SOL top-up','εγγυήσεις '+fmtSol(ok*COST.credential)+' SOL από τον εκδότη'],{why:'Το script υπογράφει με το κλειδί του εκδότη από αρχείο. Δεν ανοίγει wallet popup.'});
+  S.tab='log';
+}
+
+/* ---------- screens ---------- */
+function eventGate(e){
+  const w=me(),iss=S.chain.issuers[e.issuer],ss=sessionsOf(e.addr);
+  if(!w){
+    return '<div class="gate"><p>Only wallets with a participation credential from <b>'+esc(iss.name)+'</b> for one of these sessions can review.</p>'+
+      (S.role==='mod'?'<p class="muted small">The moderator works with an admin token, not a wallet.</p>':'<button class="btn primary" data-act="connect">Connect wallet</button>')+'</div>';
+  }
+  if(isIssuerKey(iss,w)){
+    const s=latestPast(e.addr);
+    return '<div class="gate locked"><p><b>You issue this event.</b> Issuers can’t review their own sessions. The program rejects it with SelfReview.'+dchip('Β4')+'</p>'+
+      (s?'<button class="btn ghost small" data-act="selfreview" data-arg="'+s.addr+'">Try anyway</button>':'')+'</div>';
+  }
+  const rows=ss.map(s=>({s,cred:credAt(s.addr,w,'Participation'),mine:reviewBy(s.addr,w)})).filter(x=>x.cred);
+  if(!rows.length){
+    const s=latestPast(e.addr);
+    return '<div class="gate locked"><p><b>You can’t review this yet.</b> '+esc(iss.name)+' gives a participation credential to people who attended a session. Your wallet doesn’t have one.</p>'+
+      (s?'<button class="btn ghost small" data-act="bypass" data-arg="'+s.addr+'">Send the transaction anyway, without the app</button>':'')+'</div>'+
+      inlineNote('Το κουμπί λείπει από το UI, αλλά ο κανόνας δεν ζει στο UI. Δοκίμασε την παράκαμψη και δες στο «Από κάτω» ποιος τη σταματάει.');
+  }
+  return '<div class="gate">'+rows.map(x=>{
+    const lab='<span><b>'+esc(sessLabel(x.s))+'</b></span>';
+    if(x.mine)return '<div class="gate-row">'+lab+'<span class="row"><span class="muted small">Reviewed '+fmtDay(x.mine.created)+'</span><button class="btn danger small" data-act="withdraw" data-arg="'+x.mine.addr+'">Withdraw</button>'+dchip('Α5')+'<button class="btn ghost small" data-act="bypass" data-arg="'+x.s.addr+'">Send a second one anyway</button></span></div>';
+    if(x.cred.revoked)return '<div class="gate-row">'+lab+'<span class="badge warn">Credential revoked</span></div>';
+    return '<div class="gate-row">'+lab+'<span class="row"><span class="badge good">✓ Participant</span><button class="btn primary small" data-act="go" data-scr="write" data-arg="'+x.s.addr+'">Write a review</button></span></div>';
+  }).join('')+'</div>';
+}
+function step(state,title,body){const ic={ok:'✓',bad:'✕',warn:'!',na:'–'}[state];return '<div class="step"><span class="ic '+state+'" aria-hidden="true">'+ic+'</span><span class="step-title">'+title+'</span><span class="step-body">'+body+'</span></div>';}
+function tamperText(t){const i=t.search(/[a-z]/);if(i<0)return t+'.';const ch=t[i]==='a'?'o':'a';return t.slice(0,i)+ch+t.slice(i+1);}
+function verifyPanel(r){
+  const row=S.srv.reviews[r.addr],cred=S.chain.creds[r.credential],sess=S.chain.sessions[r.session],iss=S.chain.issuers[sess.issuer];
+  let hs;
+  if(row&&row.status==='active'){
+    const text=S.tamper?tamperText(row.text):row.text,h2=contentHash(unhex(row.salt),text,row.photo?[urlBytes(row.photo)]:[]),ok=same(h2,r.hash);
+    hs=step(ok?'ok':'bad','Content matches its fingerprint','<div class="hashes"><span>on-chain</span><code>'+hex(r.hash).slice(0,28)+'…</code><span>recomputed</span><code class="'+(ok?'':'bad')+'">'+hex(h2).slice(0,28)+'…</code></div>'+
+      (ok?'':'<span class="bad">The text shown is not the text that was signed.</span>'));
+  } else hs=step('na','Content fingerprint','The text and salt were deleted, so there is nothing to compare. Everything else still checks out.');
+  const ok=cred&&cred.holder===r.author&&cred.scope===r.session;
+  const cstate=!ok?'bad':(cred.revoked?'warn':'ok');
+  const cbody=cred?'<code>'+short(cred.addr)+'</code> · holder = author '+(cred.holder===r.author?'✓':'✕')+' · same session '+(cred.scope===r.session?'✓':'✕')+' · '+(cred.revoked?'<span class="bad">revoked '+fmtDay(cred.revokedAt)+(revokedAfterReview(cred)?', after this review':'')+'</span>':'not revoked'):'No credential found.';
+  return '<div class="verify">'+
+    step('ok','Review account exists','<code>'+short(r.addr)+'</code> at PDA ["review", session, author], owned by the reviews program.')+hs+
+    step(cstate,'Author attended this session',cbody)+
+    step(isIssuerKey(iss,r.author)?'bad':'ok','Author is not the issuer','author ≠ authority ✓')+
+    step('ok','Issuer',esc(iss.name)+' · authority <code>'+short(iss.authority)+'</code>')+
+    (row&&row.status==='active'?'<label class="tamper" for="tamper"><input type="checkbox" id="tamper" '+(S.tamper?'checked':'')+'> Simulate a server that changed one letter</label>':'')+
+    '</div>'+inlineNote('Ο έλεγχος τρέχει στον browser του αναγνώστη, με δεδομένα από το blockchain. Ο server δεν μπορεί να «πει» ✓. Μπορεί μόνο να δώσει περιεχόμενο που ταιριάζει ή δεν ταιριάζει.');
+}
+function reviewCard(r,showSess){
+  const row=S.srv.reviews[r.addr],cred=S.chain.creds[r.credential],sess=S.chain.sessions[r.session],iss=S.chain.issuers[sess.issuer];
+  const removed=row&&row.status==='removed',exp=expertiseOf(r.author),open=S.verifyOpen===r.addr;
+  let body;
+  if(removed)body='<div class="removed"><b>Text removed by moderator.</b> Reason: '+esc(row.reason)+'. The rating still counts, and the on-chain record stays: author, credential, rating and time.'+dchip('Α7')+'</div>';
+  else if(row&&row.text)body='<p class="rev-text">'+esc(row.text)+'</p>'+(row.photo?gate('Should','F17','Review photo','<img class="rev-photo" src="'+row.photo+'" alt="Photo attached to the review">'):'');
+  else body='<p class="muted small">Text not stored on the server yet.</p>';
+  const expHTML=exp.length?gate('Should','F27','Expertise badges',exp.map(c=>'<span class="badge exp">'+esc(S.chain.topics[c.scope].name)+' · L'+c.level+' · '+esc(S.chain.issuers[c.issuer].name)+'</span>').join(''),true):'';
+  const selId='reason-'+r.addr.slice(0,8);
+  const modHTML=(S.role==='mod'&&!removed)?gate('Should','F16','Remove text','<span class="modbox"><label class="muted small" for="'+selId+'">Reason</label><select id="'+selId+'">'+REASONS.map(x=>'<option>'+x+'</option>').join('')+'</select><button class="btn danger small" data-act="remove" data-arg="'+r.addr+'" data-sel="'+selId+'">Remove text</button></span>',true):'';
+  return '<article class="rev">'+
+    '<div class="rev-top"><span class="row">'+starHTML(r.rating)+(showSess?'<span class="sess-tag">'+esc(sessLabel(sess))+'</span>':'')+'</span><span class="muted small">'+fmtDate(r.created)+'</span></div>'+body+
+    '<div class="rev-meta"><button class="addr" data-act="go" data-scr="profile" data-arg="'+r.author+'" title="'+esc(nameOf(r.author))+' (prototype)">'+short(r.author)+'</button>'+
+      (cred&&!cred.revoked?'<span class="badge good">✓ Participant · '+esc(iss.name)+'</span>':'')+
+      (cred&&cred.revoked?'<span class="badge warn">Credential revoked '+(revokedAfterReview(cred)?'after this review':'later')+'</span>':'')+expHTML+'</div>'+
+    '<div class="rev-actions"><button class="btn small" data-act="verify" data-arg="'+r.addr+'" aria-expanded="'+open+'">'+(open?'Hide check':'Verify')+'</button>'+
+      '<button class="btn ghost small" data-act="explorer" data-arg="'+r.addr+'">Explorer ↗</button>'+modHTML+'</div>'+
+    (open?verifyPanel(r):'')+'</article>';
+}
+function scrHome(){
+  const cards=Object.values(S.chain.events).map(e=>{
+    const iss=S.chain.issuers[e.issuer],rv=reviewsOfEvent(e.addr),a=avgOf(rv),nS=sessionsOf(e.addr).length;
+    return '<button class="card ev" data-act="go" data-scr="event" data-arg="'+e.addr+'">'+coverHTML(e,'sm')+'<span class="ev-body">'+kindChip(e.kind)+'<span class="subj-name">'+esc(e.name)+'</span><span class="subj-by">by '+esc(iss.name)+'</span>'+
+      '<span class="subj-rate">'+(a?starHTML(a)+'<b>'+a.toFixed(1)+'</b> · ':'No reviews yet · ')+nS+' session'+(nS===1?'':'s')+' · '+rv.length+' review'+(rv.length===1?'':'s')+'</span></span></button>';
+  }).join('');
+  const banner=me()?'<div class="banner"><span>At Demo Day? Scan the QR on stage to claim your credential.</span><button class="btn small" data-act="go" data-scr="claim" data-arg="DEMODAY">Simulate scan</button></div>':'';
+  return '<div class="scr-head"><h2>Explore</h2><p class="sub">Reviews only from people an issuer verified as participants.</p></div>'+banner+'<div class="cards">'+cards+'</div>'+
+    inlineNote('Μόνο events (Α1). Κάθε κάρτα μαζεύει τις κριτικές όλων των sessions του event.','Β1');
+}
+function scrEvent(){
+  const e=S.chain.events[S.arg];if(!e)return scrHome();
+  const iss=S.chain.issuers[e.issuer],ss=sessionsOf(e.addr),all=reviewsOfEvent(e.addr),a=avgOf(all),m=S.srv.meta[e.addr];
+  if(S.filter!=='all'&&!S.chain.sessions[S.filter])S.filter='all';
+  const shown=S.filter==='all'?all:all.filter(r=>r.session===S.filter);
+  let desc;
+  if(m&&m.status==='active'){
+    const ok=same(contentHash(EMPTY,m.description,m.photo?[urlBytes(m.photo)]:[]),e.metaHash);
+    desc='<p class="desc">'+esc(m.description)+'</p><span class="row">'+(ok?'<span class="badge good">✓ Description matches its fingerprint on Solana</span>':'<span class="badge warn">Description does not match its fingerprint</span>')+'</span>';
+  } else if(m) desc='<div class="removed"><b>Description removed by moderator.</b> Reason: '+esc(m.reason)+'. The event, its sessions and the fingerprint stay on Solana.</div>';
+  else desc='';
+  const chips='<div class="chips" role="group" aria-label="Filter by session"><button class="chip" data-act="filter" data-arg="all" aria-pressed="'+(S.filter==='all')+'">All sessions · '+all.length+'</button>'+
+    ss.map(s=>{const rv=reviewsOfSession(s.addr),sa=avgOf(rv),up=s.startsAt>S.clock;return '<button class="chip" data-act="filter" data-arg="'+s.addr+'" aria-pressed="'+(S.filter===s.addr)+'">'+esc(sessLabel(s))+(up?' · upcoming':(sa?' · '+sa.toFixed(1)+'★':'')+' · '+rv.length)+'</button>';}).join('')+'</div>';
+  return back('home','','Explore')+coverHTML(e)+'<div class="subj-hero">'+kindChip(e.kind)+'<h2>'+esc(e.name)+'</h2><div class="by">Issued by '+issuerLink(iss)+'</div></div>'+desc+
+    '<div class="rate-big">'+(a?'<b>'+a.toFixed(1)+'</b>'+starHTML(a)+'<span class="muted small">'+all.length+' verified review'+(all.length===1?'':'s')+' across '+ss.length+' session'+(ss.length===1?'':'s')+'</span>':'<span class="muted">No reviews yet</span>')+'</div>'+
+    '<div class="section"><div class="sec-head"><h3 class="h3">Sessions</h3>'+dchip('Β1')+'</div>'+chips+'</div>'+
+    eventGate(e)+'<div class="revs">'+(shown.map(r=>reviewCard(r,S.filter==='all')).join('')||'<p class="empty">No reviews for this session yet. People with a participation credential can write the first one.</p>')+'</div>';
+}
+function scrWrite(){
+  const s=S.chain.sessions[S.arg];if(!s)return scrHome();
+  const e=S.chain.events[s.event],iss=S.chain.issuers[s.issuer],w=me(),cred=w?credAt(s.addr,w,'Participation'):null;
+  if(!w||!cred||cred.revoked||reviewBy(s.addr,w)||isIssuerKey(iss,w))return back('event',e.addr,e.name)+eventGate(e);
+  const photo=S.must?'':gate('Should','F17','Review photo','<div class="field"><span class="flabel">Photo, optional '+mos('Should')+dchip('Β2')+'</span>'+
+    (S.draft.photo?'<div class="photo-prev"><img src="'+S.draft.photo+'" alt="Selected photo"><button class="btn small" data-act="clearphoto">Remove photo</button></div>':'<input type="file" id="rphoto" accept="image/*">')+'</div>');
+  return back('event',e.addr,e.name)+
+    '<div class="scr-head"><h2>Review '+esc(e.name)+'</h2><p class="sub">'+esc(sessLabel(s))+' · <span class="badge good">✓ Participant</span> credential from '+esc(iss.name)+'</p></div>'+
+    '<div class="field"><span class="flabel" id="rating-l">Rating</span><div class="rating" role="radiogroup" aria-labelledby="rating-l">'+
+      [1,2,3,4,5].map(n=>'<button class="starbtn '+(S.draft.rating>=n?'on':'')+'" role="radio" aria-checked="'+(S.draft.rating===n)+'" data-act="star" data-arg="'+n+'" aria-label="'+n+' star'+(n>1?'s':'')+'">★</button>').join('')+'</div></div>'+
+    '<div class="field"><label class="flabel" for="rtext">Your review</label><textarea id="rtext" maxlength="1000" rows="6" placeholder="What was it like? Be specific.">'+esc(S.draft.text)+'</textarea><span class="counter" id="rcount">'+S.draft.text.length+' / 1000</span></div>'+
+    (S.must?gate('Should','F17','Review photo',''):photo)+
+    '<div class="where"><div><span class="lbl">On Solana</span><span>Fingerprint, rating, your wallet, your credential, the session, the time</span></div><div><span class="lbl">On the server</span><span>The text, a random salt'+(S.must?'':' and the photo')+'. Can be removed.</span></div></div>'+
+    '<button class="btn primary wide" data-act="submit">Sign and publish</button>'+
+    inlineNote('Δύο βήματα: πρώτα υπογράφεις το αποτύπωμα on-chain, μετά ο browser στέλνει το περιεχόμενο στον server. Αν το δεύτερο αποτύχει, το κείμενο μένει στον browser και ξαναστέλνεται.');
+}
+function credItem(c){
+  if(c.kind==='Expertise'&&S.must)return '<li>'+gate('Should','F08','Expertise credential','',true)+'</li>';
+  const label=c.kind==='Expertise'?'<span class="badge exp">Expertise · L'+c.level+'</span>':'<span class="badge">Participation</span>';
+  return '<li><span>'+esc(scopeName(c))+'</span>'+label+'<span class="meta">Issued '+fmtDate(c.issued)+(c.revoked?' · <span class="bad">revoked '+fmtDate(c.revokedAt)+'</span>':'')+'</span></li>';
+}
+function scrProfile(){
+  const w=S.arg||me()||PEOPLE.pana.addr,creds=credsOf(w),revs=Object.values(S.chain.reviews).filter(r=>r.author===w).sort((a,b)=>b.created-a.created);
+  const by={};creds.forEach(c=>{(by[c.issuer]=by[c.issuer]||[]).push(c);});const ids=Object.keys(by);
+  return back('home','','Explore')+'<div class="scr-head"><span class="lbl">Wallet</span><h2 class="mono" style="font-size:20px">'+short(w)+'</h2>'+
+    '<p class="sub">'+(w===me()?'Your reputation. ':'')+'Credentials from '+ids.length+' independent issuer'+(ids.length===1?'':'s')+'. Any app can read them from Solana.</p></div>'+
+    (ids.map(id=>'<section class="iss-group"><header>'+issuerLink(S.chain.issuers[id])+'</header><ul class="creds">'+by[id].map(credItem).join('')+'</ul></section>').join('')||'<p class="empty">No credentials yet.</p>')+
+    '<h3 class="h3">Reviews written ('+revs.length+')</h3><ul class="myrevs">'+(revs.map(r=>{const s=S.chain.sessions[r.session];return '<li><button data-act="go" data-scr="event" data-arg="'+r.event+'">'+esc(S.chain.events[r.event].name)+' · '+esc(sessLabel(s))+'</button>'+starHTML(r.rating)+'</li>';}).join('')||'<li class="muted">None yet.</li>')+'</ul>';
+}
+function scrClaim(){
+  const c=S.srv.claims[S.arg];if(!c)return '<p class="empty">This claim code doesn’t exist.</p>';
+  const s=S.chain.sessions[c.session],e=S.chain.events[s.event],iss=S.chain.issuers[s.issuer],w=me(),has=w&&credAt(s.addr,w,'Participation');
+  let action;
+  if(!w)action=S.role==='mod'?'<p class="muted small">The moderator has no wallet here.</p><button class="btn primary" data-act="connect">Connect a wallet as Pana</button>':'<button class="btn primary wide" data-act="connect">Connect wallet</button>';
+  else if(isIssuerKey(iss,w))action='<p class="muted small">This is your own session. Issuers hand out the QR, they don’t claim it.</p>';
+  else if(has)action='<div class="success"><b>Credential in your wallet.</b><span class="small">Participation · '+esc(e.name)+' · '+esc(sessLabel(s))+'</span><button class="btn primary" data-act="go" data-scr="write" data-arg="'+s.addr+'">Write a review</button></div>';
+  else if(!iss.claimSigner)action='<p class="bad">'+esc(iss.name)+' hasn’t turned on QR claims, so the server can’t issue this credential.</p>';
+  else if(c.uses>=c.max)action='<p class="bad">All '+c.max+' claims for this code are used.</p>';
+  else action='<button class="btn primary wide" data-act="claim" data-arg="'+c.code+'">Claim credential</button>';
+  return '<div class="claim-hero"><span class="lbl">Claim · code '+esc(c.code)+'</span><h2>'+esc(e.name)+'</h2><p class="sub">'+esc(sessLabel(s))+' · participation credential from '+esc(iss.name)+'</p></div>'+
+    '<ol class="steps"><li class="'+(w?'done':'')+'">Switch your wallet to <b>Devnet</b>.</li><li class="'+(w?'done':'')+'">Connect your wallet.</li><li class="'+(has?'done':'')+'">Claim. The issuer’s claim key signs and pays the deposit. You also get 0.01 devnet SOL for your review.'+dchip('Α6')+'</li></ol>'+
+    action+'<p class="muted small">'+c.uses+' of '+c.max+' claims used · expires '+esc(c.expires)+'</p>';
+}
+function scrIssuer(){
+  const iss=S.chain.issuers[S.arg];if(!iss)return scrHome();
+  const evs=eventsOf(iss.addr),ss=Object.values(S.chain.sessions).filter(s=>s.issuer===iss.addr),creds=Object.values(S.chain.creds).filter(c=>c.issuer===iss.addr).sort((a,b)=>b.issued-a.issued);
+  const revoked=creds.filter(c=>c.revoked).length,after=creds.filter(revokedAfterReview).length;
+  const revs=Object.values(S.chain.reviews).filter(r=>S.chain.sessions[r.session].issuer===iss.addr),a=avgOf(revs);
+  return back('home','','Explore')+'<div class="scr-head"><span class="lbl">Issuer</span><h2>'+esc(iss.name)+'</h2><p class="sub">Authority <span class="mono">'+short(iss.authority)+'</span> · QR claims '+(iss.claimSigner?'on':'off')+'</p></div>'+
+    '<div class="rate-big">'+(a?'<b>'+a.toFixed(1)+'</b>'+starHTML(a)+'<span class="muted small">across all '+evs.length+' events</span>':'<span class="muted">No reviews yet</span>')+'</div>'+
+    '<div class="stats"><div class="stat"><b>'+evs.length+'</b><span>Events</span></div><div class="stat"><b>'+ss.length+'</b><span>Sessions</span></div><div class="stat"><b>'+creds.length+'</b><span>Credentials issued</span></div>'+
+    '<div class="stat"><b>'+revs.length+'</b><span>Reviews they unlocked</span></div><div class="stat"><b>'+revoked+'</b><span>Revoked</span></div><div class="stat'+(after?' warn':'')+'"><b>'+after+'</b><span>Revoked after a review</span></div></div>'+
+    (after?inlineNote('Ο εκδότης ανακάλεσε πιστοποίηση αφού ο κάτοχος έγραψε κριτική. Δεν αποδεικνύει κακή πρόθεση, αλλά ο αναγνώστης το βλέπει. Έτσι η σύγκρουση συμφέροντος γίνεται ορατή, αντί να κρύβεται.'):'')+
+    '<h3 class="h3">Events</h3><div class="cards">'+evs.map(e=>{const rv=reviewsOfEvent(e.addr),ea=avgOf(rv);return '<button class="card ev" data-act="go" data-scr="event" data-arg="'+e.addr+'"><span class="ev-body">'+kindChip(e.kind)+'<span class="subj-name">'+esc(e.name)+'</span><span class="subj-rate">'+(ea?starHTML(ea)+'<b>'+ea.toFixed(1)+'</b> · ':'')+sessionsOf(e.addr).length+' sessions · '+rv.length+' reviews</span></span></button>';}).join('')+'</div>'+
+    '<h3 class="h3">Credentials</h3><div class="tbl-wrap"><table><thead><tr><th>Holder</th><th>For</th><th>State</th></tr></thead><tbody>'+
+    creds.map(c=>'<tr><td class="mono">'+short(c.holder)+'</td><td>'+esc(trunc(scopeName(c),34))+(c.kind==='Expertise'?' · L'+c.level:'')+'</td><td>'+(revokedAfterReview(c)?'<span class="bad">Revoked after a review</span>':c.revoked?'<span class="bad">Revoked</span>':'Valid')+'</td></tr>').join('')+'</tbody></table></div>';
+}
+function lockedScreen(msg,role){const r=ROLES.find(x=>x.id===role);return '<div class="gate locked"><p>'+msg+'</p><button class="btn" data-act="role" data-id="'+role+'">Switch to '+esc(r.label)+'</button></div>';}
+function scrAdmin(){
+  if(S.role!=='mod')return lockedScreen('Moderation needs the admin token. Only the moderator has it.','mod');
+  const all=Object.values(S.chain.reviews).sort((a,b)=>b.created-a.created);
+  const rev='<section class="section"><div class="sec-head"><h3 class="h3">Review texts</h3>'+mos('Should')+'<span class="fid">F16</span></div><ul class="modlist">'+all.map(r=>{
+    const row=S.srv.reviews[r.addr],e=S.chain.events[r.event],rem=row&&row.status==='removed',selId='reason-a-'+r.addr.slice(0,8);
+    return '<li class="'+(rem?'is-removed':'')+'"><span><b>'+esc(e.name)+'</b> · <span class="mono">'+short(r.author)+'</span> · '+starHTML(r.rating)+'</span><p>'+(rem?'Removed: '+esc(row.reason):esc(trunc((row&&row.text)||'',110)))+'</p>'+
+      (rem?'':'<span class="modbox"><label class="muted small" for="'+selId+'">Reason</label><select id="'+selId+'">'+REASONS.map(x=>'<option>'+x+'</option>').join('')+'</select><button class="btn danger small" data-act="remove" data-arg="'+r.addr+'" data-sel="'+selId+'">Remove text</button></span>')+'</li>';}).join('')+'</ul></section>';
+  const evs='<section class="section"><div class="sec-head"><h3 class="h3">Event descriptions and photos</h3>'+mos('Should')+'<span class="fid">F16</span></div><ul class="modlist">'+Object.values(S.chain.events).map(e=>{
+    const m=S.srv.meta[e.addr],rem=m&&m.status==='removed',selId='reason-e-'+e.addr.slice(0,8);
+    return '<li class="'+(rem?'is-removed':'')+'"><span><b>'+esc(e.name)+'</b> · '+esc(S.chain.issuers[e.issuer].name)+(m&&m.photo?' · with photo':'')+'</span><p>'+(rem?'Removed: '+esc(m.reason):esc(trunc((m&&m.description)||'',110)))+'</p>'+
+      (rem?'':'<span class="modbox"><label class="muted small" for="'+selId+'">Reason</label><select id="'+selId+'">'+REASONS.map(x=>'<option>'+x+'</option>').join('')+'</select><button class="btn danger small" data-act="removemeta" data-arg="'+e.addr+'" data-sel="'+selId+'">Remove</button></span>')+'</li>';}).join('')+'</ul></section>';
+  return '<div class="scr-head"><h2>Moderation</h2><p class="sub">Removes content from the server. Nothing on Solana changes.</p></div>'+rev+evs;
+}
+function qrBlock(c){
+  return '<div class="qr-box">'+qrSVG(c.code)+'<div class="qr-info"><b class="mono">'+c.code+'</b><span class="small muted">'+c.uses+'/'+c.max+' claims · expires '+esc(c.expires)+'</span>'+
+    '<div class="row"><button class="btn small" data-act="scan" data-arg="'+c.code+'" data-role="maria">Scan as Maria</button><button class="btn small" data-act="scan" data-arg="'+c.code+'" data-role="pana">Scan as Pana</button></div></div></div>';
+}
+function scrDashboard(){
+  if(S.role!=='issuer')return lockedScreen('The issuer dashboard needs the issuer’s wallet.','issuer');
+  const iss=labIssuer(),on=!!iss.claimSigner,evs=eventsOf(iss.addr);
+  const qrTool='<section class="tool"><div class="sec-head"><h3 class="h3">QR claims</h3>'+mos('Must')+'<span class="fid">F04 · F15</span>'+dchip('Β3')+'</div>'+
+    (on?'<p class="small"><span class="badge good">On</span> The server’s claim key <span class="mono">'+short(iss.claimSigner)+'</span> can issue participation credentials for your sessions. Nothing else.</p><button class="btn ghost small" data-act="claimsigner" data-arg="off">Turn off</button>'
+       :'<p class="small">Off. Turn it on once: your wallet authorizes the server’s claim key to issue participation credentials for your sessions. It can’t create events, revoke, or issue expertise.</p><button class="btn primary" data-act="claimsigner" data-arg="on">Turn on QR claims</button>')+'</section>';
+  const evTools=evs.map(e=>{
+    const rows=sessionsOf(e.addr).map(s=>{
+      const att=Object.values(S.chain.creds).filter(c=>c.scope===s.addr&&c.kind==='Participation'),nr=reviewsOfSession(s.addr).length;
+      const qc=S.qr&&S.srv.claims[S.qr]&&S.srv.claims[S.qr].session===s.addr?S.srv.claims[S.qr]:null,open=S.openAtt===s.addr;
+      const attList='<ul class="codes">'+(att.map(c=>'<li><span><span class="mono">'+short(c.holder)+'</span> <span class="muted small">'+esc(nameOf(c.holder))+'</span></span>'+
+        (c.revoked?'<span class="bad small">revoked</span>':gate('Should','F09','Revoke','<button class="btn danger small" data-act="revoke" data-arg="'+c.addr+'">Revoke</button>',true))+'</li>').join('')||'<li class="muted small">No attendees yet.</li>')+'</ul>';
+      return '<li class="dsess"><div class="dsess-top"><span><b>'+esc(sessLabel(s))+'</b><span class="muted small"> · '+att.length+' attendee'+(att.length===1?'':'s')+' · '+nr+' review'+(nr===1?'':'s')+'</span></span>'+
+        '<span class="row"><button class="btn small'+(on?' primary':'')+'" data-act="openqr" data-arg="'+s.addr+'">Open QR</button><button class="btn small" data-act="att" data-arg="'+s.addr+'" aria-expanded="'+open+'">Attendees</button></span></div>'+
+        (qc?qrBlock(qc):'')+(open?attList:'')+'</li>';
+    }).join('');
+    const add=S.addSess===e.addr
+      ?'<div class="tool"><span class="h3">New session for '+esc(e.name)+'</span><div class="two"><div class="field"><label class="flabel" for="sf-date">Date</label><input type="date" id="sf-date" value="'+esc(S.sf.date)+'"></div><div class="field"><label class="flabel" for="sf-place">Place, up to 48 bytes</label><input type="text" id="sf-place" value="'+esc(S.sf.place)+'"></div></div><div class="row"><button class="btn primary" data-act="newsess" data-arg="'+e.addr+'">Sign and add session</button><button class="btn" data-act="addsess" data-arg="">Cancel</button></div></div>'
+      :'<button class="btn ghost small" data-act="addsess" data-arg="'+e.addr+'" style="align-self:flex-start">+ Add session</button>';
+    return '<section class="tool">'+coverHTML(e,'xs')+'<div class="sec-head">'+kindChip(e.kind)+'<h3 class="h3">'+esc(e.name)+'</h3></div><ul class="dsess-list">'+(rows||'<li class="muted small">No sessions yet.</li>')+'</ul>'+add+'</section>';
+  }).join('');
+  const photoField=gate('Should','F13','Cover photo','<div class="field"><span class="flabel">Cover photo, optional '+mos('Should')+dchip('Β2')+'</span>'+
+    (S.ne.photo?'<div class="photo-prev"><img src="'+S.ne.photo+'" alt="Selected cover photo"><button class="btn small" data-act="clearnephoto">Remove photo</button></div>':'<input type="file" id="ne-photo" accept="image/*">')+'</div>');
+  const newEv='<section class="tool"><div class="sec-head"><h3 class="h3">New event</h3>'+mos('Must')+'<span class="fid">F02 · F12</span></div>'+
+    '<div class="field"><label class="flabel" for="ne-name">Name, up to 64 bytes</label><input type="text" id="ne-name" value="'+esc(S.ne.name)+'"></div>'+
+    '<div class="field"><label class="flabel" for="ne-kind">Kind</label><select id="ne-kind">'+KINDS.map(k=>'<option'+(k===S.ne.kind?' selected':'')+'>'+k+'</option>').join('')+'</select></div>'+
+    '<div class="field"><label class="flabel" for="ne-desc">Description</label><textarea id="ne-desc" rows="3" maxlength="2000">'+esc(S.ne.desc)+'</textarea></div>'+photoField+
+    '<button class="btn primary" data-act="newevent" style="align-self:flex-start">Sign and create event</button></section>';
+  const targets=[];evs.forEach(e=>sessionsOf(e.addr).forEach(s=>targets.push([s.addr,e.name+' · '+sessLabel(s)])));
+  if(!S.must)Object.values(S.chain.topics).filter(t=>t.issuer===iss.addr).forEach(t=>targets.push([t.addr,'Expertise · '+t.name]));
+  if(!targets.some(t=>t[0]===S.sc.target)&&targets.length)S.sc.target=targets[0][0];
+  const isTopic=!!S.chain.topics[S.sc.target];
+  const script='<section class="tool"><div class="sec-head"><h3 class="h3">Issue from a list</h3>'+mos('Must')+'<span class="fid">F11</span></div>'+
+    '<p class="small muted">A script on a laptop, signed with the issuer’s key file. Sends 0.01 devnet SOL to each new holder. For people who missed the QR, and for expertise.</p>'+
+    '<div class="field"><label class="flabel" for="sc-target">For</label><select id="sc-target">'+targets.map(([v,l])=>'<option value="'+v+'"'+(v===S.sc.target?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select></div>'+
+    (isTopic?'<div class="field"><label class="flabel" for="sc-level">Level</label><select id="sc-level">'+[['1','1 · basic'],['2','2 · working'],['3','3 · advanced']].map(([v,l])=>'<option value="'+v+'"'+(v===S.sc.level?' selected':'')+'>'+l+'</option>').join('')+'</select></div>':'')+
+    '<div class="field"><label class="flabel" for="sc-list">Wallets, one per line</label><textarea id="sc-list" rows="3" class="mono">'+esc(S.sc.list)+'</textarea></div>'+
+    '<button class="btn" data-act="script" style="align-self:flex-start">Run script</button>'+(S.scriptOut?'<pre class="term">'+S.scriptOut.map(esc).join('\n')+'</pre>':'')+'</section>';
+  return '<div class="scr-head"><span class="lbl">Issuer dashboard</span><h2>'+esc(iss.name)+'</h2><p class="sub">Authority <span class="mono">'+short(iss.authority)+'</span> · balance '+fmtSol(S.bal[iss.authority])+' SOL</p></div>'+
+    qrTool+evTools+newEv+script;
+}
+function cutScreen(sc){return '<div class="cutscreen">'+mos(sc.mos)+'<h2>'+sc.label+'</h2><div class="note"><span class="note-tag">Κρυμμένο στο «Μόνο Must»</span>'+CUT_ALT[sc.id]+'</div></div>';}
+function screenHTML(){
+  const sc=SCREENS.find(x=>x.id===S.scr);
+  if(S.must&&sc&&sc.mos!=='Must')return cutScreen(sc);
+  switch(S.scr){
+    case 'event':return scrEvent();
+    case 'write':return scrWrite();
+    case 'profile':return scrProfile();
+    case 'claim':return scrClaim();
+    case 'issuer':return scrIssuer();
+    case 'admin':return scrAdmin();
+    case 'dashboard':return scrDashboard();
+    default:return scrHome();
+  }
+}
+
+/* ---------- renderers ---------- */
+const SEAL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2.5l2.3 1.7 2.8-.2.9 2.7 2.3 1.6-.9 2.7.9 2.7-2.3 1.6-.9 2.7-2.8-.2L12 21.5l-2.3-1.7-2.8.2-.9-2.7-2.3-1.6.9-2.7-.9-2.7 2.3-1.6.9-2.7 2.8.2z"/><path d="M8.3 12.2l2.5 2.4 4.9-5"/></svg>';
+function renderTop(){
+  $('#roles').innerHTML=ROLES.map(r=>'<button class="role" data-act="role" data-id="'+r.id+'" aria-pressed="'+(S.role===r.id)+'">'+esc(r.label)+'</button>').join('');
+  $('#rolewho').textContent=curRole().who;
+  $('#mustonly').checked=S.must;
+}
+function renderIndex(){
+  const scr=SCREENS.map(sc=>{const cut=S.must&&sc.mos!=='Must';return '<li><button class="idx-item'+(cut?' is-cut':'')+'" data-act="nav" data-arg="'+sc.id+'" aria-current="'+(S.scr===sc.id)+'"><span class="idx-label">'+sc.label+'</span>'+mos(sc.mos)+'<span class="who">'+sc.who+'</span></button></li>';}).join('');
+  const flows=FLOWS.map((f,i)=>'<li><button class="flow" data-act="flow" data-arg="'+i+'"><span>'+f.label+'</span><span class="who">ως '+f.role+'</span></button></li>').join('');
+  $('#index').innerHTML='<section><h3 class="lbl">Οθόνες</h3><ul class="idx-list">'+scr+'</ul></section><section><h3 class="lbl">Δοκίμασε μια ροή</h3><ul class="idx-list">'+flows+'</ul></section>';
+}
+function modalHTML(){
+  const m=S.modal;if(!m)return '';
+  const after=(S.bal[m.signer]||0)-m.cost;
+  return '<div class="overlay" data-act="overlay"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mtitle">'+
+    '<div class="sheet-head"><span class="wlogo" aria-hidden="true">W</span><div><b id="mtitle">'+m.title+'</b><span class="muted small">Wallet · Devnet · '+short(m.signer)+'</span></div></div>'+
+    '<dl class="txrows">'+m.rows.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>'+
+    (m.msg?'<div class="txbal"><span>No transaction</span><b>No fee</b></div>':'<div class="txbal"><span>Balance after</span><b>'+fmtSol(after)+' SOL</b></div>')+
+    (m.note?'<div class="note"><span class="note-tag">Σημείωση</span>'+m.note+'</div>':'')+
+    '<div class="sheet-actions"><button class="btn" data-act="reject">Reject</button><button class="btn primary" data-act="approve">'+(m.msg?'Sign':'Approve')+'</button></div></div></div>';
+}
+function renderDevice(){
+  const w=me(),nav=[['home','Explore','']];
+  if(w)nav.push(['profile','Profile',w]);
+  if(S.role==='issuer')nav.push(['dashboard','Dashboard','']);
+  if(S.role==='mod')nav.push(['admin','Moderation','']);
+  const cur=s=>s===S.scr||(s==='home'&&['event','write','claim','issuer'].includes(S.scr));
+  let wallet;
+  if(w)wallet='<span class="wchip"><span class="dot" aria-hidden="true"></span><span class="mono">'+short(w)+'</span><span class="bal">'+fmtSol(S.bal[w]||0)+' SOL</span></span>';
+  else if(S.role==='mod')wallet='<span class="wchip">Admin token</span>';
+  else wallet='<button class="btn small primary" data-act="connect">Connect wallet</button>';
+  $('#device').innerHTML='<header class="app-head"><span class="app-logo">'+SEAL+'Proofly</span>'+dchip('Α8')+'<span class="pill-net">devnet</span><span class="wallet-area">'+wallet+'</span></header>'+
+    '<nav class="app-nav" aria-label="App">'+nav.map(([s,l,a])=>'<button data-act="go" data-scr="'+s+'" data-arg="'+a+'" aria-current="'+cur(s)+'">'+l+'</button>').join('')+'</nav>'+
+    '<div class="app-body">'+screenHTML()+'</div>'+modalHTML();
+}
+function dataTab(){
+  const ch=S.chain,cls=a=>S.flash.has(a)?'acct new':'acct';
+  const grp=(t,list,fn)=>'<section class="dgroup"><h4>'+t+' · '+list.length+'</h4>'+list.map(fn).join('')+'</section>';
+  const acct=(a,main,lam,seeds)=>'<div class="'+cls(a)+'"><span>'+main+'</span><span class="lam">'+fmtSol(lam)+'</span><span class="seeds">'+short(a)+' = PDA '+esc(seeds)+'</span></div>';
+  const iss=grp('Issuer',Object.values(ch.issuers),i=>acct(i.addr,'<b>'+esc(i.name)+'</b> · claim_signer '+(i.claimSigner?short(i.claimSigner):'None'),i.lamports,i.seeds));
+  const evs=grp('Event',Object.values(ch.events),e=>acct(e.addr,'<b>'+esc(e.name)+'</b> · '+e.kind+' · metadata_hash '+hex(e.metaHash).slice(0,8)+'…',e.lamports,e.seeds));
+  const ss=grp('Session',Object.values(ch.sessions),s=>acct(s.addr,'<b>'+esc(ch.events[s.event].name)+'</b> · '+esc(sessLabel(s)),s.lamports,s.seeds));
+  const tp=grp('Topic',Object.values(ch.topics),t=>acct(t.addr,'<b>'+esc(t.name)+'</b>',t.lamports,t.seeds));
+  const cr=grp('Credential',Object.values(ch.creds).sort((a,b)=>b.issued-a.issued),c=>acct(c.addr,'<b>'+esc(nameOf(c.holder))+'</b> · '+esc(trunc(scopeName(c),30))+' · '+c.kind+(c.level?' L'+c.level:'')+(c.revoked?' · <span class="bad">revoked</span>':''),c.lamports,c.seeds));
+  const rv=grp('Review',Object.values(ch.reviews).sort((a,b)=>b.created-a.created),r=>acct(r.addr,'<b>'+esc(nameOf(r.author))+'</b> · '+esc(trunc(ch.events[r.event].name,20))+' · '+r.rating+'★ · hash '+hex(r.hash).slice(0,8)+'…',r.lamports,r.seeds));
+  const metaRows=Object.entries(S.srv.meta).map(([a,m])=>'<tr class="'+(S.flash.has(a)?'new':'')+'"><td class="mono">'+short(a)+'</td><td>'+m.status+'</td><td>'+(m.description?esc(trunc(m.description,34)):'<span class="muted">—</span>')+'</td><td>'+(m.photo?Math.round(urlBytes(m.photo).length/1024)+' KB':'—')+'</td></tr>').join('');
+  const srvRows=Object.entries(S.srv.reviews).map(([a,row])=>'<tr class="'+(S.flash.has(a)?'new':'')+'"><td class="mono">'+short(a)+'</td><td>'+row.status+'</td><td>'+(row.text?esc(trunc(row.text,34)):'<span class="muted">—</span>')+'</td><td class="mono">'+(row.salt?row.salt.slice(0,8)+'…':'—')+'</td></tr>').join('');
+  const claimRows=Object.values(S.srv.claims).map(c=>{const s=ch.sessions[c.session];return '<tr><td class="mono">'+c.code+'</td><td>'+esc(trunc(ch.events[s.event].name+' · '+sessLabel(s),30))+'</td><td class="num">'+c.uses+'/'+c.max+'</td></tr>';}).join('');
+  const balKeys=['pana','maria','nikos','eleni','joao','lab','dao','claim'];
+  const balRows=balKeys.map(k=>'<tr><td>'+esc(PEOPLE[k].name)+'</td><td class="mono">'+short(PEOPLE[k].addr)+'</td><td class="num">'+fmtSol(S.bal[PEOPLE[k].addr]||0)+'</td></tr>').join('');
+  return '<div class="note"><span class="note-tag">Πού ζει τι</span>Πάνω: ό,τι ζει στο Solana. Κάτω: ό,τι ζει στον server. Αν ο server χαθεί, το πάνω μέρος μένει ολόκληρο και επαληθεύσιμο. Τα ονόματα (Pana, Maria) υπάρχουν μόνο στο prototype· on-chain υπάρχουν μόνο διευθύνσεις.</div>'+
+    '<h3 class="dh">On-chain · devnet <span class="fid">program '+short(PROGRAM)+' · εγγυήσεις σε SOL</span></h3>'+iss+evs+ss+tp+cr+rv+
+    '<h3 class="dh">Server · βάση δεδομένων</h3><section class="dgroup"><h4>event_meta</h4><div class="tbl-wrap"><table><thead><tr><th>event</th><th>status</th><th>description</th><th>photo</th></tr></thead><tbody>'+metaRows+'</tbody></table></div></section>'+
+    '<section class="dgroup"><h4>reviews</h4><div class="tbl-wrap"><table><thead><tr><th>review</th><th>status</th><th>text</th><th>salt</th></tr></thead><tbody>'+srvRows+'</tbody></table></div></section>'+
+    '<section class="dgroup"><h4>claim_codes</h4><div class="tbl-wrap"><table><thead><tr><th>code</th><th>session</th><th class="num">uses</th></tr></thead><tbody>'+claimRows+'</tbody></table></div></section>'+
+    '<h3 class="dh">Υπόλοιπα wallets · devnet SOL</h3><div class="tbl-wrap"><table><tbody>'+balRows+'</tbody></table></div>';
+}
+function logTab(){
+  if(!S.log.length)return '<p class="empty">Κάνε μια ενέργεια στο app, π.χ. γράψε μια κριτική. Εδώ θα δεις κάθε βήμα: τι υπογράφει το wallet, τι ελέγχει το program, τι αποθηκεύει ο server.</p>';
+  return '<ol class="log">'+S.log.map(e=>'<li class="log-item'+(e.fail?' fail':'')+'"><span class="layer" style="--lc:var(--l-'+e.layer+')">'+LAYER[e.layer]+'</span><div><div class="log-title"><span>'+esc(e.title)+'</span><span class="log-time">'+fmtTime(e.t)+'</span></div>'+
+    (e.lines.length?'<ul class="log-lines">'+e.lines.map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>':'')+(e.why?'<p class="why">'+esc(e.why)+'</p>':'')+'</div></li>').join('')+'</ol>';
+}
+function decTab(){
+  const open=DEC.filter(d=>d.open),closed=DEC.filter(d=>!d.open);
+  return (open.length?'<p class="muted small">Ανοιχτές αποφάσεις: το prototype ακολουθεί την πρότασή μου σε καθεμία.</p>':'<p class="muted small">Όλες οι αποφάσεις έκλεισαν. Το prototype τις ακολουθεί όλες.</p>')+'<ul class="decs">'+
+    open.map(d=>'<li class="dec'+(S.decision===d.id?' on':'')+'" id="dec-'+DEC.indexOf(d)+'"><div class="dec-head"><span class="dchip static">'+d.id+'</span><b>'+d.q+'</b></div><p><span class="lbl">Πρόταση</span>'+d.rec+'</p><p><span class="lbl">Πού το βλέπεις</span>'+d.where+'</p></li>').join('')+'</ul>'+
+    '<h3 class="lbl">Κλειστές, 30/10</h3><ul class="closed">'+closed.map(d=>'<li class="'+(S.decision===d.id?'on':'')+'" id="dec-'+DEC.indexOf(d)+'"><span class="dchip static">'+d.id+'</span><span>'+d.q+': <b>'+d.a+'</b></span></li>').join('')+'</ul>';
+}
+let NOTES_STORE={};
+try{NOTES_STORE=JSON.parse(localStorage.getItem('rl-proto-notes')||'{}')||{};}catch(_){NOTES_STORE={};}
+if(NOTES_STORE.subject&&!NOTES_STORE.event)NOTES_STORE.event=NOTES_STORE.subject;
+if(NOTES_STORE.tools&&!NOTES_STORE.dashboard)NOTES_STORE.dashboard=NOTES_STORE.tools;
+function saveNotes(){try{localStorage.setItem('rl-proto-notes',JSON.stringify(NOTES_STORE));}catch(_){}}
+function screenTab(){
+  const sc=SCREENS.find(x=>x.id===S.scr)||SCREENS[0];
+  return '<div class="note"><div class="pnote-head"><h3>'+sc.label+'</h3>'+mos(sc.mos)+'<span class="fid">'+sc.f+'</span></div>'+NOTES[sc.id]+'<p><b>Ποιος τη χρησιμοποιεί:</b> '+sc.who+'.</p></div>'+
+    '<div class="mynotes"><label class="lbl" for="mynote">Οι σημειώσεις σου για αυτή την οθόνη</label><textarea id="mynote" rows="4" placeholder="Τι θα άλλαζες, τι θα έκοβες, τι λείπει;">'+esc(NOTES_STORE[sc.id]||'')+'</textarea>'+
+    '<div class="row"><button class="btn small" data-act="copynotes">Αντιγραφή όλων των σημειώσεων</button><span class="muted small" id="copied" role="status"></span></div>'+
+    '<textarea id="notes-all" rows="6" readonly hidden></textarea></div>';
+}
+function renderPanel(){
+  if(S.tab==='log')S.unseen=0;
+  const tabs=[['screen','Οθόνη'],['log','Από κάτω'],['data','Δεδομένα'],['dec','Αποφάσεις']];
+  const body=S.tab==='log'?logTab():S.tab==='data'?dataTab():S.tab==='dec'?decTab():screenTab();
+  $('#panel').innerHTML='<div class="ptabs" role="tablist">'+tabs.map(([id,l])=>'<button role="tab" data-act="tab" data-arg="'+id+'" aria-selected="'+(S.tab===id)+'">'+l+(id==='log'&&S.unseen?'<span class="count">'+S.unseen+'</span>':'')+'</button>').join('')+'</div><div class="pbody" id="pbody">'+body+'</div>';
+}
+function render(){
+  renderTop();renderIndex();renderDevice();renderPanel();S.flash.clear();
+  if(S.modal){const b=document.querySelector('.sheet .btn.primary');if(b)b.focus({preventScroll:true});}
+}
+let toastT;
+function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true;},3600);}
+function scrollToDevice(){const d=$('#device'),t=d.getBoundingClientRect().top;if(t<0||t>window.innerHeight*0.5){let smooth='smooth';try{if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)smooth='auto';}catch(_){}d.scrollIntoView({block:'start',behavior:smooth});}}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');if(!el)return;
+  const act=el.dataset.act,arg=el.dataset.arg;
+  switch(act){
+    case 'role':setRole(el.dataset.id);toast('Ρόλος: '+curRole().label);break;
+    case 'reset':fresh();toast('Τα δεδομένα επανήλθαν. Οι σημειώσεις σου έμειναν.');break;
+    case 'nav':{const sc=SCREENS.find(x=>x.id===arg);if(sc.role&&S.role!==sc.role){setRole(sc.role);toast('Ρόλος: '+curRole().label);}go(sc.id,sc.arg?sc.arg():null);scrollToDevice();break;}
+    case 'flow':{const f=FLOWS[+arg];f.run();if(f.hint)toast(f.hint);scrollToDevice();break;}
+    case 'go':go(el.dataset.scr,arg);break;
+    case 'connect':setRole('pana');toast('Συνδέθηκες ως Pana.');break;
+    case 'tab':S.tab=arg;break;
+    case 'dec':{S.decision=arg;S.tab='dec';render();const n=document.getElementById('dec-'+DEC.findIndex(x=>x.id===arg));if(n)n.scrollIntoView({block:'nearest'});return;}
+    case 'filter':S.filter=arg;break;
+    case 'verify':if(S.verifyOpen===arg){S.verifyOpen=null;}else{S.verifyOpen=arg;S.tamper=false;logVerify(arg);}break;
+    case 'explorer':toast('Στο κανονικό app ανοίγει το Solana Explorer για το '+short(arg)+'.');return;
+    case 'star':S.draft.rating=+arg;break;
+    case 'submit':startWrite();break;
+    case 'clearphoto':S.draft.photo=null;break;
+    case 'clearnephoto':S.ne.photo=null;break;
+    case 'bypass':bypass(arg);break;
+    case 'selfreview':selfReview(arg);break;
+    case 'withdraw':withdraw(arg);break;
+    case 'approve':{const m=S.modal;S.modal=null;if(m)m.onApprove();break;}
+    case 'reject':S.modal=null;log('wallet','Απόρριψη',['δεν στάλθηκε τίποτα, χωρίς fee']);break;
+    case 'overlay':if(e.target!==el)return;S.modal=null;log('wallet','Απόρριψη',['δεν στάλθηκε τίποτα, χωρίς fee']);break;
+    case 'remove':{const sel=document.getElementById(el.dataset.sel);removeText(arg,sel?sel.value:REASONS[0]);break;}
+    case 'removemeta':{const sel=document.getElementById(el.dataset.sel);removeMeta(arg,sel?sel.value:REASONS[0]);break;}
+    case 'claim':claim(arg);break;
+    case 'claimsigner':setClaimSigner(arg==='on');break;
+    case 'openqr':openQR(arg);break;
+    case 'scan':setRole(el.dataset.role);go('claim',arg);toast('Σκάναρες το QR ως '+curRole().label+'.');scrollToDevice();break;
+    case 'att':S.openAtt=S.openAtt===arg?null:arg;break;
+    case 'addsess':S.addSess=arg||null;break;
+    case 'newsess':createSession(arg);break;
+    case 'newevent':createEvent();break;
+    case 'script':runScript();break;
+    case 'revoke':revoke(arg);break;
+    case 'copynotes':{
+      const keys=Object.keys(NOTES_STORE).filter(k=>(NOTES_STORE[k]||'').trim()&&(SCREENS.some(s=>s.id===k)));
+      const lines=keys.map(k=>'['+SCREENS.find(s=>s.id===k).label+']\n'+NOTES_STORE[k].trim());
+      const txt=lines.length?'Σημειώσεις από το prototype:\n\n'+lines.join('\n\n'):'';
+      const out=$('#copied');
+      if(!txt){out.textContent='Δεν έχεις γράψει σημειώσεις ακόμα.';return;}
+      const fallback=()=>{const ta=$('#notes-all');ta.hidden=false;ta.value=txt;ta.focus();ta.select();out.textContent='Επίλεξε και αντίγραψε από εδώ.';};
+      try{navigator.clipboard.writeText(txt).then(()=>{out.textContent='Αντιγράφηκαν. Κάνε επικόλληση στη συζήτηση.';},fallback);}catch(_){fallback();}
+      return;
+    }
+    default:return;
+  }
+  render();
+});
+document.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.id==='mustonly'){S.must=el.checked;render();toast(S.must?'Μόνο Must: έτσι μοιάζει το ελάχιστο demo.':'Όλα τα features.');}
+  else if(el.id==='tamper'){S.tamper=el.checked;if(S.tamper)log('browser','Δοκιμή αλλοίωσης',['ένα γράμμα του κειμένου άλλαξε πριν τον έλεγχο'],{why:'Το hash αλλάζει ολόκληρο. Ο αναγνώστης βλέπει ✕, χωρίς να εμπιστεύεται κανέναν.'});render();}
+  else if(el.id==='rphoto'){loadPhoto(el.files&&el.files[0],url=>{S.draft.photo=url;render();});}
+  else if(el.id==='ne-photo'){loadPhoto(el.files&&el.files[0],url=>{S.ne.photo=url;render();});}
+  else if(el.id==='sc-target'){S.sc.target=el.value;render();}
+  else if(el.id==='sc-level')S.sc.level=el.value;
+  else if(el.id==='ne-kind')S.ne.kind=el.value;
+  else if(el.id==='sf-date')S.sf.date=el.value;
+});
+document.addEventListener('input',e=>{
+  const el=e.target;
+  if(el.id==='rtext'){S.draft.text=el.value;const c=$('#rcount');if(c)c.textContent=el.value.length+' / 1000';}
+  else if(el.id==='mynote'){const sc=SCREENS.find(x=>x.id===S.scr)||SCREENS[0];NOTES_STORE[sc.id]=el.value;saveNotes();}
+  else if(el.id==='sc-list')S.sc.list=el.value;
+  else if(el.id==='ne-name')S.ne.name=el.value;
+  else if(el.id==='ne-desc')S.ne.desc=el.value;
+  else if(el.id==='sf-place')S.sf.place=el.value;
+  else if(el.id==='sf-date')S.sf.date=el.value;
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.modal){S.modal=null;log('wallet','Απόρριψη',['δεν στάλθηκε τίποτα, χωρίς fee']);render();}});
+
+fresh();
+render();
+})();
+</script>
+</body>
+</html>
