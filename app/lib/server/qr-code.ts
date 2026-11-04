@@ -5,7 +5,10 @@
 // The QR shows <origin>/c/<session>.<code>. No `server-only` (pure, tested).
 
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { type Address, getAddressEncoder, isAddress } from "@solana/kit";
+import { type Address, getAddressEncoder } from "@solana/kit";
+import { claimToken } from "../claim-token";
+
+export { claimToken, parseClaimToken } from "../claim-token";
 
 export const QR_INTERVAL_S = 30;
 export const QR_CODE_LENGTH = 12;
@@ -45,22 +48,6 @@ export function verifyCode(
       ok = true;
   }
   return ok;
-}
-
-export function claimToken(session: Address, code: string): string {
-  return `${session}.${code}`;
-}
-
-/** `<session>.<code>` → parts, or null. base64url never contains ".". */
-export function parseClaimToken(
-  token: string
-): { session: Address; code: string } | null {
-  const dot = token.lastIndexOf(".");
-  if (dot < 0) return null;
-  const session = token.slice(0, dot);
-  const code = token.slice(dot + 1);
-  if (!isAddress(session) || !/^[A-Za-z0-9_-]{12}$/.test(code)) return null;
-  return { session, code };
 }
 
 /** What the issuer's QR screen needs right now. */

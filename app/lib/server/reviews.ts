@@ -10,10 +10,10 @@
 import type { Address } from "@solana/kit";
 import { REVIEW_SALT_BYTES, fromHex, reviewHash, toHex } from "../hash";
 import { HttpError } from "./http";
-import { charCount } from "./meta";
+import { MAX_REVIEW_CHARS, charCount } from "../text";
 import type { ReviewDto } from "./index-data";
 
-export const MAX_REVIEW_CHARS = 1000;
+export { MAX_REVIEW_CHARS } from "../text";
 
 export type ReviewRow = {
   review: string;

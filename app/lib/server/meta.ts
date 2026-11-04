@@ -6,7 +6,9 @@ import type { Address } from "@solana/kit";
 import { metadataHash, toHex } from "../hash";
 import { HttpError } from "./http";
 
-export const MAX_DESCRIPTION_CHARS = 2000;
+import { MAX_DESCRIPTION_CHARS, charCount } from "../text";
+
+export { MAX_DESCRIPTION_CHARS, charCount } from "../text";
 
 export type MetaRow = {
   account: string;
@@ -31,10 +33,6 @@ export type MetaTarget = {
   metadataHash: string; // hex
   authority: Address; // of the issuer that owns the event/session
 };
-
-export function charCount(text: string): number {
-  return [...text.normalize("NFC")].length;
-}
 
 export async function postMeta(
   input: { target: MetaTarget; wallet: Address; description: string },
