@@ -10,7 +10,7 @@ import { OutboxRunner } from "../lib/client/outbox";
 
 export function Providers({ children }: PropsWithChildren) {
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+    <ThemeProvider attribute="class" forcedTheme="dark">
       <ClusterProvider>
         <SolanaClientProvider>
           <WalletProvider>{children}</WalletProvider>

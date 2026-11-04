@@ -44,14 +44,14 @@ export function WalletButton() {
       <div className="relative" ref={ref}>
         <button
           onClick={() => (isOpen ? close() : open())}
-          className="cursor-pointer rounded-lg bg-primary px-4 py-2 text-xs font-medium text-primary-foreground shadow-xs transition hover:bg-primary/90"
+          className="h-10 cursor-pointer rounded-[10px] border border-line-strong bg-surface px-3 font-mono text-xs text-text transition hover:border-text-muted"
         >
           Connect Wallet
         </button>
 
         {isOpen && (
-          <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-border-low bg-card p-3 shadow-lg">
-            <p className="mb-2 text-xs font-medium text-muted">
+          <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-line-strong bg-surface p-3">
+            <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.06em] text-muted">
               Choose a wallet
             </p>
             <div className="space-y-1">
@@ -67,7 +67,7 @@ export function WalletButton() {
                     }
                   }}
                   disabled={status === "connecting"}
-                  className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition hover:bg-cream disabled:opacity-50 disabled:pointer-events-none"
+                  className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-[10px] px-3 py-2.5 text-left text-sm font-medium transition hover:bg-cream disabled:opacity-50 disabled:pointer-events-none"
                 >
                   {connector.icon && (
                     <img
@@ -81,7 +81,7 @@ export function WalletButton() {
               ))}
             </div>
             {status === "connecting" && (
-              <p className="mt-2 text-xs text-muted">Connecting...</p>
+              <p className="mt-2 font-mono text-xs text-muted">Connecting...</p>
             )}
             {error != null && (
               <p className="mt-2 text-xs text-destructive">
@@ -98,17 +98,19 @@ export function WalletButton() {
     <div className="relative" ref={ref}>
       <button
         onClick={() => (isOpen ? close() : open())}
-        className="flex cursor-pointer items-center gap-2 rounded-lg border border-border-low bg-card px-3 py-2 text-xs font-medium transition hover:bg-cream"
+        className="flex h-10 cursor-pointer items-center gap-2 rounded-[10px] border border-line-strong bg-surface px-3 font-mono text-xs text-text transition hover:border-text-muted"
       >
-        <span className="h-2 w-2 rounded-full bg-green-500" />
+        <span className="h-1.5 w-1.5 rounded-full bg-text-muted" />
         <span className="font-mono">{ellipsify(address!, 4)}</span>
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-72 rounded-xl border border-border-low bg-card p-4 shadow-lg">
+        <div className="absolute right-0 top-full z-50 mt-2 w-72 rounded-xl border border-line-strong bg-surface p-4">
           <div className="mb-3">
-            <p className="text-xs text-muted">Balance</p>
-            <p className="text-lg font-bold tabular-nums">
+            <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-muted">
+              Balance
+            </p>
+            <p className="text-[22px] font-semibold tabular-nums">
               {balance.lamports != null
                 ? lamportsToSolString(balance.lamports)
                 : "\u2014"}{" "}
@@ -116,14 +118,16 @@ export function WalletButton() {
             </p>
           </div>
 
-          <div className="mb-3 rounded-lg border border-border-low bg-cream/50 px-3 py-2">
-            <p className="break-all font-mono text-xs">{address}</p>
+          <div className="mb-3 rounded-[10px] border border-line bg-surface-sunken px-3 py-2">
+            <p className="break-all font-mono text-xs text-text-faint">
+              {address}
+            </p>
           </div>
 
           <div className="flex gap-2">
             <button
               onClick={handleCopy}
-              className="flex-1 cursor-pointer rounded-lg border border-border-low bg-card px-3 py-2 text-xs font-medium transition hover:bg-cream"
+              className="min-h-11 flex-1 cursor-pointer rounded-[10px] border border-line-strong bg-surface px-3 py-2 text-xs font-semibold transition hover:border-text-muted"
             >
               {copied ? "Copied!" : "Copy address"}
             </button>
@@ -131,7 +135,7 @@ export function WalletButton() {
               href={getExplorerUrl(`/address/${address}`)}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 rounded-lg border border-border-low bg-card px-3 py-2 text-center text-xs font-medium transition hover:bg-cream"
+              className="flex min-h-11 flex-1 items-center justify-center rounded-[10px] border border-line-strong bg-surface px-3 py-2 text-center text-xs font-semibold transition hover:border-text-muted"
             >
               Explorer
             </a>
@@ -142,7 +146,7 @@ export function WalletButton() {
               disconnect();
               close();
             }}
-            className="mt-2 w-full cursor-pointer rounded-lg border border-border-low bg-card px-3 py-2 text-xs font-medium text-destructive transition hover:bg-destructive/10"
+            className="mt-2 min-h-11 w-full cursor-pointer rounded-[10px] border border-line-strong bg-surface px-3 py-2 text-xs font-semibold text-destructive transition hover:border-destructive"
           >
             Disconnect
           </button>

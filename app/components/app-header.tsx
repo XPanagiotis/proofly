@@ -3,21 +3,31 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useWallet } from "../lib/wallet/context";
-import { ThemeToggle } from "./theme-toggle";
 import { WalletButton } from "./wallet-button";
 
-/** The seal of the prototype: a rosette with a check mark. */
-function Seal() {
+/** The Proofly mark (docs/brand.md, Logo). */
+function Mark() {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      aria-hidden="true"
-    >
-      <path d="M12 2.5l2.3 1.7 2.8-.2.9 2.7 2.3 1.6-.9 2.7.9 2.7-2.3 1.6-.9 2.7-2.8-.2L12 21.5l-2.3-1.7-2.8.2-.9-2.7-2.3-1.6.9-2.7-.9-2.7 2.3-1.6.9-2.7 2.8.2z" />
-      <path d="M8.3 12.2l2.5 2.4 4.9-5" />
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <rect
+        x="2"
+        y="2"
+        width="28"
+        height="28"
+        rx="8"
+        fill="none"
+        stroke="#9A7CFF"
+        strokeWidth="1.8"
+      />
+      <path
+        d="M11 23V9h6.2a4.4 4.4 0 0 1 0 8.8H11"
+        fill="none"
+        stroke="#F3F2F8"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="22.5" cy="22.5" r="2.6" fill="#43E5D2" />
     </svg>
   );
 }
@@ -43,13 +53,12 @@ export function AppHeader() {
   return (
     <>
       <header className="app-head">
-        <Link href="/" className="app-logo">
-          <Seal />
-          Proofly
+        <Link href="/" className="app-logo" aria-label="Proofly, home">
+          <Mark />
+          proofly
         </Link>
-        <span className="pill-net">devnet</span>
         <span className="wallet-area">
-          <ThemeToggle />
+          <span className="pill-net">devnet</span>
           <WalletButton />
         </span>
       </header>

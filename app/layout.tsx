@@ -1,20 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { Commissioner, IBM_Plex_Mono } from "next/font/google";
+import { DM_Mono, Sora } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./components/providers";
 import { AppHeader } from "./components/app-header";
 
-const ui = Commissioner({
+const ui = Sora({
   variable: "--font-ui",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
-const code = IBM_Plex_Mono({
+const code = DM_Mono({
   variable: "--font-code",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500"],
   display: "swap",
 });
 
@@ -30,6 +30,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  themeColor: "#08080D",
+  colorScheme: "dark",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -41,7 +43,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className="dark" suppressHydrationWarning>
       <body className={`${ui.variable} ${code.variable} antialiased`}>
         <Providers>
           <div className="shell">
