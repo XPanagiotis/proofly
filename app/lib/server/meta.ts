@@ -70,16 +70,34 @@ export async function postMeta(
   return { account: target.account, status: "active", created: true };
 }
 
-/** Public view of a row: no description once removed. */
-export function metaView(account: string, kind: string, row: MetaRow | null) {
-  if (!row)
+/** metadataHash("") in hex: the on-chain hash of an empty description (no text, no photos). */
+let emptyHashHex: Promise<string> | undefined;
+export function emptyMetadataHashHex(): Promise<string> {
+  emptyHashHex ??= metadataHash("").then(toHex);
+  return emptyHashHex;
+}
+
+/**
+ * Public view of a row: no description once removed. With no row, an on-chain metadata_hash
+ * equal to metadataHash("") means the description is empty on purpose: active and "", with no
+ * row in the database. Any other hash with no row is "missing" (never uploaded).
+ */
+export async function metaView(
+  account: string,
+  kind: string,
+  row: MetaRow | null,
+  onChainHashHex: string
+) {
+  if (!row) {
+    const empty = onChainHashHex === (await emptyMetadataHashHex());
     return {
       account,
       kind,
-      status: "missing" as const,
-      description: null,
+      status: empty ? ("active" as const) : ("missing" as const),
+      description: empty ? "" : null,
       removedReason: null,
     };
+  }
   return {
     account,
     kind,

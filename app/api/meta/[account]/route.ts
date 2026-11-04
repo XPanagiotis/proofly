@@ -1,6 +1,7 @@
 // /api/meta/:account: description of an event or session (photos: Phase 3).
 //   POST {description} → the signed-in issuer authority; kept only if it matches metadata_hash
-//   GET               → description and status; 404 if there is no such account on-chain (orphan)
+//   GET               → description and status; 404 if there is no such account on-chain (orphan).
+//                       No row + metadata_hash == metadataHash("") → active, description "".
 import "server-only";
 import { type NextRequest, NextResponse } from "next/server";
 import { readAccount, readAnyAccount } from "@/app/lib/server/accounts";
@@ -44,8 +45,12 @@ export async function GET(_request: NextRequest, ctx: Ctx) {
       "session",
     ] as const);
     const row = await metaStore(getSupabase()).get(acc.address);
-    return NextResponse.json(metaView(acc.address, acc.kind, row), {
-      headers: { "Cache-Control": "public, s-maxage=10" },
-    });
+    const onChainHash = toHex(new Uint8Array(acc.data.metadataHash));
+    return NextResponse.json(
+      await metaView(acc.address, acc.kind, row, onChainHash),
+      {
+        headers: { "Cache-Control": "public, s-maxage=10" },
+      }
+    );
   });
 }

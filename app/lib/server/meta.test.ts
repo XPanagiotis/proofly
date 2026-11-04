@@ -8,6 +8,7 @@ import {
   type MetaRow,
   type MetaStore,
   type MetaTarget,
+  metaView,
   postMeta,
 } from "./meta";
 
@@ -79,4 +80,28 @@ test("the matching description is stored once; a removed row stays removed", asy
     status: "removed",
     created: false,
   });
+});
+
+test('GET with no row: an empty on-chain description is active and "", any other hash is missing', async () => {
+  const SESSION = "11111111111111111111111111111114";
+  assert.deepEqual(
+    await metaView(SESSION, "session", null, toHex(await metadataHash(""))),
+    {
+      account: SESSION,
+      kind: "session",
+      status: "active",
+      description: "",
+      removedReason: null,
+    }
+  );
+  assert.deepEqual(
+    await metaView(SESSION, "session", null, toHex(await metadataHash(TEXT))),
+    {
+      account: SESSION,
+      kind: "session",
+      status: "missing",
+      description: null,
+      removedReason: null,
+    }
+  );
 });
