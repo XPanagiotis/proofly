@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import {
+  getBase58Decoder,
+  signBytes,
   type Instruction,
   type KeyPairSigner,
   type TransactionSigner,
@@ -16,6 +18,8 @@ import {
   assertDevnetUrl,
   maskUrl,
 } from "../app/lib/devnet";
+
+import { buildSiwsMessage, newSiwsFields } from "../app/lib/siws";
 
 export { TOP_UP_LAMPORTS, transferSol } from "../app/lib/solana/transfer";
 
@@ -63,4 +67,44 @@ export const explorerAddress = (addr: string) =>
 export function fail(message: string): never {
   console.error(`Error: ${message}`);
   process.exit(1);
+}
+
+/**
+ * Sign In With Solana against the real app with a keypair: GET /api/auth (nonce) → sign the shared
+ * message → POST /api/auth. Returns the Cookie header value ("proofly_auth=…") for later requests.
+ */
+export async function siwsLogin(
+  appUrl: string,
+  signer: KeyPairSigner
+): Promise<string> {
+  const origin = new URL(appUrl).origin;
+  const nonceRes = await fetch(`${origin}/api/auth`, { cache: "no-store" });
+  if (!nonceRes.ok)
+    throw new Error(
+      `GET /api/auth: ${nonceRes.status} ${await nonceRes.text()}`
+    );
+  const { nonce } = (await nonceRes.json()) as { nonce: string };
+  const message = buildSiwsMessage(
+    newSiwsFields(origin, signer.address, nonce)
+  );
+  const sig = await signBytes(
+    signer.keyPair.privateKey,
+    new TextEncoder().encode(message)
+  );
+  const res = await fetch(`${origin}/api/auth`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      message,
+      signature: getBase58Decoder().decode(sig),
+    }),
+  });
+  if (!res.ok)
+    throw new Error(`POST /api/auth: ${res.status} ${await res.text()}`);
+  const cookie = res.headers
+    .getSetCookie()
+    .map((c) => c.split(";")[0])
+    .find((c) => c.startsWith("proofly_auth="));
+  if (!cookie) throw new Error("POST /api/auth set no proofly_auth cookie");
+  return cookie;
 }
