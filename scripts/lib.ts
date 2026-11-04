@@ -16,38 +16,21 @@ import {
   getU64Encoder,
 } from "@solana/kit";
 import { createClient } from "@solana/kit-client-rpc";
+import {
+  PUBLIC_DEVNET_RPC_URL,
+  assertDevnetUrl,
+  maskUrl,
+} from "../app/lib/devnet";
 
-export const DEFAULT_RPC_URL = "https://api.devnet.solana.com";
 export const TOP_UP_LAMPORTS = 10_000_000n; // 0.01 SOL
 const REPO_ROOT = path.resolve(import.meta.dirname, "..");
 const SYSTEM_PROGRAM = "11111111111111111111111111111111" as Address;
 
-/** Hide query values (e.g. Helius `api-key`) and credentials before printing. */
-export function maskUrl(raw: string): string {
-  try {
-    const url = new URL(raw);
-    url.username = url.password = "";
-    for (const key of [...url.searchParams.keys()])
-      url.searchParams.set(key, "***");
-    return url.toString();
-  } catch {
-    return "(unparseable URL)";
-  }
-}
-
 /** RPC_URL or the public devnet endpoint. Prints it (masked) and refuses anything that is not devnet. */
 export function devnetRpcUrl(): string {
-  const url = process.env.RPC_URL || DEFAULT_RPC_URL;
+  const url = process.env.RPC_URL || PUBLIC_DEVNET_RPC_URL;
   console.log(`RPC: ${maskUrl(url)}`);
-  // Check the hostname only, so "?cluster=devnet" on a mainnet URL cannot pass.
-  let host = "";
-  try {
-    host = new URL(url).hostname;
-  } catch {}
-  if (!host.includes("devnet")) {
-    throw new Error('RPC_URL host does not contain "devnet". Refusing to run.');
-  }
-  return url;
+  return assertDevnetUrl(url);
 }
 
 /** Load a Solana CLI keypair file (JSON array of 64 bytes). The path must be outside the repo. */

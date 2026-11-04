@@ -51,3 +51,7 @@ next-env.d.ts
 
 # solana local validator
 test-ledger/
+
+# Editor swap files (vim swap of .env.local is "..env.local.swp", which .env* does not match)
+*.swp
+*.swo
