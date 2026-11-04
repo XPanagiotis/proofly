@@ -8,7 +8,11 @@ import type { Address } from "@solana/kit";
 import type { IndexData } from "../server/index-data";
 import type { ReviewView } from "../server/reviews";
 import { useSolanaClient } from "../solana-client-context";
-import { type ChainRpc, participationCredentials } from "../chain";
+import {
+  type ChainRpc,
+  credentialsAt,
+  participationCredentials,
+} from "../chain";
 import { LOCAL_TTL_MS, type LocalEntry, mergeLocal } from "../local-reviews";
 
 export type MetaView = {
@@ -141,4 +145,13 @@ export function addLocalEntry(entry: LocalEntry) {
 
 export function useAddLocalEntry() {
   return useCallback((e: LocalEntry) => addLocalEntry(e), []);
+}
+
+/** Credentials at these addresses (for the ✓ Participant badges), read from the RPC. */
+export function useCredentialsAt(addresses: string[]) {
+  const rpc = useRpc();
+  const key = [...new Set(addresses)].sort().join(",");
+  return useSWR(key ? ["creds-at", key] : null, () =>
+    credentialsAt(rpc, key.split(",") as Address[])
+  );
 }
