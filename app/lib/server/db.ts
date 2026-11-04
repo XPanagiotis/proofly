@@ -23,15 +23,16 @@ export function nonceStore(db: SupabaseClient): NonceStore {
       if (error) throw new Error(`auth_nonces delete: ${error.message}`);
     },
     async countActiveByIp(ip, now) {
-      const { count, error } = await db
+      const { count, error, status } = await db
         .from("auth_nonces")
         .select("nonce", { count: "exact", head: true })
         .eq("ip", ip)
         .gt("expires_at", now.toISOString());
+      // A HEAD request has no body, so message and code can be empty: log the HTTP status too.
+      // Never the IP or other request values.
       if (error)
-        // a HEAD request has no body, so message can be empty: add the code (e.g. 42703, no column)
         throw new Error(
-          `auth_nonces count: ${error.message || error.code || "unknown error"}`
+          `auth_nonces count: HTTP ${status}${error.code ? ` ${error.code}` : ""}${error.message ? ` ${error.message}` : ""}`
         );
       return count ?? 0;
     },
