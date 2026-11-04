@@ -134,7 +134,11 @@ export default function ClaimPage() {
         </span>
         <a
           className="btn primary wide"
-          href={phantomBrowseLink(pageHref, new URL(pageHref).origin)}
+          href={phantomBrowseLink(
+            pageHref,
+            new URL(pageHref).origin,
+            navigator.userAgent
+          )}
         >
           Open in Phantom
         </a>

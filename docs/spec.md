@@ -353,7 +353,7 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 | Σύγκρουση συμφέροντος: ο εκδότης κρίνεται και αποφασίζει ποιος θα τον κρίνει | Βέβαιη, δομική | `SelfReview` on-chain · QR που δεν διαλέγει ονόματα · δημόσιο ιστορικό με τις ανακλήσεις μετά από κριτική. Το λες ανοιχτά στο pitch |
 | Διαρροή του QR ή bots | Μέση | QR που αλλάζει κάθε 30 δευτερόλεπτα, παράθυρο και όριο on-chain, rate limit, top-up μία φορά ανά wallet |
 | Ένας άνθρωπος με πολλά wallets μέσα στην αίθουσα | Μέση | Το όριο ατόμων και ο μετρητής στην οθόνη του εκδότη. Το proof of personhood είναι εκτός MVP |
-| Phantom σε κινητό: testnet mode και άνοιγμα στον browser του wallet | Υψηλή | «Open in Phantom» με το browse link ([docs](https://docs.phantom.com/phantom-deeplinks/other-methods/browse)), οδηγίες 3 βημάτων, δοκιμή σε 2 κινητά ως 2/11 |
+| Phantom σε κινητό: testnet mode και άνοιγμα στον browser του wallet | Υψηλή | «Open in Phantom» με το browse link ([docs](https://docs.phantom.com/phantom-deeplinks/other-methods/browse)) στο domain `phantom.com` (όχι `phantom.app`: αυτό λένε τα τρέχοντα docs και το παράδειγμα του Phantom Connect SDK). Στο Android `intent://` link με `package=app.phantom`, ώστε το Chrome να το δίνει κατευθείαν στο app. Οδηγίες 3 βημάτων, δοκιμή σε 2 κινητά ως 2/11 |
 | Όρια του δωρεάν RPC, π.χ. 1 συναλλαγή το δευτερόλεπτο | Μέση | Cache λιστών, ουρά claims, δημόσιο devnet endpoint ως εφεδρεία |
 | Κλοπή του κλειδιού του claim signer | Χαμηλή | Μόνο συμμετοχές, μέσα σε παράθυρο και όριο. Κάθε εκδότης τον αφαιρεί με `set_claim_signer(None)`. Όριο υπολοίπου |
 | Ακατάλληλες φωτογραφίες από συμμετέχοντες | Μέση | Moderation, έως 3 ανά κριτική |
@@ -403,7 +403,7 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 | Client του program | Codama: από το IDL βγάζει type-safe client για `@solana/kit` ([docs](https://solana.com/docs/programs/codama/clients)) | Κανένα χειροποίητο serialization. Δεν χρειαζόμαστε το TypeScript πακέτο του Anchor |
 | Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS v4 | Αυτά δίνει το επίσημο template |
 | Wallet | Το Wallet Standard layer που έχει ήδη το template (`app/lib/wallet`), με `@solana/kit` 6. Δεν το αλλάζουμε | Βρίσκει μόνο του Phantom, Solflare και Backpack |
-| Κινητό | Browse deeplink του Phantom για το «Open in Phantom» ([docs](https://docs.phantom.com/phantom-deeplinks/other-methods/browse)) | Ανοίγει τη σελίδα του claim μέσα στον browser του wallet |
+| Κινητό | Browse deeplink του Phantom για το «Open in Phantom» ([docs](https://docs.phantom.com/phantom-deeplinks/other-methods/browse)): `https://phantom.com/ul/browse/<url>?ref=<ref>`, στο Android `intent://phantom.com/ul/browse/…#Intent;scheme=https;package=app.phantom;end` (domain `phantom.com` και όχι `phantom.app`, όπως στα τρέχοντα docs του Phantom) | Ανοίγει τη σελίδα του claim μέσα στον browser του wallet |
 | Server | Route handlers του ίδιου Next.js | Μία εφαρμογή, ένα deploy |
 | Βάση και φωτογραφίες | Supabase: Postgres και Storage | Μία υπηρεσία για τα δύο, με δωρεάν πακέτο |
 | Hosting | Vercel, deploy σε κάθε push στο GitHub | Φτιαγμένο για Next.js |
