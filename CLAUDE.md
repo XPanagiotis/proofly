@@ -64,6 +64,7 @@ The repo comes from the official template `solana-foundation/templates/kit/nextj
 - Do not bump dependencies, replace the wallet layer, or switch to transaction v1. Phantom compatibility matters more than the newest API.
 - The `solana-dev` skill in `.claude/skills/` is a reference for Anchor patterns, security and testing. Its defaults conflict with the template in places: kit 8 plugin clients, `@solana/kit-plugin-wallet`, transaction v1, Anchor 1.2, Surfpool-first. **This file and the template win.**
 - Do not use `@solana/web3.js`, `@solana/wallet-adapter-*`, or a separate backend.
+- All UI follows `docs/brand.md` (brand "Signal"); the Phase 3 screens are built directly on it.
 - Database and photos: Supabase (Postgres + Storage), accessed only from route handlers.
 - RPC: Helius devnet on the server (`RPC_URL`). The browser uses `NEXT_PUBLIC_RPC_URL`.
 - If you are not sure how a library API works, check its types in `node_modules` or its official docs before writing code. Say when you are unsure.

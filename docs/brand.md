@@ -1,0 +1,80 @@
+# Proofly brand: "Signal"
+
+Chosen by Pana on 4 Nov 2026 (direction B of three). Dark, crypto-native, calm.
+One accent for actions (violet), one for proof (cyan). Everything that comes from the chain
+(addresses, hashes, signatures, counters, labels) is set in mono. This file replaces the
+prototype's colors and fonts. Layout and behaviour still follow `docs/spec.md` and the prototype.
+
+## Logo
+
+Mark (use exactly this SVG; 32×32 viewBox, scale freely):
+
+```svg
+<svg width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="Proofly">
+  <rect x="2" y="2" width="28" height="28" rx="8" fill="none" stroke="#9A7CFF" stroke-width="1.8"/>
+  <path d="M11 23V9h6.2a4.4 4.4 0 0 1 0 8.8H11" fill="none" stroke="#F3F2F8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="22.5" cy="22.5" r="2.6" fill="#43E5D2"/>
+</svg>
+```
+
+- Wordmark: `proofly`, lowercase, Sora 600, letter-spacing -0.01em, 19px in the header, 10px right of the mark.
+- Favicon / app icon: the mark on `#08080D`.
+- The cyan dot means "verified on-chain". Use cyan only for things that were actually checked.
+
+## Color tokens (dark only, `color-scheme: dark`)
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--bg` | `#08080D` | Page background |
+| `--surface` | `#111118` | Cards, tiles, wallet button |
+| `--surface-sunken` | `#0B0B11` | Verify panel, code-like areas |
+| `--line` | `#22222F` | Card borders, dividers |
+| `--line-strong` | `#2A2A3E` | Button and chip borders |
+| `--text` | `#F3F2F8` | Primary text |
+| `--text-body` | `#DEDCEA` | Review text |
+| `--text-muted` | `#A8A6BD` | Secondary text, labels |
+| `--text-faint` | `#8E8BA6` | Short addresses and hashes on sunken areas |
+| `--accent` | `#9A7CFF` | Primary buttons, mark outline |
+| `--on-accent` | `#0D0820` | Text on accent |
+| `--accent-soft-bg` / `-line` / `-text` | `#16122A` / `#3A3160` / `#C9C2FF` | Event-kind chip, selected filters |
+| `--verified` | `#43E5D2` | ✓ icons, links, DEVNET dot, "5/5 PASS" |
+| `--verified-bg` / `-line` / `-text` | `#0C1817` / `#1F3A38` / `#BFF6EF` | Verified chips and fingerprint badge |
+| `--warn` | `#F5C45B` | Stars, ⚠ (e.g. "Revoked after this review was written") |
+| `--warn-bg` / `-line` / `-text` | `#1F190A` / `#4A3A12` / `#FBE3A6` | Warning boxes |
+| `--error` | `#FF7A7A` | ✗ icons |
+| `--error-bg` / `-line` / `-text` | `#230E11` / `#4E1E22` / `#FFC2C2` | Error boxes (program errors, failed checks) |
+
+All text pairs above pass WCAG AA (4.5:1) on their backgrounds.
+
+## Type
+
+- UI: **Sora** 400 / 500 / 600 / 700, via `next/font/google`.
+- Data: **DM Mono** 400 / 500, via `next/font/google`: addresses, hashes, signatures, counts, uppercase labels, the verify panel.
+- Scale: h1 28px / 1.12 / 600 / -0.025em · h2 16px / 600 · body 15px / 1.55 · small 13px · label 10–11px mono, uppercase, letter-spacing 0.06em.
+
+## Shape and spacing
+
+- Radius: chips 6px · stat tiles 10px · buttons and wallet button 12px / 10px · cards 14px.
+- 1px borders. No shadows, no gradients, no glow, no glass blur.
+- Mobile page padding 18px, vertical gap 16px. On desktop, one centered column, max width 480px.
+- Touch targets at least 44px high (the wallet button is 40px tall plus padding of the header row; buttons are 52px).
+- Icons: inline stroke SVG (2–2.4px stroke, round caps). No emoji as icons.
+
+## Components
+
+- **Header:** mark + wordmark on the left. On the right, `● DEVNET` (DM Mono 11px, `--verified`) and the wallet button (DM Mono 12px, `--surface`, `--line-strong` border, radius 10px, short address like `FzKW…qMiH`). Bottom border `--line`.
+- **Back link:** DM Mono 12px uppercase, `--verified`, e.g. `← SOLANA BUILDERS MEETUP`.
+- **Chips:** DM Mono 11px uppercase, radius 6px, padding 3px 7px. Neutral (`--line-strong` border, `--text-muted`), accent-soft (event kind), verified (`✓ PARTICIPANT`, `✓ HASH`).
+- **Fingerprint badge:** verified-bg/line, ✓ + "Description fingerprint matches" + short hash on the right in mono.
+- **Stat tiles:** 3-column grid, `--surface`, `--line` border, radius 10px; label mono 10px uppercase muted; value Sora 22px 600 with a small muted suffix (`/ 5`, `/ 200`).
+- **Primary button:** `--accent` background, `--on-accent` text, Sora 600 15px, height 52px, radius 12px, full width on mobile. Disabled: `--surface` background, `--text-muted` text, `--line` border.
+- **Secondary button:** `--surface` background, `--line-strong` border, `--text`.
+- **Review card:** `--surface`, `--line` border, radius 14px. Author address mono 13px, stars in `--warn`, body 15px in `--text-body`, chips row, date mono 11px muted on the right. Withdraw (author only) as a secondary button.
+- **Verify panel:** inside the card, `--surface-sunken`, top border `--line`, DM Mono 12px. Header row `VERIFY · READ FROM RPC` (muted, 11px) and `5/5 PASS` (`--verified`). Each row: icon (✓ `--verified`, ⚠ `--warn`, ✗ `--error`), the step in lower case, short address on the right in `--text-faint`. Last row: `explorer.solana.com ↗` link in `--verified`.
+- **Claim page:** same tokens. The 3 steps as numbered mono labels; "Open in Phantom" is a primary button (a link the user taps).
+
+## Don'ts
+
+- No gradients, glows, neon shadows or glassmorphism.
+- No Solana logo or Solana brand colors as Proofly's brand.
+- Don't use cyan for anything that was not verified; don't use violet for status.
