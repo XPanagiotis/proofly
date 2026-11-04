@@ -8,11 +8,28 @@ import type { ReviewRow, ReviewStore } from "./reviews";
 
 export function nonceStore(db: SupabaseClient): NonceStore {
   return {
-    async insert(nonce, expiresAt) {
+    async insert(nonce, expiresAt, ip) {
       const { error } = await db
         .from("auth_nonces")
-        .insert({ nonce, expires_at: expiresAt.toISOString() });
+        .insert({ nonce, expires_at: expiresAt.toISOString(), ip });
       if (error) throw new Error(`auth_nonces insert: ${error.message}`);
+    },
+    // delete from auth_nonces where expires_at <= now()
+    async deleteExpired(now) {
+      const { error } = await db
+        .from("auth_nonces")
+        .delete()
+        .lte("expires_at", now.toISOString());
+      if (error) throw new Error(`auth_nonces delete: ${error.message}`);
+    },
+    async countActiveByIp(ip, now) {
+      const { count, error } = await db
+        .from("auth_nonces")
+        .select("nonce", { count: "exact", head: true })
+        .eq("ip", ip)
+        .gt("expires_at", now.toISOString());
+      if (error) throw new Error(`auth_nonces count: ${error.message}`);
+      return count ?? 0;
     },
     // update auth_nonces set used_at = now()
     // where nonce = $1 and used_at is null and expires_at > now() returning nonce

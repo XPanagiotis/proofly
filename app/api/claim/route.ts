@@ -13,21 +13,18 @@ import { type ClaimSession, claim } from "@/app/lib/server/claim";
 import { getClaimSigner, getRpc, getSupabase } from "@/app/lib/server/clients";
 import { claimStore } from "@/app/lib/server/db";
 import { serverEnv } from "@/app/lib/server/env";
-import { handle, readJson, stringField } from "@/app/lib/server/http";
+import {
+  clientIp,
+  handle,
+  readJson,
+  stringField,
+} from "@/app/lib/server/http";
 import { createQueue, sendAndPoll } from "@/app/lib/server/tx";
 import { TOP_UP_LAMPORTS, transferSol } from "@/app/lib/solana/transfer";
 
 export const maxDuration = 60;
 
 const enqueue = createQueue();
-
-function clientIp(request: NextRequest): string {
-  return (
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip") ||
-    "unknown"
-  );
-}
 
 export async function POST(request: NextRequest) {
   return handle(async () => {

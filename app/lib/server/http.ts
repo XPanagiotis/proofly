@@ -28,6 +28,18 @@ export async function handle(fn: () => Promise<Response>): Promise<Response> {
   }
 }
 
+/**
+ * The client IP for rate limits: the first x-forwarded-for entry (set by Vercel), else x-real-ip.
+ * Outside Vercel these headers can be forged (open finding of Phase 2).
+ */
+export function clientIp(request: { headers: Headers }): string {
+  return (
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip") ||
+    "unknown"
+  );
+}
+
 /** Parses a JSON body or throws 400. */
 export async function readJson(request: Request): Promise<unknown> {
   try {
