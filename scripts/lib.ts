@@ -5,15 +5,10 @@ import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import {
-  AccountRole,
-  type Address,
   type Instruction,
   type KeyPairSigner,
   type TransactionSigner,
   createKeyPairSignerFromBytes,
-  getStructEncoder,
-  getU32Encoder,
-  getU64Encoder,
 } from "@solana/kit";
 import { createClient } from "@solana/kit-client-rpc";
 import {
@@ -22,9 +17,9 @@ import {
   maskUrl,
 } from "../app/lib/devnet";
 
-export const TOP_UP_LAMPORTS = 10_000_000n; // 0.01 SOL
+export { TOP_UP_LAMPORTS, transferSol } from "../app/lib/solana/transfer";
+
 const REPO_ROOT = path.resolve(import.meta.dirname, "..");
-const SYSTEM_PROGRAM = "11111111111111111111111111111111" as Address;
 
 /** RPC_URL or the public devnet endpoint. Prints it (masked) and refuses anything that is not devnet. */
 export function devnetRpcUrl(): string {
@@ -50,30 +45,6 @@ export function makeClient(url: string, payer: TransactionSigner) {
   return createClient({ url, payer });
 }
 export type ScriptClient = ReturnType<typeof makeClient>;
-
-/** System Program transfer (instruction index 2), encoded by hand to avoid an extra dependency. */
-export function transferSol(
-  from: TransactionSigner,
-  to: Address,
-  lamports: bigint
-): Instruction {
-  const data = getStructEncoder([
-    ["index", getU32Encoder()],
-    ["lamports", getU64Encoder()],
-  ]).encode({ index: 2, lamports });
-  return {
-    programAddress: SYSTEM_PROGRAM,
-    accounts: [
-      {
-        address: from.address,
-        role: AccountRole.WRITABLE_SIGNER,
-        signer: from,
-      },
-      { address: to, role: AccountRole.WRITABLE },
-    ],
-    data,
-  } as Instruction;
-}
 
 /** Send instructions in one transaction and return its signature. */
 export async function send(

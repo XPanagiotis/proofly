@@ -9,6 +9,7 @@ export type ServerEnvName =
   | "SUPABASE_SECRET_KEY"
   | "ADMIN_TOKEN"
   | "QR_SECRET"
+  | "AUTH_SECRET"
   | "CLAIM_SIGNER_KEYPAIR";
 
 /** The value of `name`, or an error that names the variable (never its value). */
