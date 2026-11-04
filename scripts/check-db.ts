@@ -102,8 +102,11 @@ async function main() {
       up.error?.message
     );
     const publicUrl = bucket.getPublicUrl(key).data.publicUrl;
-    const res = await fetch(publicUrl);
-    check(res.ok, "storage: public read", `HTTP ${res.status}`);
+    const status = await fetch(publicUrl).then(
+      (r) => String(r.status),
+      (err: Error) => err.message
+    );
+    check(status === "200", "storage: public read", status);
     const rm = await bucket.remove([key]);
     check(!rm.error, "storage: delete", rm.error?.message);
 
@@ -114,7 +117,22 @@ async function main() {
         contentType: "text/plain",
       }
     );
-    check(!!txt.error, "storage: text/plain refused (JPEG/WebP only)");
+    // Pass only if Storage refused the file type. Any other error (bad URL, bad key, network)
+    // would also make the upload fail, so it must not count as a pass.
+    const e = txt.error as
+      (Error & { statusCode?: string; code?: string }) | null;
+    const mimeRefused =
+      !!e &&
+      (e.statusCode === "415" ||
+        e.code === "invalid_mime_type" ||
+        /mime type/i.test(e.message));
+    check(
+      mimeRefused,
+      "storage: text/plain refused (JPEG/WebP only)",
+      e
+        ? `other error: ${e.message} (statusCode ${e.statusCode ?? "?"}, code ${e.code ?? "?"})`
+        : "upload was accepted"
+    );
     if (!txt.error) await bucket.remove([`${tag}.txt`]);
   }
 
