@@ -28,7 +28,11 @@ export function nonceStore(db: SupabaseClient): NonceStore {
         .select("nonce", { count: "exact", head: true })
         .eq("ip", ip)
         .gt("expires_at", now.toISOString());
-      if (error) throw new Error(`auth_nonces count: ${error.message}`);
+      if (error)
+        // a HEAD request has no body, so message can be empty: add the code (e.g. 42703, no column)
+        throw new Error(
+          `auth_nonces count: ${error.message || error.code || "unknown error"}`
+        );
       return count ?? 0;
     },
     // update auth_nonces set used_at = now()
