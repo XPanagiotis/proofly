@@ -6,15 +6,17 @@ import { PropsWithChildren } from "react";
 import { ClusterProvider } from "./cluster-context";
 import { WalletProvider } from "../lib/wallet/context";
 import { SolanaClientProvider } from "../lib/solana-client-context";
+import { OutboxRunner } from "../lib/client/outbox";
 
 export function Providers({ children }: PropsWithChildren) {
   return (
-    <ThemeProvider attribute="class" defaultTheme="dark">
+    <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
       <ClusterProvider>
         <SolanaClientProvider>
           <WalletProvider>{children}</WalletProvider>
+          <OutboxRunner />
         </SolanaClientProvider>
-        <Toaster position="bottom-right" richColors />
+        <Toaster position="bottom-center" richColors />
       </ClusterProvider>
     </ThemeProvider>
   );
