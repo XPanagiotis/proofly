@@ -13,6 +13,7 @@ import {
   LoadError,
   Loading,
   Stars,
+  StatTiles,
 } from "../../../../components/ui";
 
 export default function SessionPage() {
@@ -42,53 +43,76 @@ export default function SessionPage() {
 
   return (
     <>
-      <Back href={`/e/${event.address}`} label={event.name} />
-      <div className="subj-hero">
-        <Kind kind={event.kind} />
-        <h2>{event.name}</h2>
-        <div className="by">
-          {sessionLabel(session, event.recurring)} · issued by{" "}
-          {issuer?.name ?? "unknown"}
+      <div className="page-hero">
+        <Back href={`/e/${event.address}`} label={event.name} />
+        <div className="subj-hero">
+          <Kind kind={event.kind} />
+          <h2>{event.name}</h2>
+          <div className="by">
+            {sessionLabel(session, event.recurring)} · issued by{" "}
+            {issuer?.name ?? "unknown"}
+          </div>
+        </div>
+        <Description
+          event={event.address as Address}
+          session={session.address as Address}
+        />
+        <div className="rate-big">
+          {avg !== null ? (
+            <>
+              <b>{avg.toFixed(1)}</b>
+              <Stars value={avg} />
+              <span className="muted small">
+                {plural(all.length, "verified review")}
+              </span>
+            </>
+          ) : (
+            <span className="muted">No reviews yet</span>
+          )}
+        </div>
+        <StatTiles
+          stats={[
+            {
+              label: "Average",
+              value: avg !== null ? avg.toFixed(1) : "–",
+              suffix: "/ 5",
+            },
+            { label: "Reviews", value: String(all.length) },
+            {
+              label: "Claimed",
+              value: String(session.issuedCount),
+              suffix: `/ ${session.maxParticipants}`,
+            },
+          ]}
+        />
+      </div>
+      <div className="split">
+        <aside className="split-side">
+          {issuer && (
+            <ReviewGate
+              event={event.address}
+              issuer={issuer}
+              sessions={[session]}
+              reviews={all}
+              showLabels={false}
+            />
+          )}
+        </aside>
+        <div className="split-main">
+          {reviewsError && !reviews && <LoadError error={reviewsError} />}
+          {reviews ? (
+            <ReviewsList
+              reviews={all}
+              sessions={[session]}
+              issuerName={issuer?.name ?? ""}
+              showSession={false}
+              empty="No reviews for this session yet. People with a participation credential can write the first one."
+            />
+          ) : (
+            !reviewsError && <Loading what="reviews" />
+          )}
         </div>
       </div>
-      <Description
-        event={event.address as Address}
-        session={session.address as Address}
-      />
-      <div className="rate-big">
-        {avg !== null ? (
-          <>
-            <b>{avg.toFixed(1)}</b>
-            <Stars value={avg} />
-            <span className="muted small">
-              {plural(all.length, "verified review")}
-            </span>
-          </>
-        ) : (
-          <span className="muted">No reviews yet</span>
-        )}
-      </div>
-      {issuer && (
-        <ReviewGate
-          event={event.address}
-          issuer={issuer}
-          sessions={[session]}
-          reviews={all}
-          showLabels={false}
-        />
-      )}
-      {reviewsError && !reviews && <LoadError error={reviewsError} />}
-      {reviews ? (
-        <ReviewsList
-          reviews={all}
-          sessions={[session]}
-          issuerName={issuer?.name ?? ""}
-          showSession={false}
-          empty="No reviews for this session yet. People with a participation credential can write the first one."
-        />
-      ) : (
-        !reviewsError && <Loading what="reviews" />
-      )}
     </>
   );
 }

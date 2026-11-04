@@ -56,9 +56,19 @@ All text pairs above pass WCAG AA (4.5:1) on their backgrounds.
 
 - Radius: chips 6px · stat tiles 10px · buttons and wallet button 12px / 10px · cards 14px.
 - 1px borders. No shadows, no gradients, no glow, no glass blur.
-- Mobile page padding 18px, vertical gap 16px. On desktop, one centered column, max width 480px.
 - Touch targets at least 44px high (the wallet button is 40px tall plus padding of the header row; buttons are 52px).
 - Icons: inline stroke SVG (2–2.4px stroke, round caps). No emoji as icons.
+
+## Layout (responsive, not a phone column on desktop)
+
+- **Mobile (< 768px):** one column, padding 18px, vertical gap 16px.
+- **Tablet (768–1023px):** content max 720px, centered. Explore cards in 2 columns.
+- **Desktop (≥ 1024px):** header and page container max 1200px, centered, padding 32px.
+  - **Explore:** page title row, then event cards in a 3-column grid.
+  - **Event and Session pages:** a hero across the full width (kind chips, title, description, fingerprint badge, a row of stat tiles). Below it, two columns: `grid-template-columns: 340px minmax(0, 1fr)`, gap 32px. Left: sessions as selectable rows (label, average, review count), the review gate / "Write a review", Withdraw. Right: the reviews, each card with its verify panel. The left column is sticky (below the header) on desktop only.
+  - **Profile:** the same two columns. Left: wallet address and credentials grouped by issuer. Right: the wallet's reviews.
+  - **Review form and Claim page:** focused tasks, one centered card, max 560px.
+- Stat tiles in the hero: average rating, reviews, and for a session `claimed / max`.
 
 ## Components
 

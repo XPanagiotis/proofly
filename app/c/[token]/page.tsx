@@ -216,7 +216,7 @@ export default function ClaimPage() {
   }
 
   return (
-    <>
+    <div className="focus">
       <div className="claim-hero">
         <span className="lbl">Claim</span>
         <h2>{t ? t.event.name : target.isLoading ? "Loading…" : "Session"}</h2>
@@ -254,6 +254,6 @@ export default function ClaimPage() {
           {formatTime(Number(t.s.claimEnd))} · page opened {openedS}s ago
         </p>
       )}
-    </>
+    </div>
   );
 }

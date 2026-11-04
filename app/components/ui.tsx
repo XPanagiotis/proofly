@@ -52,6 +52,25 @@ export function Cover({ seed, small }: { seed: string; small?: boolean }) {
   );
 }
 
+export type Stat = { label: string; value: string; suffix?: string };
+
+/** Row of stat tiles in the hero (docs/brand.md). Shown on desktop only, see globals.css. */
+export function StatTiles({ stats }: { stats: Stat[] }) {
+  return (
+    <dl className="stats">
+      {stats.map((s) => (
+        <div className="stat" key={s.label}>
+          <dt>{s.label}</dt>
+          <dd>
+            {s.value}
+            {s.suffix && <small> {s.suffix}</small>}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function Kind({ kind }: { kind: string }) {
   return <span className="kind">{kind}</span>;
 }

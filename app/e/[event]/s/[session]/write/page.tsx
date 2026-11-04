@@ -86,7 +86,7 @@ export default function WritePage() {
 
   if (done)
     return (
-      <>
+      <div className="focus">
         <Back href={back} label={event.name} />
         <div className="success">
           <b>Your review is on Solana.</b>
@@ -117,7 +117,7 @@ export default function WritePage() {
             See your review
           </Link>
         </div>
-      </>
+      </div>
     );
 
   const myReview = reviews?.find((r) => r.author === me);
@@ -133,7 +133,7 @@ export default function WritePage() {
     return <Loading what="your credential" />;
   if (!canWrite)
     return (
-      <>
+      <div className="focus">
         <Back href={back} label={event.name} />
         <ReviewGate
           event={event.address}
@@ -142,7 +142,7 @@ export default function WritePage() {
           reviews={reviews ?? []}
           showLabels={false}
         />
-      </>
+      </div>
     );
 
   const count = charCount(text);
@@ -179,7 +179,7 @@ export default function WritePage() {
   }
 
   return (
-    <>
+    <div className="focus">
       <Back href={back} label={event.name} />
       <div className="scr-head">
         <h2>Review {event.name}</h2>
@@ -254,7 +254,7 @@ export default function WritePage() {
         {busy ?? "Sign and publish"}
       </button>
       {!rating && <p className="muted small">Pick a rating to continue.</p>}
-    </>
+    </div>
   );
 }
 
