@@ -197,7 +197,11 @@ export function ReviewGate({
       {gate.rows.map((row) => (
         <div className="gate-row" key={row.session.address}>
           <span>
-            <b>{showLabels ? sessionLabel(row.session) : "Your review"}</b>
+            <b>
+              {showLabels
+                ? sessionLabel(row.session, true) // labels only in a recurring event
+                : "Your review"}
+            </b>
           </span>
           {row.state === "write" && (
             <span className="row">

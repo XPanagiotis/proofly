@@ -102,7 +102,8 @@ export default function ProfilePage() {
                             className="linkish"
                             href={`/e/${event.address}/s/${session.address}`}
                           >
-                            {event.name} · {sessionLabel(session)}
+                            {event.name} ·{" "}
+                            {sessionLabel(session, event.recurring)}
                           </Link>
                         ) : (
                           <span className="mono">{short(c.scope)}</span>
@@ -146,7 +147,9 @@ export default function ProfilePage() {
             <li key={r.address}>
               <Link href={`/e/${r.event}/s/${r.session}`}>
                 {event?.name ?? short(r.event)}
-                {session ? ` · ${sessionLabel(session)}` : ""}
+                {session
+                  ? ` · ${sessionLabel(session, event?.recurring ?? false)}`
+                  : ""}
               </Link>
               <Stars value={r.rating} />
             </li>

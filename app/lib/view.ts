@@ -108,10 +108,6 @@ export function reviewGate(input: {
   return rows.length ? { kind: "rows", rows } : { kind: "no-credential" };
 }
 
-const DATE = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-});
 const DATE_TIME = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",
@@ -119,9 +115,17 @@ const DATE_TIME = new Intl.DateTimeFormat("en-GB", {
   minute: "2-digit",
 });
 
-/** "Lisbon · 3 Nov". */
-export function sessionLabel(s: SessionDto): string {
-  return `${s.place} · ${DATE.format(new Date(s.startsAt * 1000))}`;
+/**
+ * "Session 2 · Lisbon · 3 Nov, 18:30" in a recurring event; "Lisbon · 3 Nov, 18:30" in a
+ * non-recurring one, whose only session is not shown as a level of its own (docs/spec.md, Β1).
+ * Time in the reader's time zone.
+ */
+export function sessionLabel(
+  s: Pick<SessionDto, "sessionId" | "place" | "startsAt">,
+  recurring: boolean
+): string {
+  const where = `${s.place} · ${formatTime(s.startsAt)}`;
+  return recurring ? `Session ${s.sessionId} · ${where}` : where;
 }
 
 /** Unix seconds → "3 Nov, 18:30" in the reader's time zone. */

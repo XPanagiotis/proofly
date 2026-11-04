@@ -10,7 +10,9 @@ import {
   type SessionDto,
   average,
   eventCards,
+  formatTime,
   reviewGate,
+  sessionLabel,
   sessionsOf,
 } from "./view";
 import { LOCAL_TTL_MS, mergeLocal, pruneLocal } from "./local-reviews";
@@ -179,4 +181,12 @@ test("outbox: parse, put, remove and the retry decision", () => {
   assert.equal(afterPost(429), "keep");
   assert.equal(afterPost(500), "keep");
   assert.equal(afterPost("network"), "keep");
+});
+
+test("sessionLabel: session number only in a recurring event, with start time", () => {
+  const s = { ...sess(S2, 1_762_112_700, "2"), place: "Online" };
+  const when = formatTime(s.startsAt);
+  assert.match(when, /^\d{1,2} [A-Z][a-z]{2}, \d{2}:\d{2}$/);
+  assert.equal(sessionLabel(s, true), `Session 2 · Online · ${when}`);
+  assert.equal(sessionLabel(s, false), `Online · ${when}`);
 });

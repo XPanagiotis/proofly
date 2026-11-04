@@ -184,7 +184,7 @@ export default function WritePage() {
       <div className="scr-head">
         <h2>Review {event.name}</h2>
         <p className="sub">
-          {sessionLabel(session)} ·{" "}
+          {sessionLabel(session, event.recurring)} ·{" "}
           <span className="badge good">
             <Icon name="ok" />
             Participant

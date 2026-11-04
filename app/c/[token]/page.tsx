@@ -85,10 +85,14 @@ export default function ClaimPage() {
       (t.issuer.claimSigner.__option === "Some" &&
         t.issuer.claimSigner.value === me));
   const label = t
-    ? sessionLabel({
-        place: t.s.place,
-        startsAt: Number(t.s.startsAt),
-      } as Parameters<typeof sessionLabel>[0])
+    ? sessionLabel(
+        {
+          sessionId: t.s.sessionId.toString(),
+          place: t.s.place,
+          startsAt: Number(t.s.startsAt),
+        },
+        t.event.recurring
+      )
     : "";
   const openedS = Math.max(0, Math.floor((now - openedAt) / 1000));
   const inWallet = connectors.length > 0;

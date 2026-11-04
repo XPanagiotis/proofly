@@ -21,7 +21,8 @@ export function ReviewsList({
   const creds = useCredentialsAt(reviews.map((r) => r.credential));
   const label = (s: string) => {
     const session = sessions.find((x) => x.address === s);
-    return session ? sessionLabel(session) : undefined;
+    // shown only when showSession, i.e. in a recurring event
+    return session ? sessionLabel(session, true) : undefined;
   };
   if (!reviews.length) return <p className="empty">{empty}</p>;
   return (

@@ -47,7 +47,8 @@ export default function SessionPage() {
         <Kind kind={event.kind} />
         <h2>{event.name}</h2>
         <div className="by">
-          {sessionLabel(session)} · issued by {issuer?.name ?? "unknown"}
+          {sessionLabel(session, event.recurring)} · issued by{" "}
+          {issuer?.name ?? "unknown"}
         </div>
       </div>
       <Description
