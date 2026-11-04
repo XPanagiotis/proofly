@@ -35,6 +35,10 @@ export function queueReviewText(entry: OutboxEntry) {
   write(putEntry(read(), entry));
 }
 
+export function removeQueued(review: string) {
+  write(removeEntry(read(), review));
+}
+
 /** Tries to send one entry. Returns "done", "drop" or "keep" and updates the outbox. */
 export async function sendEntry(
   e: OutboxEntry
