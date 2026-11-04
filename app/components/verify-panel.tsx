@@ -1,0 +1,122 @@
+"use client";
+// "Verify" on a review: every account is read straight from the RPC (not the /api/index cache),
+// then app/lib/verify.ts recomputes the fingerprint and checks the chain step by step.
+
+import useSWR from "swr";
+import type { Address } from "@solana/kit";
+import { findCredentialPda, findReviewPda } from "../generated/reviews";
+import { tryDecode } from "../lib/accounts";
+import { fetchRawMany, readDecoded } from "../lib/chain";
+import { useRpc } from "../lib/client/api";
+import type { ReviewView } from "../lib/server/reviews";
+import { type Step, verifyReview } from "../lib/verify";
+import { ExplorerLink } from "./ui";
+
+const ICON = { ok: "✓", bad: "✕", warn: "!", na: "–" } as const;
+
+function StepRow({ step }: { step: Step }) {
+  return (
+    <div className="step">
+      <span className={`ic ${step.state}`} aria-hidden="true">
+        {ICON[step.state]}
+      </span>
+      <span className="step-title">
+        <span className="sr-only">{step.state}: </span>
+        {step.title}
+      </span>
+      <span className="step-body">
+        <span>{step.body}</span>
+        {step.hashes && (
+          <span className="hashes">
+            <span>on-chain</span>
+            <code>{step.hashes.onchain.slice(0, 32)}…</code>
+            <span>recomputed</span>
+            <code
+              className={
+                step.hashes.recomputed === step.hashes.onchain ? "" : "bad"
+              }
+            >
+              {step.hashes.recomputed.slice(0, 32)}…
+            </code>
+          </span>
+        )}
+        {step.links && step.links.length > 0 && (
+          <span className="row">
+            {step.links.map((l) => (
+              <ExplorerLink key={l.path} path={l.path}>
+                {l.label} ↗
+              </ExplorerLink>
+            ))}
+          </span>
+        )}
+      </span>
+    </div>
+  );
+}
+
+export function VerifyPanel({ review }: { review: ReviewView }) {
+  const rpc = useRpc();
+  const { data, error } = useSWR(
+    ["verify", review.address, review.contentHash, review.status],
+    async () => {
+      const address = review.address as Address;
+      const r = await readDecoded(rpc, address, "review");
+      if (!r)
+        return verifyReview({
+          reviewAddress: address,
+          expectedReviewPda: null,
+          review: null,
+          expectedCredentialPda: null,
+          credential: null,
+          session: null,
+          event: null,
+          issuer: null,
+          content: review,
+        });
+      const [[reviewPda], [credPda], [sRaw, cRaw, eRaw]] = await Promise.all([
+        findReviewPda({ session: r.session, author: r.author }),
+        findCredentialPda({ session: r.session, holder: r.author }),
+        fetchRawMany(rpc, [r.session, r.credential, r.event]),
+      ]);
+      const session = tryDecode(sRaw, "session");
+      const issuer = session
+        ? await readDecoded(rpc, session.issuer, "issuer")
+        : null;
+      return verifyReview({
+        reviewAddress: address,
+        expectedReviewPda: reviewPda,
+        review: r,
+        expectedCredentialPda: credPda,
+        credential: tryDecode(cRaw, "credential"),
+        session,
+        event: tryDecode(eRaw, "event"),
+        issuer,
+        content: review,
+      });
+    },
+    { revalidateOnFocus: false }
+  );
+
+  return (
+    <div className="verify" aria-live="polite">
+      {error && (
+        <p className="bad small">
+          Could not read the accounts from Solana. Try again.
+        </p>
+      )}
+      {!data && !error && (
+        <p className="muted small">Reading the accounts from Solana…</p>
+      )}
+      {data?.map((s) => (
+        <StepRow key={s.id} step={s} />
+      ))}
+      {data && (
+        <p className="muted small">
+          This check runs in your browser, with accounts read from Solana
+          devnet. The server can&apos;t say ✓: it can only hand over text that
+          matches its fingerprint, or text that doesn&apos;t.
+        </p>
+      )}
+    </div>
+  );
+}

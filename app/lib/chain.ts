@@ -116,3 +116,21 @@ export async function credentialsOf(
   }
   return out;
 }
+
+/** Credentials at these addresses (getMultipleAccounts, 100 per call). Missing or foreign ones are left out. */
+export async function credentialsAt(
+  rpc: ChainRpc,
+  addresses: Address[]
+): Promise<Map<Address, CredentialAccount>> {
+  const unique = [...new Set(addresses)];
+  const out = new Map<Address, CredentialAccount>();
+  for (let i = 0; i < unique.length; i += 100) {
+    const chunk = unique.slice(i, i + 100);
+    const raws = await fetchRawMany(rpc, chunk);
+    raws.forEach((raw, j) => {
+      const c = tryDecode(raw, "credential");
+      if (c) out.set(chunk[j], { ...c, address: chunk[j] });
+    });
+  }
+  return out;
+}
