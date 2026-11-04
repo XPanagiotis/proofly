@@ -23,6 +23,7 @@ import {
   reviewGate,
   sessionLabel,
 } from "../lib/view";
+import { Icon } from "./ui";
 import { WalletButton } from "./wallet-button";
 
 function WithdrawButton({ review }: { review: ReviewView }) {
@@ -200,7 +201,10 @@ export function ReviewGate({
           </span>
           {row.state === "write" && (
             <span className="row">
-              <span className="badge good">✓ Participant</span>
+              <span className="badge good">
+                <Icon name="ok" />
+                Participant
+              </span>
               <Link
                 className="btn primary small"
                 href={`/e/${event}/s/${row.session.address}/write`}

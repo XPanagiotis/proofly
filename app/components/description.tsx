@@ -7,6 +7,7 @@ import type { Address } from "@solana/kit";
 import { metadataHash, toHex } from "../lib/hash";
 import { readDecoded } from "../lib/chain";
 import { type MetaView, useMeta, useRpc } from "../lib/client/api";
+import { Icon } from "./ui";
 
 type Check = "ok" | "bad" | "pending" | "error";
 
@@ -35,13 +36,15 @@ function FingerprintBadge({ check }: { check: Check }) {
   if (check === "ok")
     return (
       <span className="badge good">
-        ✓ Description matches its fingerprint on Solana
+        <Icon name="ok" />
+        Description matches its fingerprint on Solana
       </span>
     );
   if (check === "bad")
     return (
       <span className="badge bad">
-        ✕ Description does not match its fingerprint
+        <Icon name="bad" />
+        Description does not match its fingerprint
       </span>
     );
   if (check === "error")

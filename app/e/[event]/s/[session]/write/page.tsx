@@ -40,6 +40,7 @@ import { ReviewGate } from "../../../../../components/review-gate";
 import {
   Back,
   ExplorerLink,
+  Icon,
   LoadError,
   Loading,
 } from "../../../../../components/ui";
@@ -184,8 +185,11 @@ export default function WritePage() {
         <h2>Review {event.name}</h2>
         <p className="sub">
           {sessionLabel(session)} ·{" "}
-          <span className="badge good">✓ Participant</span> credential from{" "}
-          {issuer.name}
+          <span className="badge good">
+            <Icon name="ok" />
+            Participant
+          </span>{" "}
+          credential from {issuer.name}
         </p>
       </div>
       <div className="field">

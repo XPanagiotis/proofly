@@ -3,6 +3,31 @@ import Link from "next/link";
 import { getExplorerUrl } from "../lib/explorer";
 import { hueOf, short } from "../lib/view";
 
+const ICON_PATHS = {
+  ok: "M5 12.5l4.5 4.5L19 7.5",
+  bad: "M6.5 6.5l11 11M17.5 6.5l-11 11",
+  warn: "M12 4L2.8 20h18.4L12 4zM12 10v4.5M12 17.6v.1",
+  na: "M7 12h10",
+} as const;
+
+/** Inline stroke icon (docs/brand.md: 2–2.4px stroke, round caps, no emoji). */
+export function Icon({ name }: { name: keyof typeof ICON_PATHS }) {
+  return (
+    <svg
+      className="icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={ICON_PATHS[name]} />
+    </svg>
+  );
+}
+
 export function Stars({ value }: { value: number }) {
   const n = Math.round(value);
   return (

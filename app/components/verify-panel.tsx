@@ -10,15 +10,13 @@ import { fetchRawMany, readDecoded } from "../lib/chain";
 import { useRpc } from "../lib/client/api";
 import type { ReviewView } from "../lib/server/reviews";
 import { type Step, verifyReview } from "../lib/verify";
-import { ExplorerLink } from "./ui";
-
-const ICON = { ok: "✓", bad: "✕", warn: "!", na: "–" } as const;
+import { ExplorerLink, Icon } from "./ui";
 
 function StepRow({ step }: { step: Step }) {
   return (
     <div className="step">
       <span className={`ic ${step.state}`} aria-hidden="true">
-        {ICON[step.state]}
+        <Icon name={step.state} />
       </span>
       <span className="step-title">
         <span className="sr-only">{step.state}: </span>
@@ -99,6 +97,17 @@ export function VerifyPanel({ review }: { review: ReviewView }) {
 
   return (
     <div className="verify" aria-live="polite">
+      <div className="verify-head">
+        <span>Verify · read from RPC</span>
+        {data && (
+          <span
+            className={data.some((s) => s.state === "bad") ? "fail" : "pass"}
+          >
+            {data.filter((s) => s.state === "ok").length}/{data.length}{" "}
+            {data.some((s) => s.state === "bad") ? "fail" : "pass"}
+          </span>
+        )}
+      </div>
       {error && (
         <p className="bad small">
           Could not read the accounts from Solana. Try again.
@@ -110,6 +119,11 @@ export function VerifyPanel({ review }: { review: ReviewView }) {
       {data?.map((s) => (
         <StepRow key={s.id} step={s} />
       ))}
+      {data && (
+        <ExplorerLink path={`/address/${review.address}`}>
+          explorer.solana.com ↗
+        </ExplorerLink>
+      )}
       {data && (
         <p className="muted small">
           This check runs in your browser, with accounts read from Solana

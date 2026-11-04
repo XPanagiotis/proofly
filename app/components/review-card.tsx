@@ -7,7 +7,7 @@ import { fromHex, reviewHash, toHex } from "../lib/hash";
 import type { CredentialAccount } from "../lib/chain";
 import type { ReviewView } from "../lib/server/reviews";
 import { formatTime } from "../lib/view";
-import { AddrLink, ExplorerLink, Stars } from "./ui";
+import { AddrLink, ExplorerLink, Icon, Stars } from "./ui";
 import { VerifyPanel } from "./verify-panel";
 
 /** reviewHash(salt, text) recomputed here, against the content_hash of the list. */
@@ -48,7 +48,7 @@ export function ReviewCard({
           <Stars value={r.rating} />
           {sessionTag && <span className="sess-tag">{sessionTag}</span>}
         </span>
-        <span className="muted small">{formatTime(r.createdAt)}</span>
+        <span className="rev-date">{formatTime(r.createdAt)}</span>
       </div>
       {r.status === "active" && r.text !== null && (
         <p className="rev-text">{r.text}</p>
@@ -67,16 +67,28 @@ export function ReviewCard({
       <div className="rev-meta">
         <AddrLink address={r.author} />
         {credOk && !credential.revoked && (
-          <span className="badge good">✓ Participant · {issuerName}</span>
+          <span className="badge good">
+            <Icon name="ok" />
+            Participant · {issuerName}
+          </span>
         )}
         {credOk && credential.revoked && (
           <span className="badge warn">
-            ⚠ Credential revoked after this review
+            <Icon name="warn" />
+            Credential revoked after this review
           </span>
         )}
-        {hashOk === true && <span className="badge good">✓ Hash</span>}
+        {hashOk === true && (
+          <span className="badge good">
+            <Icon name="ok" />
+            Hash
+          </span>
+        )}
         {hashOk === false && (
-          <span className="badge bad">✕ Text does not match its hash</span>
+          <span className="badge bad">
+            <Icon name="bad" />
+            Text does not match its hash
+          </span>
         )}
       </div>
       <div className="rev-actions">
