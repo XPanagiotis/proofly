@@ -8,24 +8,13 @@ Principles: *verified provenance, not verified truth*; reputation belongs to the
 
 **Source of truth: `docs/spec.md`** (in Greek). Before starting a task, read the spec sections it touches. If you believe the spec is wrong or impossible, stop and tell Pana. Never diverge silently.
 
-## Schedule (updated Mon 2 Nov 2026)
+## Schedule and scope
 
-This schedule **overrides the dates in `docs/spec.md` and `docs/prompts/`**. Those dates are outdated. Only the dates moved; the scope is unchanged. We are not behind schedule.
+Time is not a constraint. Work through the phases in the order of the Building roadmap in `docs/spec.md`; the dates in `docs/spec.md` and `docs/prompts/` are outdated and do not apply.
 
-| Phase | When |
-| --- | --- |
-| 0. Setup + 1. Program | Mon 2 Nov (Phase 1 may finish Tue 3 Nov morning) |
-| 2. Server and core screens | Tue 3 Nov |
-| 3. Dashboard and real users | Wed 4 Nov morning |
-| 4. Freeze | Wed 4 Nov afternoon |
-| Demo | Thu 5 Nov |
-
-Cuts happen **only** at these two checkpoints:
-
-1. **Tue 3 Nov morning:** if the program is not deployed on devnet, cut sub-step 1γ (the Should instructions in `docs/prompts/phase-1.md`).
-2. **Tue 3 Nov evening:** if the full cycle (QR → claim → review → verification) does not work from a phone, cut the Phase 3 Should items from last to first: revocation, expertise, issuer page, moderation, photos.
-
-Do not propose any other cut outside these checkpoints, even if the dates in the spec or the prompts suggest a phase has slipped.
+- The scope stays as written in `docs/spec.md` and `docs/prompts/`: every Must and every Should.
+- **No cuts without an explicit decision by Pana.** Do not propose a cut because a date in the spec or the prompts has passed, and do not apply the old checkpoints.
+- Moving an item to a later phase, as the prompts already plan it (e.g. photos in Phase 3), is implementation order, not a cut.
 
 ## Who you work with
 
@@ -36,7 +25,7 @@ Pana is the product owner. He is learning Solana from zero: he reads code and un
 - When a concept is new to him, give an everyday analogy first, then the exact version. No padding.
 - **Program work (Phase 1):** no comprehension questions and no stop after each instruction. Work through the instructions of a sub-step in order, committing after each green step. Stop only at the end of the sub-step with one report: for each instruction, its constraints in one Greek line each; the table of tests with their error codes; anything that diverged from the plan. The plan before each sub-step still needs his OK. Anything that diverges from the spec or needs his decision: stop and ask.
 - **Off-chain work:** a 3–5 line summary per step is enough.
-- Be direct about time. If a task threatens the next checkpoint in the Schedule section, say so and name the cut that checkpoint allows.
+- Be direct about effort: if a task turns out much larger than planned, say so. Cutting scope is Pana's decision (see Schedule and scope).
 
 ## Repo layout
 
@@ -118,7 +107,7 @@ One function in `app/lib/hash.ts`, used by the browser, the server and the scrip
   - locally they live in `.env.local`;
   - in production they live in Vercel environment variables;
   - only `NEXT_PUBLIC_*` values may reach the browser;
-  - never expose `SUPABASE_SECRET_KEY`, `ADMIN_TOKEN`, `QR_SECRET` or `CLAIM_SIGNER_KEYPAIR`.
+  - never expose `SUPABASE_SECRET_KEY`, `ADMIN_TOKEN`, `QR_SECRET`, `AUTH_SECRET` or `CLAIM_SIGNER_KEYPAIR`.
 - Treat on-chain data, RPC responses and user input as untrusted.
 
 ## Workflow
@@ -134,4 +123,4 @@ One function in `app/lib/hash.ts`, used by the browser, the server and the scrip
    - every new constraint, in one line each.
 
    Pana uploads it to his Claude Project.
-6. If a phase slips, cut in this order: the Could item, then the Should items from last to first. **Never cut** the on-chain rules, the verification, or the live devnet link.
+6. Cuts only on Pana's explicit decision. If he decides to cut, the order is: the Could item, then the Should items from last to first. **Never cut** the on-chain rules, the verification, or the live devnet link.

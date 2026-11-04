@@ -245,7 +245,9 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 
 | Μέθοδος | Διαδρομή | Τι κάνει | Έλεγχοι | MoSCoW |
 | --- | --- | --- | --- | --- |
+| GET | `/api/auth` | Νέο nonce για το μήνυμα του SIWS, και το wallet του τρέχοντος cookie αν υπάρχει | — | Must |
 | POST | `/api/auth` | Σύνδεση με υπογραφή μηνύματος (Sign In With Solana), cookie 8 ωρών | Υπογραφή, nonce μίας χρήσης, λήξη 5 λεπτών | Must |
+| DELETE | `/api/auth` | Αποσύνδεση: σβήνει το cookie | — | Must |
 | GET | `/api/index` | Events, sessions και κριτικές από το blockchain, αποκωδικοποιημένα, με cache 10 δευτερολέπτων | — | Must |
 | POST | `/api/meta/:account` | Περιγραφή και φωτογραφίες event ή session | Ο authority συνδεδεμένος · το `metadata_hash` ταιριάζει · ≤ 3 φωτογραφίες, ≤ 2 MB η καθεμία | Must (φωτογραφίες: Should) |
 | GET | `/api/meta/:account` | Περιγραφή, URLs φωτογραφιών, κατάσταση | — | Must |
@@ -255,9 +257,9 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 | POST | `/api/claim` | `{token, wallet}` → `issue_credential` και top-up, επιστρέφει το signature | Κωδικός ≤ 60 δευτερόλεπτα · rate limit ανά IP και wallet · προέλεγχος παραθύρου και ορίου | Must |
 | DELETE | `/api/admin/content/:id` | Αφαίρεση κειμένου, περιγραφής ή φωτογραφίας, με λόγο | Admin token | Should |
 
-**Ο κωδικός του QR.** Είναι `HMAC(μυστικό, session ‖ αριθμός διαστήματος 30 δευτερολέπτων)`, κομμένος σε 12 χαρακτήρες. HMAC = Hash-based Message Authentication Code. Αναλογία: μια σφραγίδα με ημερομηνία, που μόνο ο server ξέρει να φτιάξει και που λήγει σε ένα λεπτό. Δεν χρειάζεται βάση: ο server ξαναυπολογίζει τον κωδικό και συγκρίνει.
+**Ο κωδικός του QR.** Είναι `HMAC(μυστικό, session ‖ αριθμός διαστήματος 30 δευτερολέπτων)`, κομμένος σε 12 χαρακτήρες. HMAC = Hash-based Message Authentication Code. Αναλογία: μια σφραγίδα με ημερομηνία, που μόνο ο server ξέρει να φτιάξει και που λήγει σε ένα λεπτό. Δεν χρειάζεται βάση: ο server ξαναυπολογίζει τον κωδικό και συγκρίνει. Ακριβώς: `base64url(HMAC-SHA256(QR_SECRET, session ‖ u64 LE του αριθμού διαστήματος))`, οι πρώτοι 12 χαρακτήρες. Ο server δέχεται το τρέχον και το προηγούμενο διάστημα (άρα ισχύει 30–60 δευτερόλεπτα) και συγκρίνει με `timingSafeEqual`. Το QR δείχνει το URL `/c/<session>.<κωδικός>`, ώστε η σελίδα να ξέρει ποιο session αφορά.
 
-**Η σύνδεση του εκδότη.** Μία υπογραφή μηνύματος (`signMessage`) στην αρχή, δωρεάν και χωρίς συναλλαγή. Ο server επαληθεύει την υπογραφή με το public key και δίνει cookie 8 ωρών. Αναλογία: υπογράφεις ένα σημείωμα, δεν κάνεις κίνηση στην τράπεζα.
+**Η σύνδεση του εκδότη.** Μία υπογραφή μηνύματος (`signMessage`) στην αρχή, δωρεάν και χωρίς συναλλαγή. Ο server επαληθεύει την υπογραφή με το public key και δίνει cookie 8 ωρών. Αναλογία: υπογράφεις ένα σημείωμα, δεν κάνεις κίνηση στην τράπεζα. Ροή: `GET /api/auth` δίνει nonce → το wallet υπογράφει το μήνυμα, που περιέχει domain, διεύθυνση, nonce και ώρες → `POST /api/auth` ελέγχει ότι το domain είναι το host του request, την υπογραφή και το nonce. **Το cookie** λέγεται `proofly_auth` και είναι `<wallet>.<λήξη σε unix δευτερόλεπτα>.<base64url(HMAC-SHA256(AUTH_SECRET, "<wallet>.<λήξη>"))>`, με `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/` και διάρκεια 8 ωρών. Δεν χρειάζεται πίνακας: ο server ξαναυπολογίζει το HMAC, όπως στον κωδικό του QR.
 
 ### Δεδομένα (Supabase)
 
@@ -279,7 +281,7 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 
 ### Κανόνες
 
-- **Secrets, ποτέ στο git:** `RPC_URL`, `ADMIN_TOKEN`, `CLAIM_SIGNER_KEYPAIR`, `QR_SECRET`, τα κλειδιά του Supabase.
+- **Secrets, ποτέ στο git:** `RPC_URL`, `ADMIN_TOKEN`, `CLAIM_SIGNER_KEYPAIR`, `QR_SECRET`, `AUTH_SECRET`, τα κλειδιά του Supabase.
 - **Claims σε ουρά:** `issue_credential` και top-up στην ίδια συναλλαγή, μία συναλλαγή τη φορά, λόγω του ορίου του RPC.
 - **Top-up** μόνο αν το wallet έχει λιγότερο από 0,005 SOL, και μία φορά ανά wallet.
 - **Όριο για τον claim signer:** κάτω από 0,5 devnet SOL, τα claims σταματάνε και ο server σε ειδοποιεί.
