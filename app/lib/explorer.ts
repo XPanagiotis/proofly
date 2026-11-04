@@ -1,18 +1,9 @@
-import type { ClusterMoniker } from "./solana-client";
+import { CLUSTER } from "./devnet";
 
-export function getExplorerUrl(path: string, cluster: ClusterMoniker): string {
-  const base = "https://explorer.solana.com";
-  const url = new URL(path, base);
-
-  if (cluster !== "mainnet") {
-    if (cluster === "localnet") {
-      url.searchParams.set("cluster", "custom");
-      url.searchParams.set("customUrl", "http://localhost:8899");
-    } else {
-      url.searchParams.set("cluster", cluster);
-    }
-  }
-
+/** Solana Explorer link on devnet, e.g. getExplorerUrl("/address/…"). */
+export function getExplorerUrl(path: string): string {
+  const url = new URL(path, "https://explorer.solana.com");
+  url.searchParams.set("cluster", CLUSTER);
   return url.toString();
 }
 

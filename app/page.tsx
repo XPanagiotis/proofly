@@ -10,13 +10,12 @@ import { useSolanaClient } from "./lib/solana-client-context";
 import { ellipsify } from "./lib/explorer";
 import { GridBackground } from "./components/grid-background";
 import { ThemeToggle } from "./components/theme-toggle";
-import { ClusterSelect } from "./components/cluster-select";
 import { WalletButton } from "./components/wallet-button";
 import { useCluster } from "./components/cluster-context";
 
 export default function Home() {
   const { wallet, status } = useWallet();
-  const { cluster, getExplorerUrl } = useCluster();
+  const { getExplorerUrl } = useCluster();
   const client = useSolanaClient();
 
   const address = wallet?.account.address;
@@ -86,7 +85,6 @@ export default function Home() {
           </span>
           <div className="flex items-center gap-3">
             <ThemeToggle />
-            <ClusterSelect />
             <WalletButton />
           </div>
         </header>
@@ -238,14 +236,12 @@ export default function Home() {
                       </svg>
                     </button>
                   </div>
-                  {cluster !== "mainnet" && (
-                    <button
-                      onClick={handleAirdrop}
-                      className="cursor-pointer rounded-lg border border-border-low px-3 py-1.5 text-xs font-medium transition hover:bg-cream"
-                    >
-                      Airdrop
-                    </button>
-                  )}
+                  <button
+                    onClick={handleAirdrop}
+                    className="cursor-pointer rounded-lg border border-border-low px-3 py-1.5 text-xs font-medium transition hover:bg-cream"
+                  >
+                    Airdrop
+                  </button>
                 </div>
                 <p className="relative mt-4 font-mono text-4xl font-bold tabular-nums tracking-tight">
                   {balance.lamports != null

@@ -40,5 +40,8 @@ test("toWsUrl switches the protocol and keeps the query", () => {
     toWsUrl("https://api.devnet.solana.com"),
     "wss://api.devnet.solana.com/"
   );
-  assert.equal(toWsUrl(HELIUS), "wss://devnet.helius-rpc.com/?api-key=SECRET123");
+  assert.equal(
+    toWsUrl(HELIUS),
+    "wss://devnet.helius-rpc.com/?api-key=SECRET123"
+  );
 });

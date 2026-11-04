@@ -1,42 +1,38 @@
 import { createEmptyClient } from "@solana/kit";
 import { rpc, rpcAirdrop } from "@solana/kit-plugin-rpc";
+import {
+  CLUSTER,
+  PUBLIC_DEVNET_RPC_URL,
+  assertDevnetUrl,
+  toWsUrl,
+} from "./devnet";
 
-export type ClusterMoniker = "devnet" | "testnet" | "mainnet" | "localnet";
+// Browser RPC. Proofly runs on devnet only: the program exists nowhere else.
+export type ClusterMoniker = typeof CLUSTER;
 
-export const CLUSTERS: ClusterMoniker[] = [
-  "devnet",
-  "testnet",
-  "mainnet",
-  "localnet",
-];
-
-const CLUSTER_URLS: Record<ClusterMoniker, string> = {
-  devnet: "https://api.devnet.solana.com",
-  testnet: "https://api.testnet.solana.com",
-  mainnet: "https://api.mainnet-beta.solana.com",
-  localnet: "http://localhost:8899",
-};
-
-const WS_URLS: Record<ClusterMoniker, string> = {
-  devnet: "wss://api.devnet.solana.com",
-  testnet: "wss://api.testnet.solana.com",
-  mainnet: "wss://api.mainnet-beta.solana.com",
-  localnet: "ws://localhost:8900",
-};
-
-export function getClusterUrl(cluster: ClusterMoniker) {
-  return CLUSTER_URLS[cluster];
+// NEXT_PUBLIC_* values are inlined at build time, so they must be read with direct property access.
+const configuredCluster = process.env.NEXT_PUBLIC_CLUSTER || CLUSTER;
+if (configuredCluster !== CLUSTER) {
+  throw new Error(`NEXT_PUBLIC_CLUSTER must be "devnet".`);
 }
 
-export function getClusterWsConfig(cluster: ClusterMoniker) {
-  return cluster === "localnet" ? { url: WS_URLS[cluster] } : undefined;
+const RPC_URL = assertDevnetUrl(
+  process.env.NEXT_PUBLIC_RPC_URL || PUBLIC_DEVNET_RPC_URL,
+  "NEXT_PUBLIC_RPC_URL"
+);
+const WS_URL = toWsUrl(RPC_URL);
+
+export function getClusterUrl() {
+  return RPC_URL;
 }
 
-export function createSolanaClient(cluster: ClusterMoniker) {
-  const url = CLUSTER_URLS[cluster];
-  const wsUrl = WS_URLS[cluster];
+export function getClusterWsConfig() {
+  return { url: WS_URL };
+}
+
+export function createSolanaClient() {
   return createEmptyClient()
-    .use(rpc(url, { url: wsUrl }))
+    .use(rpc(RPC_URL, { url: WS_URL }))
     .use(rpcAirdrop());
 }
 
