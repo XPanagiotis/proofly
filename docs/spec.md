@@ -130,6 +130,8 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 
 1. Ο moderator αφαιρεί κείμενο κριτικής, περιγραφή ή φωτογραφία, με λόγο.
 2. Ο server σβήνει το περιεχόμενο και το salt. Η σελίδα γράφει «Removed by moderator» και τον λόγο.
+   - Η αφαίρεση του κειμένου μιας κριτικής αφαιρεί μαζί και τις φωτογραφίες της (σβήνονται και τα αρχεία από το Storage), γιατί μια αφαιρεμένη κριτική δεν δείχνει φωτογραφίες.
+   - Η αφαίρεση μιας περιγραφής αφήνει τις φωτογραφίες της. Αφαιρούνται μία μία.
 3. On-chain δεν αλλάζει τίποτα. Ο βαθμός συνεχίζει να μετράει (Α7).
 
 ### Ζ. Απόσυρση και νέα κριτική (συγγραφέας)
@@ -259,7 +261,10 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 | GET | `/api/claim-signer` | `{address, low}`: το public key του claim signer του server, για το «Turn on QR claims», και αν το υπόλοιπό του είναι κάτω από 0,5 SOL. Το secret key δεν φεύγει ποτέ από τον server | — | Must |
 | GET | `/api/sessions/:session/qr` | Ο τρέχων κωδικός του QR | Ο authority του session συνδεδεμένος · claim signer ενεργός | Must |
 | POST | `/api/claim` | `{token, wallet}` → `issue_credential` και top-up, επιστρέφει το signature | Κωδικός ≤ 60 δευτερόλεπτα · rate limit ανά IP και wallet · προέλεγχος παραθύρου και ορίου | Must |
-| DELETE | `/api/admin/content/:id` | Αφαίρεση κειμένου, περιγραφής ή φωτογραφίας, με λόγο | Admin token | Should |
+| GET | `/api/admin/session` | Αν ο moderator είναι συνδεδεμένος: `{signedIn, expiresAt}`, από το cookie `proofly_admin` | `Cache-Control: no-store` · 503 χωρίς `ADMIN_TOKEN` ή με token κάτω από 32 χαρακτήρες | Should |
+| POST | `/api/admin/session` | `{token}` → cookie `proofly_admin` = `<λήξη>.<base64url(HMAC-SHA256(ADMIN_TOKEN, "admin.<λήξη>"))>`, 1 ώρα, `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api/admin`. Το token μόνο στο body, ποτέ σε URL ή log | `timingSafeEqual(SHA-256(token), SHA-256(ADMIN_TOKEN))` · `Origin` ίσο με το host (403) · λάθος token 401 | Should |
+| DELETE | `/api/admin/session` | Αποσύνδεση: σβήνει το cookie | — | Should |
+| DELETE | `/api/admin/content/:id` | Αφαίρεση κειμένου, περιγραφής ή φωτογραφίας, με λόγο. `:id` = η διεύθυνση της κριτικής, του event ή του session. Body `{what, sha256?, reason}`: `what` = `review` (κείμενο και salt, μαζί και οι φωτογραφίες της κριτικής), `description` ή `photo` (με `sha256` τα bytes της φωτογραφίας). Πρώτα η βάση, μετά το Storage, με key που ξαναϋπολογίζεται από `owner/content_hash/position`. Idempotent: κρατάει τον πρώτο λόγο | Cookie `proofly_admin` (401) · `Origin` ίσο με το host (403) · λόγος 3–200 χαρακτήρες μετά το trim (400) · 404 αν δεν υπάρχει περιεχόμενο | Should |
 
 **Κενή περιγραφή.** Αν δεν υπάρχει γραμμή στο `meta` και το on-chain `metadata_hash` είναι ίσο με `metadataHash("")`, το `GET /api/meta/:account` επιστρέφει `description: ""` και `status: active`, χωρίς γραμμή στη βάση. Χωρίς γραμμή και με άλλο hash, η κατάσταση είναι `missing` (η περιγραφή δεν ανέβηκε ποτέ).
 
@@ -269,7 +274,7 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 
 ### Δεδομένα (Supabase)
 
-- `meta`: account (PK, primary key: το μοναδικό κλειδί της γραμμής), kind (event, session), description, status, removed\_reason
+- `meta`: account (PK, primary key: το μοναδικό κλειδί της γραμμής), kind (event, session), description (null μετά από αφαίρεση, migration 0004), status, removed\_reason
 - `photos`: id, owner (event, session ή review), **content\_hash**, storage\_key, sha256, position, status (**pending**, active, removed), **removed\_reason**. **Μοναδικό: (owner, content\_hash, position).**
 - `reviews`: review (PK), session, event, author, **content\_hash**, text, salt, status, removed\_reason, created\_at
 - `claims`: **id (PK)**, session, wallet, ip, tx\_signature, topped\_up, created\_at. Από εδώ βγαίνουν και τα rate limits.
