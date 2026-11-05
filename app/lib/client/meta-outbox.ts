@@ -2,15 +2,25 @@
 // Descriptions of new events and sessions waiting for POST /api/meta (flow Α, step 5). The
 // create transaction is already confirmed and metadata_hash can never change (no update_metadata),
 // so the text must not be lost: it stays in localStorage until the server accepts it.
-// An empty description needs no POST: the server already answers "" for metadataHash("").
+// An empty description with no photos needs no POST: the server already answers "" for
+// metadataHash(""). Photo bytes wait in IndexedDB (photo-outbox.ts) and are uploaded once the
+// server has accepted the description and the sha256 list.
 // Retried on every dashboard load and every 20 s while the dashboard is open.
 
 import { useEffect, useSyncExternalStore } from "react";
+import { isPhotoList } from "../outbox";
+import { dropPhotos, markPhotosReady } from "./photo-outbox";
 
 const KEY = "proofly:meta-outbox";
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
-export type MetaEntry = { account: string; description: string; at: number };
+export type MetaEntry = {
+  account: string;
+  description: string;
+  /** sha256 hex of the photos, in order (optional: entries from before photos have none). */
+  photos?: string[];
+  at: number;
+};
 
 const listeners = new Set<() => void>();
 let cache: { raw: string | null; list: MetaEntry[] } = { raw: null, list: [] };
@@ -25,7 +35,8 @@ function parse(raw: string | null): MetaEntry[] {
             !!e &&
             typeof e.account === "string" &&
             typeof e.description === "string" &&
-            typeof e.at === "number"
+            typeof e.at === "number" &&
+            isPhotoList(e.photos)
         )
       : [];
   } catch {
@@ -49,24 +60,34 @@ function remove(account: string) {
   write(read().filter((e) => e.account !== account));
 }
 
-/** Queues a description before its transaction is sent. Empty descriptions are not queued. */
-export function queueMeta(account: string, description: string) {
-  if (!description) return;
+/**
+ * Queues a description and its photo list before the transaction is sent. An empty description
+ * with no photos is not queued.
+ */
+export function queueMeta(
+  account: string,
+  description: string,
+  photos: string[] = []
+) {
+  if (!description && photos.length === 0) return;
   write([
     ...read().filter((e) => e.account !== account),
-    { account, description, at: Date.now() },
+    { account, description, photos, at: Date.now() },
   ]);
 }
 
 export function dropQueuedMeta(account: string) {
   remove(account);
+  void dropPhotos(account);
 }
 
 /**
  * 2xx → stored; 400 / 403 / 422 → can never succeed, dropped; anything else (401 signed out,
  * 404 before the server's RPC sees the account, 429, 5xx, network) → kept for a retry.
  */
-export function metaAfterPost(status: number | "network"): "done" | "drop" | "keep" {
+export function metaAfterPost(
+  status: number | "network"
+): "done" | "drop" | "keep" {
   if (status === "network") return "keep";
   if (status >= 200 && status < 300) return "done";
   if (status === 400 || status === 403 || status === 422) return "drop";
@@ -85,7 +106,10 @@ export async function sendMeta(
     const res = await fetch(`/api/meta/${e.account}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ description: e.description }),
+      body: JSON.stringify({
+        description: e.description,
+        photos: e.photos ?? [],
+      }),
     });
     status = res.status;
     if (status === 401) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
@@ -97,6 +121,9 @@ export async function sendMeta(
     error = "Network error";
   }
   const result = metaAfterPost(status);
+  // Photos first, then the entry (see app/lib/client/outbox.ts).
+  if (result === "done") await markPhotosReady(e.account).catch(() => {});
+  if (result === "drop") await dropPhotos(e.account);
   if (result !== "keep") remove(e.account);
   return { result, error };
 }

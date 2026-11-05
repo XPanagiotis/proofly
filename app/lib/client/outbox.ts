@@ -12,6 +12,7 @@ import {
   putEntry,
   removeEntry,
 } from "../outbox";
+import { dropPhotos, markPhotosReady } from "./photo-outbox";
 
 const listeners = new Set<() => void>();
 let cache: { raw: string | null; list: OutboxEntry[] } = {
@@ -37,6 +38,7 @@ export function queueReviewText(entry: OutboxEntry) {
 
 export function removeQueued(review: string) {
   write(removeEntry(read(), review));
+  void dropPhotos(review);
 }
 
 /** Tries to send one entry. Returns "done", "drop" or "keep" and updates the outbox. */
@@ -49,7 +51,12 @@ export async function sendEntry(
     const res = await fetch("/api/reviews", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ review: e.review, text: e.text, salt: e.salt }),
+      body: JSON.stringify({
+        review: e.review,
+        text: e.text,
+        salt: e.salt,
+        photos: e.photos ?? [],
+      }),
     });
     status = res.status;
     if (!res.ok)
@@ -60,6 +67,10 @@ export async function sendEntry(
     error = "Network error";
   }
   const result = afterPost(status);
+  // Photos first, then the text entry: if the tab closes in between, the entry is sent again
+  // (idempotent) and the photos still get their flag.
+  if (result === "done") await markPhotosReady(e.review).catch(() => {});
+  if (result === "drop") await dropPhotos(e.review);
   if (result !== "keep") write(removeEntry(read(), e.review));
   return { result, error };
 }
