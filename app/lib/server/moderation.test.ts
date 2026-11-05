@@ -393,3 +393,85 @@ test("a photo removed while its bytes are on their way: the PUT deletes the file
   assert.equal(s.storage.files.size, 0);
   assert.equal(s.photos.rows[0].status, "removed");
 });
+
+test("a removal stays a removal: POST /api/reviews with the same text and salt stores nothing", async () => {
+  const s = stores();
+  const { input } = await storedReview(s, 1);
+  await removeContent(
+    { id: R, what: "review", reason: REASON },
+    s.mod,
+    s.storage
+  );
+  const out = await postReview(input, s.reviews, s.photos);
+  assert.deepEqual(out, { review: R, status: "removed", stored: false });
+  const row = s.reviews.rows.get(R)!;
+  assert.equal(row.text, null);
+  assert.equal(row.salt, null);
+  assert.equal(s.photos.rows[0].status, "removed");
+});
+
+test("a removal stays a removal: POST /api/meta with the same description stores nothing", async () => {
+  const s = stores();
+  const { input } = await storedEvent(s, 0);
+  await removeContent(
+    { id: EVENT, what: "description", reason: REASON },
+    s.mod,
+    s.storage
+  );
+  const out = await postMeta(input, s.meta, s.photos);
+  assert.equal(out.status, "removed");
+  assert.equal(s.meta.rows.get(EVENT)!.description, null);
+});
+
+test("a removal stays a removal: PUT with the same bytes uploads nothing", async () => {
+  const s = stores();
+  const { bytes, shas, metadataHashHex } = await storedEvent(s, 1);
+  await removeContent(
+    { id: EVENT, what: "photo", sha256: shas[0], reason: REASON },
+    s.mod,
+    s.storage
+  );
+  const out = await putPhoto(
+    {
+      owner: EVENT,
+      position: 0,
+      bytes: bytes[0],
+      contentType: "image/jpeg",
+      currentHash: async () => metadataHashHex,
+    },
+    s.photos,
+    s.storage
+  );
+  assert.deepEqual(out, { status: "removed", stored: false });
+  assert.equal(s.storage.files.size, 0);
+  assert.equal(s.photos.rows[0].storage_key, null);
+});
+
+test("spec: a new review after Withdraw is new content (new salt, new hash) and starts active", async () => {
+  const s = stores();
+  await storedReview(s, 0);
+  await removeContent(
+    { id: R, what: "review", reason: REASON },
+    s.mod,
+    s.storage
+  );
+  const salt = newReviewSalt();
+  const contentHash = toHex(await reviewHash(salt, TEXT));
+  const out = await postReview(
+    {
+      target: {
+        address: R,
+        session: S,
+        event: EVENT,
+        author: AUTHORITY,
+        contentHash,
+      },
+      text: TEXT,
+      salt: toHex(salt),
+    },
+    s.reviews,
+    s.photos
+  );
+  assert.equal(out.status, "active");
+  assert.equal(s.reviews.rows.get(R)!.text, TEXT);
+});
