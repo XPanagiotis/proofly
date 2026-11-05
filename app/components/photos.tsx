@@ -37,9 +37,16 @@ export function Photos({
                 />
               </a>
             ) : (
-              <span className="ph-note">
+              <span
+                className="ph-note"
+                title={
+                  p.status === "removed" && p.removedReason
+                    ? `Reason: ${p.removedReason}`
+                    : undefined
+                }
+              >
                 {p.status === "removed"
-                  ? "Photo removed by moderator"
+                  ? `Removed by moderator${variant === "strip" && p.removedReason ? `. Reason: ${p.removedReason}` : ""}`
                   : "Photo not uploaded"}
               </span>
             )}

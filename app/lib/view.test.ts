@@ -191,3 +191,35 @@ test("sessionLabel: session number only in a recurring event, with start time", 
   assert.equal(sessionLabel(s, true), `Session 2 · Online · ${when}`);
   assert.equal(sessionLabel(s, false), `Online · ${when}`);
 });
+
+test("A7: a review whose text a moderator removed still counts in the average", async () => {
+  const { reviewsView } = await import("./server/reviews");
+  const dto = (n: number, rating: number): ReviewDto => ({
+    address: a(n),
+    author: ME,
+    session: S1,
+    event: EV,
+    credential: a(9),
+    contentHash: "00".repeat(32),
+    rating,
+    createdAt: 1,
+  });
+  const views = reviewsView(
+    [dto(2, 5), dto(3, 1)],
+    [
+      {
+        review: a(3),
+        session: S1,
+        event: EV,
+        author: ME,
+        content_hash: "00".repeat(32),
+        text: null,
+        salt: null,
+        status: "removed",
+        removed_reason: "Spam",
+      },
+    ]
+  );
+  assert.equal(views[1].status, "removed");
+  assert.equal(average(views), 3);
+});

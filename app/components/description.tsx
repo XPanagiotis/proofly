@@ -113,13 +113,21 @@ function Body({
     meta.status === "active" ? meta.description : null,
     photos
   );
+  // Removed text: its photos stay until a moderator removes them too (each has its own state).
   if (meta.status === "removed")
     return (
-      <div className="removed">
-        <b>Description removed by moderator.</b>
-        {meta.removedReason ? ` Reason: ${meta.removedReason}.` : ""}{" "}
-        {removedWhat}
-      </div>
+      <>
+        <div className="removed">
+          <b>Removed by moderator.</b>
+          {meta.removedReason ? ` Reason: ${meta.removedReason}.` : ""} The
+          description was deleted. {removedWhat}
+        </div>
+        <Photos
+          photos={photos}
+          variant="strip"
+          label={kind === "event" ? "Event" : "Session"}
+        />
+      </>
     );
   if (meta.status === "missing")
     return <p className="muted small">The description was not uploaded.</p>;

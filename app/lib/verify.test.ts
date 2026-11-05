@@ -128,6 +128,35 @@ test("verify: removed text is – and the rest still checks out", async () => {
   assert.equal(s.credential, "ok");
 });
 
+test("verify: a removed review shows the reason, keeps the on-chain fingerprint and says the rating still counts", async () => {
+  const v = await base();
+  const steps = await verifyReview({
+    ...v,
+    content: {
+      status: "removed",
+      text: null,
+      salt: null,
+      removedReason: "Personal data",
+    },
+  });
+  const content = steps.find((x) => x.id === "content")!;
+  assert.equal(content.title, "Removed by moderator");
+  assert.match(content.body, /Reason: Personal data\./);
+  assert.match(content.body, /author, the credential and the rating/);
+  assert.equal(
+    content.hashes!.onchain,
+    toHex(new Uint8Array(v.review!.contentHash))
+  );
+  assert.equal(content.hashes!.recomputed, undefined);
+  const review = steps.find((x) => x.id === "review")!;
+  assert.match(
+    review.body,
+    /Rating \d \/ 5, which still counts in the averages/
+  );
+  assert.equal(steps.find((x) => x.id === "credential")!.state, "ok");
+  assert.equal(steps.find((x) => x.id === "not-issuer")!.state, "ok");
+});
+
 test("verify: credential of another person or another session is ✗", async () => {
   const v = await base();
   assert.equal(
@@ -212,7 +241,9 @@ test("verify with photos: all downloaded and matching is ✓, a missing photo is
   });
 
   const all = await verifyReview(
-    content(shas.map((s) => ({ sha256: s, status: "active" as const, fetched: s })))
+    content(
+      shas.map((s) => ({ sha256: s, status: "active" as const, fetched: s }))
+    )
   );
   assert.equal(all.find((s) => s.id === "content")!.state, "ok");
   assert.equal(all.find((s) => s.id === "photos")!.state, "ok");

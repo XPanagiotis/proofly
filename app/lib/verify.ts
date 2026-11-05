@@ -25,7 +25,8 @@ export type Step = {
   state: StepState;
   title: string;
   body: string;
-  hashes?: { onchain: string; recomputed: string };
+  /** recomputed is absent when there is nothing to compare (removed or missing content). */
+  hashes?: { onchain: string; recomputed?: string };
   links?: { label: string; path: string }[];
 };
 
@@ -73,7 +74,7 @@ export async function verifyReview(v: VerifyInput): Promise<Step[]> {
       id: "review",
       state: "ok",
       title: "Review account exists",
-      body: 'At the PDA ["review", session, author], owned by the reviews program.',
+      body: `At the PDA ["review", session, author], owned by the reviews program. Rating ${r.rating} / 5${v.content.status === "removed" ? ", which still counts in the averages" : ""}.`,
       links: [addr(`/address/${v.reviewAddress}`, "Review")],
     },
   ];
@@ -122,15 +123,23 @@ export async function verifyReview(v: VerifyInput): Promise<Step[]> {
       });
     }
   } else {
-    steps.push({
-      id: "content",
-      state: "na",
-      title: "Content fingerprint",
-      body:
-        c.status === "removed"
-          ? "The text and salt were removed by the moderator, so there is nothing to compare. Everything else still checks out."
-          : "The server has no text for this review, so there is nothing to compare. Everything else still checks out.",
-    });
+    steps.push(
+      c.status === "removed"
+        ? {
+            id: "content",
+            state: "na",
+            title: "Removed by moderator",
+            body: `${c.removedReason ? `Reason: ${c.removedReason}. ` : ""}The text and salt were deleted together, so there is nothing to compare. The fingerprint stays on Solana, and so do the author, the credential and the rating.`,
+            hashes: { onchain },
+          }
+        : {
+            id: "content",
+            state: "na",
+            title: "Content fingerprint",
+            body: "The server has no text for this review, so there is nothing to compare. Everything else still checks out.",
+            hashes: { onchain },
+          }
+    );
   }
 
   // 3. credential: the author's participation credential for this session

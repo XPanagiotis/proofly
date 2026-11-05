@@ -30,14 +30,18 @@ function StepRow({ step }: { step: Step }) {
           <span className="hashes">
             <span>on-chain</span>
             <code>{step.hashes.onchain.slice(0, 32)}…</code>
-            <span>recomputed</span>
-            <code
-              className={
-                step.hashes.recomputed === step.hashes.onchain ? "" : "bad"
-              }
-            >
-              {step.hashes.recomputed.slice(0, 32)}…
-            </code>
+            {step.hashes.recomputed !== undefined && (
+              <>
+                <span>recomputed</span>
+                <code
+                  className={
+                    step.hashes.recomputed === step.hashes.onchain ? "" : "bad"
+                  }
+                >
+                  {step.hashes.recomputed.slice(0, 32)}…
+                </code>
+              </>
+            )}
           </span>
         )}
         {step.links && step.links.length > 0 && (

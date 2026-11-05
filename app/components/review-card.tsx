@@ -103,10 +103,10 @@ export function ReviewCard({
       )}
       {r.status === "removed" && (
         <div className="removed">
-          <b>Text removed by moderator.</b>
-          {r.removedReason ? ` Reason: ${r.removedReason}.` : ""} The rating
-          still counts, and the on-chain record stays: author, credential,
-          rating and time.
+          <b>Removed by moderator.</b>
+          {r.removedReason ? ` Reason: ${r.removedReason}.` : ""} The text, its
+          salt and its photos were deleted. The on-chain record stays: author,
+          credential, rating and fingerprint. The rating still counts.
         </div>
       )}
       {r.status === "missing" && (
