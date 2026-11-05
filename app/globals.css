@@ -1482,3 +1482,71 @@
     }
   }
 }
+
+/* ---------- /i/[issuer] (issuer page) ---------- */
+@layer components {
+  /* the tiles are the content here, so they show on every size (elsewhere: desktop only) */
+  .stats.always {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    max-width: none;
+  }
+  @media (min-width: 560px) and (max-width: 1023px) {
+    .stats.always {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .iss-revoked,
+  .iss-events {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .iss-revoked .notice {
+    gap: 6px;
+  }
+  .iss-events {
+    gap: 12px;
+  }
+  .iss-event {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+  }
+  .iss-event:hover {
+    border-color: var(--line-strong);
+  }
+  .iss-sources {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+  }
+  .iss-sources summary {
+    cursor: pointer;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    color: var(--accent-soft-text);
+  }
+  .iss-sources p,
+  .iss-sources ul {
+    margin-block: 6px;
+  }
+  .iss-sources ul {
+    padding-left: 18px;
+    list-style: disc;
+  }
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .iss-events {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+}
