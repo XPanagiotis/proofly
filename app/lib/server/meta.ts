@@ -1,9 +1,12 @@
 // Logic of /api/meta/:account: descriptions of events and sessions (docs/spec.md, "Off-chain server").
 // The server keeps a description only if metadataHash(description) equals the account's on-chain
-// metadata_hash, and only from the issuer's authority. Photos come in Phase 3. No `server-only`.
+// metadata_hash, and only from the issuer's authority. With photos, the hash is checked with the
+// declared sha256 list and one reservation per photo is written (app/lib/server/photos.ts); the bytes
+// follow with PUT /api/photos/:owner/:position. No `server-only`.
 
 import type { Address } from "@solana/kit";
-import { metadataHash, toHex } from "../hash";
+import { contentHashFromDigests, fromHex, metadataHash, toHex } from "../hash";
+import { type PhotoStore, type PhotoView, reservePhotos } from "./photos";
 import { HttpError } from "./http";
 
 import { MAX_DESCRIPTION_CHARS, charCount } from "../text";
@@ -35,10 +38,17 @@ export type MetaTarget = {
 };
 
 export async function postMeta(
-  input: { target: MetaTarget; wallet: Address; description: string },
-  store: MetaStore
+  input: {
+    target: MetaTarget;
+    wallet: Address;
+    description: string;
+    photos?: string[]; // sha256 hex, already checked with checkPhotoList
+  },
+  store: MetaStore,
+  photoStore: PhotoStore
 ): Promise<{ account: string; status: string; created: boolean }> {
   const { target, wallet, description } = input;
+  const photos = input.photos ?? [];
   if (wallet !== target.authority)
     throw new HttpError(
       403,
@@ -49,11 +59,20 @@ export async function postMeta(
       400,
       `Description is longer than ${MAX_DESCRIPTION_CHARS} characters`
     );
-  if (toHex(await metadataHash(description)) !== target.metadataHash)
+  const computed = await contentHashFromDigests(
+    new Uint8Array(0),
+    description,
+    photos.map(fromHex)
+  );
+  if (toHex(computed) !== target.metadataHash)
     throw new HttpError(
       422,
-      "Description does not match the on-chain metadata_hash"
+      photos.length
+        ? "Description and photos do not match the on-chain metadata_hash"
+        : "Description does not match the on-chain metadata_hash"
     );
+  // Idempotent: a reservation that already exists stays as it is (pending, active or removed).
+  await reservePhotos(photoStore, target.account, target.metadataHash, photos);
 
   // metadata_hash never changes on-chain, so an existing row already holds this content.
   // Leave it as it is (idempotent; a moderator's removal stays removed).
@@ -84,7 +103,8 @@ export async function metaView(
   account: string,
   kind: string,
   row: MetaRow | null,
-  onChainHashHex: string
+  onChainHashHex: string,
+  photos: PhotoView[] = []
 ) {
   if (!row) {
     const empty = onChainHashHex === (await emptyMetadataHashHex());
@@ -94,6 +114,7 @@ export async function metaView(
       status: empty ? ("active" as const) : ("missing" as const),
       description: empty ? "" : null,
       removedReason: null,
+      photos: [] as PhotoView[],
     };
   }
   return {
@@ -102,5 +123,6 @@ export async function metaView(
     status: row.status,
     description: row.status === "active" ? row.description : null,
     removedReason: row.status === "removed" ? row.removed_reason : null,
+    photos,
   };
 }

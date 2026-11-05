@@ -1,13 +1,22 @@
-// /api/meta/:account: description of an event or session (photos: Phase 3).
-//   POST {description} → the signed-in issuer authority; kept only if it matches metadata_hash
-//   GET               → description and status; 404 if there is no such account on-chain (orphan).
+// /api/meta/:account: description and photos of an event or session.
+//   POST {description, photos?: sha256[]} → the signed-in issuer authority; kept only if the
+//        description and the photo list match metadata_hash. Photos are reserved; their bytes
+//        follow with PUT /api/photos/:owner/:position.
+//   GET → description, photos and status; 404 if there is no such account on-chain (orphan).
 //                       No row + metadata_hash == metadataHash("") → active, description "".
 import "server-only";
 import { type NextRequest, NextResponse } from "next/server";
 import { readAccount, readAnyAccount } from "@/app/lib/server/accounts";
 import { getRpc, getSupabase } from "@/app/lib/server/clients";
-import { metaStore } from "@/app/lib/server/db";
-import { handle, readJson, stringField } from "@/app/lib/server/http";
+import { metaStore, photoStorage, photoStore } from "@/app/lib/server/db";
+import {
+  HttpError,
+  handle,
+  readJson,
+  stringField,
+} from "@/app/lib/server/http";
+import { photosView } from "@/app/lib/server/photos";
+import { checkPhotoList } from "@/app/lib/photo-bytes";
 import { type MetaTarget, metaView, postMeta } from "@/app/lib/server/meta";
 import { requireWallet } from "@/app/lib/server/request-auth";
 import { toHex } from "@/app/lib/hash";
@@ -29,10 +38,18 @@ async function loadTarget(account: string): Promise<MetaTarget> {
 export async function POST(request: NextRequest, ctx: Ctx) {
   return handle(async () => {
     const wallet = requireWallet(request);
-    const description = stringField(await readJson(request), "description");
+    const body = await readJson(request);
+    const description = stringField(body, "description");
+    const photos = checkPhotoList((body as { photos?: unknown }).photos);
+    if (typeof photos === "string") throw new HttpError(400, photos);
     const target = await loadTarget((await ctx.params).account);
+    const db = getSupabase();
     return NextResponse.json(
-      await postMeta({ target, wallet, description }, metaStore(getSupabase()))
+      await postMeta(
+        { target, wallet, description, photos },
+        metaStore(db),
+        photoStore(db)
+      )
     );
   });
 }
@@ -44,10 +61,20 @@ export async function GET(_request: NextRequest, ctx: Ctx) {
       "event",
       "session",
     ] as const);
-    const row = await metaStore(getSupabase()).get(acc.address);
+    const db = getSupabase();
     const onChainHash = toHex(new Uint8Array(acc.data.metadataHash));
+    const [row, photoRows] = await Promise.all([
+      metaStore(db).get(acc.address),
+      photoStore(db).listByOwners([acc.address]),
+    ]);
+    const photos = photosView(
+      photoRows,
+      acc.address,
+      onChainHash,
+      photoStorage(db)
+    );
     return NextResponse.json(
-      await metaView(acc.address, acc.kind, row, onChainHash),
+      await metaView(acc.address, acc.kind, row, onChainHash, photos),
       {
         headers: { "Cache-Control": "public, s-maxage=10" },
       }

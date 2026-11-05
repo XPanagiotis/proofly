@@ -5,6 +5,8 @@ import type { NonceStore } from "./auth";
 import type { ClaimStore } from "./claim";
 import type { MetaRow, MetaStore } from "./meta";
 import type { ReviewRow, ReviewStore } from "./reviews";
+import type { PhotoRow, PhotoStorage, PhotoStore } from "./photos";
+import { PHOTOS_BUCKET } from "./supabase";
 
 export function nonceStore(db: SupabaseClient): NonceStore {
   return {
@@ -158,6 +160,86 @@ export function claimStore(db: SupabaseClient): ClaimStore {
         .update({ tx_signature: signature, topped_up: toppedUp })
         .eq("id", id);
       if (error) throw new Error(`claims update: ${error.message}`);
+    },
+  };
+}
+
+const PHOTO_COLS =
+  "owner,content_hash,storage_key,sha256,position,status,removed_reason";
+
+export function photoStore(db: SupabaseClient): PhotoStore {
+  return {
+    async reserve(rows) {
+      const { error } = await db.from("photos").upsert(
+        rows.map((r) => ({ ...r, status: "pending" })),
+        { onConflict: "owner,content_hash,position", ignoreDuplicates: true }
+      );
+      if (error) throw new Error(`photos reserve: ${error.message}`);
+    },
+    async slotBySha(owner, position, sha256) {
+      const { data, error } = await db
+        .from("photos")
+        .select(PHOTO_COLS)
+        .eq("owner", owner)
+        .eq("position", position)
+        .eq("sha256", sha256);
+      if (error) throw new Error(`photos select: ${error.message}`);
+      return (data as PhotoRow[]) ?? [];
+    },
+    // update photos set status = 'active', storage_key = $4
+    // where owner = $1 and content_hash = $2 and position = $3 and status = 'pending'
+    async activate(owner, contentHash, position, storageKey) {
+      const { error } = await db
+        .from("photos")
+        .update({ status: "active", storage_key: storageKey })
+        .eq("owner", owner)
+        .eq("content_hash", contentHash)
+        .eq("position", position)
+        .eq("status", "pending");
+      if (error) throw new Error(`photos activate: ${error.message}`);
+    },
+    async listByOwners(owners) {
+      if (owners.length === 0) return [];
+      const { data, error } = await db
+        .from("photos")
+        .select(PHOTO_COLS)
+        .in("owner", owners);
+      if (error) throw new Error(`photos list: ${error.message}`);
+      return (data as PhotoRow[]) ?? [];
+    },
+  };
+}
+
+/**
+ * Browser and CDN cache of a photo: 5 minutes. Deleting a file does not reach a copy that a CDN
+ * or a browser already holds until its max-age runs out, and the spec removes content "within a
+ * few minutes". The key holds the content_hash, so a file at a key never changes.
+ */
+export const PHOTO_CACHE_SECONDS = 300;
+
+export function photoStorage(db: SupabaseClient): PhotoStorage {
+  const bucket = () => db.storage.from(PHOTOS_BUCKET);
+  return {
+    async upload(key, bytes, type) {
+      const { error } = await bucket().upload(key, bytes, {
+        contentType: type,
+        cacheControl: String(PHOTO_CACHE_SECONDS),
+        upsert: false,
+      });
+      // A file already at this key came from an earlier attempt with the same bytes: the key holds
+      // the content_hash and the position, and the reservation fixes their sha256.
+      if (
+        error &&
+        !(
+          "code" in error &&
+          (error as { code?: string }).code === "ResourceAlreadyExists"
+        ) &&
+        (error as { statusCode?: string }).statusCode !== "409"
+      )
+        throw new Error(`photos upload: ${error.message}`);
+    },
+    publicUrl(key) {
+      return bucket().getPublicUrl(key).data.publicUrl;
     },
   };
 }

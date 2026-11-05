@@ -1,12 +1,15 @@
 // /api/reviews (docs/spec.md, "Off-chain server").
-//   POST {review, text, salt} → kept only if it matches the Review's current on-chain content_hash
-//                                (fresh RPC read, not the index cache); idempotent
+//   POST {review, text, salt, photos?: sha256[]} → kept only if it matches the Review's current
+//        on-chain content_hash (fresh RPC read, not the index cache); idempotent. Photos are
+//        reserved; their bytes follow with PUT /api/photos/:owner/:position.
 //   GET ?event=… or ?session=… → on-chain reviews (index, 10 s) with text where the hash still matches
 import "server-only";
 import { type NextRequest, NextResponse } from "next/server";
 import { parseAddress, readAccount } from "@/app/lib/server/accounts";
 import { getRpc, getSupabase } from "@/app/lib/server/clients";
-import { reviewStore } from "@/app/lib/server/db";
+import { photoStorage, photoStore, reviewStore } from "@/app/lib/server/db";
+import { photosView } from "@/app/lib/server/photos";
+import { checkPhotoList } from "@/app/lib/photo-bytes";
 import {
   HttpError,
   handle,
@@ -23,7 +26,10 @@ export async function POST(request: NextRequest) {
     const address = parseAddress(stringField(body, "review"));
     const text = stringField(body, "text");
     const salt = stringField(body, "salt");
+    const photos = checkPhotoList((body as { photos?: unknown }).photos);
+    if (typeof photos === "string") throw new HttpError(400, photos);
     const r = await readAccount(getRpc(), address, "review");
+    const db = getSupabase();
     const result = await postReview(
       {
         target: {
@@ -35,8 +41,10 @@ export async function POST(request: NextRequest) {
         },
         text,
         salt,
+        photos,
       },
-      reviewStore(getSupabase())
+      reviewStore(db),
+      photoStore(db)
     );
     return NextResponse.json(result);
   });
@@ -53,11 +61,18 @@ export async function GET(request: NextRequest) {
     const target = parseAddress((event ?? session)!);
     const index = await getIndex(getRpc());
     const onchain = index.reviews.filter((r) => r[key] === target);
-    const rows = await reviewStore(getSupabase()).list(
-      onchain.map((r) => r.address)
+    const db = getSupabase();
+    const ids = onchain.map((r) => r.address);
+    const [rows, photoRows] = await Promise.all([
+      reviewStore(db).list(ids),
+      photoStore(db).listByOwners(ids),
+    ]);
+    const storage = photoStorage(db);
+    const reviews = reviewsView(onchain, rows, (r) =>
+      photosView(photoRows, r.address, r.contentHash, storage)
     );
     return NextResponse.json(
-      { reviews: reviewsView(onchain, rows), fetchedAt: index.fetchedAt },
+      { reviews, fetchedAt: index.fetchedAt },
       { headers: { "Cache-Control": "public, s-maxage=10" } }
     );
   });

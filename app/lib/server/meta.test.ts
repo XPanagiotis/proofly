@@ -4,6 +4,9 @@ import { test } from "node:test";
 import { address } from "@solana/kit";
 import { metadataHash, toHex } from "../hash";
 import { HttpError } from "./http";
+import { memoryPhotoStore } from "./memory-photos";
+
+const photos = memoryPhotoStore();
 import {
   type MetaRow,
   type MetaStore,
@@ -48,7 +51,8 @@ test("a signed-in wallet that is not the authority gets 403 and nothing is store
   await assert.rejects(
     postMeta(
       { target: await target(), wallet: STRANGER, description: TEXT },
-      store
+      store,
+      photos
     ),
     status(403)
   );
@@ -60,7 +64,8 @@ test("a description that does not match metadata_hash gets 422", async () => {
   await assert.rejects(
     postMeta(
       { target: await target(), wallet: AUTHORITY, description: TEXT + " " },
-      store
+      store,
+      photos
     ),
     status(422)
   );
@@ -73,9 +78,9 @@ test("the matching description is stored once; a removed row stays removed", asy
     wallet: AUTHORITY,
     description: TEXT,
   };
-  assert.equal((await postMeta(input, store)).created, true);
+  assert.equal((await postMeta(input, store, photos)).created, true);
   store.rows.get(EVENT)!.status = "removed";
-  assert.deepEqual(await postMeta(input, store), {
+  assert.deepEqual(await postMeta(input, store, photos), {
     account: EVENT,
     status: "removed",
     created: false,
@@ -92,6 +97,7 @@ test('GET with no row: an empty on-chain description is active and "", any other
       status: "active",
       description: "",
       removedReason: null,
+      photos: [],
     }
   );
   assert.deepEqual(
@@ -102,6 +108,7 @@ test('GET with no row: an empty on-chain description is active and "", any other
       status: "missing",
       description: null,
       removedReason: null,
+      photos: [],
     }
   );
 });

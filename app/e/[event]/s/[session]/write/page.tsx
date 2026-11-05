@@ -315,6 +315,7 @@ async function publish(a: {
       text: a.text,
       salt: saltHex,
       removedReason: null,
+      photos: [],
     },
   });
   return { signature, entry };

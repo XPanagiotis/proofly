@@ -35,10 +35,25 @@ export async function contentHash(
   text: string,
   photos: Uint8Array[] = []
 ): Promise<Uint8Array> {
+  const digests: Uint8Array[] = [];
+  for (const photo of photos) digests.push(await sha256(photo));
+  return contentHashFromDigests(salt, text, digests);
+}
+
+/**
+ * The same formula when only the photos' SHA-256 digests are known (32 bytes each): the server
+ * checks the text and the declared photo list before any photo bytes arrive, and the browser
+ * fills in a missing photo with the digest the server declared.
+ */
+export async function contentHashFromDigests(
+  salt: Uint8Array,
+  text: string,
+  photoDigests: Uint8Array[]
+): Promise<Uint8Array> {
+  for (const d of photoDigests)
+    if (d.length !== 32) throw new Error("photo digest must be 32 bytes");
   const textBytes = new TextEncoder().encode(text.normalize("NFC"));
-  const parts = [salt, await sha256(textBytes)];
-  for (const photo of photos) parts.push(await sha256(photo));
-  return sha256(concat(parts));
+  return sha256(concat([salt, await sha256(textBytes), ...photoDigests]));
 }
 
 /** Event.metadata_hash / Session.metadata_hash: no salt. */

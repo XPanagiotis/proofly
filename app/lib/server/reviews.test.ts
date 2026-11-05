@@ -4,6 +4,9 @@ import { test } from "node:test";
 import { address } from "@solana/kit";
 import { newReviewSalt, reviewHash, toHex } from "../hash";
 import { HttpError } from "./http";
+import { memoryPhotoStore } from "./memory-photos";
+
+const photos = memoryPhotoStore();
 import type { ReviewDto } from "./index-data";
 import {
   type ReviewRow,
@@ -50,7 +53,7 @@ test("text that does not match the on-chain content_hash gets 422 and nothing is
   const store = memoryStore();
   const input = await review("Great workshop!");
   await assert.rejects(
-    postReview({ ...input, text: "Great workshop?" }, store),
+    postReview({ ...input, text: "Great workshop?" }, store, photos),
     (e: unknown) => e instanceof HttpError && e.status === 422
   );
   assert.equal(store.rows.size, 0);
@@ -59,9 +62,9 @@ test("text that does not match the on-chain content_hash gets 422 and nothing is
 test("posting twice is idempotent, and a removed review is not restored", async () => {
   const store = memoryStore();
   const input = await review("Great workshop!");
-  assert.equal((await postReview(input, store)).stored, true);
+  assert.equal((await postReview(input, store, photos)).stored, true);
   store.rows.get(R)!.status = "removed";
-  assert.deepEqual(await postReview(input, store), {
+  assert.deepEqual(await postReview(input, store, photos), {
     review: R,
     status: "removed",
     stored: false,
@@ -70,10 +73,10 @@ test("posting twice is idempotent, and a removed review is not restored", async 
 
 test("after close_review + a new review at the same PDA, the row is replaced and active again", async () => {
   const store = memoryStore();
-  await postReview(await review("first"), store);
+  await postReview(await review("first"), store, photos);
   store.rows.get(R)!.status = "removed";
   const second = await review("second");
-  assert.equal((await postReview(second, store)).stored, true);
+  assert.equal((await postReview(second, store, photos)).stored, true);
   assert.equal(store.rows.get(R)!.text, "second");
   assert.equal(store.rows.get(R)!.status, "active");
 });
@@ -81,7 +84,7 @@ test("after close_review + a new review at the same PDA, the row is replaced and
 test("GET view hides text whose content_hash is no longer on-chain", async () => {
   const store = memoryStore();
   const old = await review("old");
-  await postReview(old, store);
+  await postReview(old, store, photos);
   const onchain: ReviewDto = {
     address: R,
     author: AUTHOR,

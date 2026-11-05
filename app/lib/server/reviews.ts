@@ -6,9 +6,17 @@
 //   - row already has this content_hash → nothing changes (idempotent; a removal stays removed);
 //   - otherwise the row is replaced, with status active (new content).
 // GET shows text only while the row's content_hash equals the on-chain one.
+// Photos: the hash is checked with the declared sha256 list, and one reservation per photo is written
+// (app/lib/server/photos.ts); the bytes follow with PUT /api/photos/:owner/:position.
 
 import type { Address } from "@solana/kit";
-import { REVIEW_SALT_BYTES, fromHex, reviewHash, toHex } from "../hash";
+import {
+  REVIEW_SALT_BYTES,
+  contentHashFromDigests,
+  fromHex,
+  toHex,
+} from "../hash";
+import { type PhotoStore, type PhotoView, reservePhotos } from "./photos";
 import { HttpError } from "./http";
 import { MAX_REVIEW_CHARS, charCount } from "../text";
 import type { ReviewDto } from "./index-data";
@@ -46,10 +54,17 @@ export type ReviewTarget = {
 };
 
 export async function postReview(
-  input: { target: ReviewTarget; text: string; salt: string },
-  store: ReviewStore
+  input: {
+    target: ReviewTarget;
+    text: string;
+    salt: string;
+    photos?: string[]; // sha256 hex, already checked with checkPhotoList
+  },
+  store: ReviewStore,
+  photoStore: PhotoStore
 ): Promise<{ review: string; status: string; stored: boolean }> {
   const { target, text, salt } = input;
+  const photos = input.photos ?? [];
   if (!new RegExp(`^[0-9a-f]{${REVIEW_SALT_BYTES * 2}}$`).test(salt))
     throw new HttpError(
       400,
@@ -60,11 +75,19 @@ export async function postReview(
       400,
       `Review is longer than ${MAX_REVIEW_CHARS} characters`
     );
-  if (toHex(await reviewHash(fromHex(salt), text)) !== target.contentHash)
+  const computed = await contentHashFromDigests(
+    fromHex(salt),
+    text,
+    photos.map(fromHex)
+  );
+  if (toHex(computed) !== target.contentHash)
     throw new HttpError(
       422,
-      "Text and salt do not match the on-chain content_hash"
+      photos.length
+        ? "Text, salt and photos do not match the on-chain content_hash"
+        : "Text and salt do not match the on-chain content_hash"
     );
+  await reservePhotos(photoStore, target.address, target.contentHash, photos);
 
   const existing = await store.get(target.address);
   if (existing && existing.content_hash === target.contentHash)
@@ -91,12 +114,15 @@ export type ReviewView = ReviewDto & {
   text: string | null;
   salt: string | null;
   removedReason: string | null;
+  /** Photos of the current content_hash; empty when the text is not shown. */
+  photos: PhotoView[];
 };
 
 /** Joins on-chain reviews with server rows. Text only where the content_hash still matches. */
 export function reviewsView(
   onchain: ReviewDto[],
-  rows: ReviewRow[]
+  rows: ReviewRow[],
+  photos: (r: ReviewDto) => PhotoView[] = () => []
 ): ReviewView[] {
   const byReview = new Map(rows.map((r) => [r.review, r]));
   return onchain.map((r) => {
@@ -108,6 +134,7 @@ export function reviewsView(
         text: null,
         salt: null,
         removedReason: null,
+        photos: [],
       };
     if (row.status === "removed")
       return {
@@ -116,6 +143,7 @@ export function reviewsView(
         text: null,
         salt: null,
         removedReason: row.removed_reason,
+        photos: [],
       };
     return {
       ...r,
@@ -123,6 +151,7 @@ export function reviewsView(
       text: row.text,
       salt: row.salt,
       removedReason: null,
+      photos: photos(r),
     };
   });
 }

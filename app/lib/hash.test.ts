@@ -3,7 +3,14 @@
 //   printf '%s' "$T" | sha256sum | cut -d' ' -f1 | xxd -r -p | sha256sum
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fromHex, metadataHash, reviewHash, sha256Hex, toHex } from "./hash";
+import {
+  contentHashFromDigests,
+  fromHex,
+  metadataHash,
+  reviewHash,
+  sha256Hex,
+  toHex,
+} from "./hash";
 
 const GREEK = "Ωραία συνάντηση για Solana";
 
@@ -78,5 +85,24 @@ test("sha256Hex of one photo matches sha256sum", async () => {
   assert.equal(
     await sha256Hex(new TextEncoder().encode("photo-1")),
     "9e6dbb065c29ce8052addfabf844817acd39577c4420f4fc9cfa9230e11b425d"
+  );
+});
+
+test("contentHashFromDigests equals contentHash with the photo bytes", async () => {
+  const salt = fromHex("000102030405060708090a0b0c0d0e0f");
+  const photos = ["photo-1", "photo-2"].map((p) => new TextEncoder().encode(p));
+  const digests = await Promise.all(
+    photos.map(async (p) => fromHex(await sha256Hex(p)))
+  );
+  assert.equal(
+    toHex(await contentHashFromDigests(salt, GREEK, digests)),
+    toHex(await reviewHash(salt, GREEK, photos))
+  );
+  assert.equal(
+    toHex(await contentHashFromDigests(new Uint8Array(0), GREEK, [])),
+    toHex(await metadataHash(GREEK))
+  );
+  await assert.rejects(
+    contentHashFromDigests(salt, GREEK, [new Uint8Array(31)])
   );
 });

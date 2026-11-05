@@ -128,6 +128,7 @@ const view = (address: Address, contentHash: string): ReviewView => ({
   address,
   contentHash,
   status: "active",
+  photos: [],
   text: "hi",
   salt: "00",
   removedReason: null,

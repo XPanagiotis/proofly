@@ -58,3 +58,38 @@ export function stringField(body: unknown, key: string): string {
   if (typeof v !== "string") throw new HttpError(400, `Missing field ${key}`);
   return v;
 }
+
+/**
+ * Reads a raw body of at most `max` bytes, or throws 413. Checks Content-Length first, then
+ * counts the bytes while they arrive, so a body without (or with a false) Content-Length is
+ * stopped at the limit too.
+ */
+export async function readBodyCapped(
+  request: Request,
+  max: number
+): Promise<Uint8Array> {
+  const tooLarge = () => new HttpError(413, `The body is over ${max} bytes`);
+  const declared = request.headers.get("content-length");
+  if (declared !== null && Number(declared) > max) throw tooLarge();
+  if (!request.body) return new Uint8Array(0);
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > max) {
+      await reader.cancel().catch(() => {});
+      throw tooLarge();
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const c of chunks) {
+    out.set(c, at);
+    at += c.length;
+  }
+  return out;
+}
