@@ -260,7 +260,7 @@
     font: 400 12px/1.4 var(--font-mono);
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: var(--verified);
+    color: var(--accent-soft-text); /* a link, not a check: cyan is only for what was verified */
     padding-block: 12px;
     margin-block: -12px;
   }
@@ -289,7 +289,7 @@
     padding: 8px 0;
   }
   .linkish {
-    color: var(--verified);
+    color: var(--accent-soft-text);
     text-decoration: underline;
     text-underline-offset: 3px;
     text-decoration-thickness: 1px;
@@ -352,7 +352,7 @@
     border-color: transparent;
     background: transparent;
     padding-inline: 6px;
-    color: var(--verified);
+    color: var(--accent-soft-text);
   }
   .btn.ghost:hover:not(:disabled) {
     border-color: transparent;
@@ -853,7 +853,7 @@
     align-items: center;
   }
   .myrevs a {
-    color: var(--verified);
+    color: var(--accent-soft-text);
   }
 
   /* claim */

@@ -36,8 +36,8 @@ Mark (use exactly this SVG; 32×32 viewBox, scale freely):
 | `--text-faint` | `#8E8BA6` | Short addresses and hashes on sunken areas |
 | `--accent` | `#9A7CFF` | Primary buttons, mark outline |
 | `--on-accent` | `#0D0820` | Text on accent |
-| `--accent-soft-bg` / `-line` / `-text` | `#16122A` / `#3A3160` / `#C9C2FF` | Event-kind chip, selected filters |
-| `--verified` | `#43E5D2` | ✓ icons, links, DEVNET dot, "5/5 PASS" |
+| `--accent-soft-bg` / `-line` / `-text` | `#16122A` / `#3A3160` / `#C9C2FF` | Event-kind chip, selected filters; `-text` for every link (back links, `Explorer ↗`, text links, ghost buttons such as Sign out) |
+| `--verified` | `#43E5D2` | ✓ icons, DEVNET dot, "5/5 PASS", "✓ ON". Never links |
 | `--verified-bg` / `-line` / `-text` | `#0C1817` / `#1F3A38` / `#BFF6EF` | Verified chips and fingerprint badge |
 | `--warn` | `#F5C45B` | Stars, ⚠ (e.g. "Revoked after this review was written") |
 | `--warn-bg` / `-line` / `-text` | `#1F190A` / `#4A3A12` / `#FBE3A6` | Warning boxes |
@@ -73,18 +73,19 @@ All text pairs above pass WCAG AA (4.5:1) on their backgrounds.
 ## Components
 
 - **Header:** mark + wordmark on the left. On the right, `● DEVNET` (DM Mono 11px, `--verified`) and the wallet button (DM Mono 12px, `--surface`, `--line-strong` border, radius 10px, short address like `FzKW…qMiH`). Bottom border `--line`.
-- **Back link:** DM Mono 12px uppercase, `--verified`, e.g. `← SOLANA BUILDERS MEETUP`.
+- **Back link:** DM Mono 12px uppercase, `--accent-soft-text`, e.g. `← SOLANA BUILDERS MEETUP`.
 - **Chips:** DM Mono 11px uppercase, radius 6px, padding 3px 7px. Neutral (`--line-strong` border, `--text-muted`), accent-soft (event kind), verified (`✓ PARTICIPANT`, `✓ HASH`).
 - **Fingerprint badge:** verified-bg/line, ✓ + "Description fingerprint matches" + short hash on the right in mono.
 - **Stat tiles:** 3-column grid, `--surface`, `--line` border, radius 10px; label mono 10px uppercase muted; value Sora 22px 600 with a small muted suffix (`/ 5`, `/ 200`).
 - **Primary button:** `--accent` background, `--on-accent` text, Sora 600 15px, height 52px, radius 12px, full width on mobile. Disabled: `--surface` background, `--text-muted` text, `--line` border.
 - **Secondary button:** `--surface` background, `--line-strong` border, `--text`.
 - **Review card:** `--surface`, `--line` border, radius 14px. Author address mono 13px, stars in `--warn`, body 15px in `--text-body`, chips row, date mono 11px muted on the right. Withdraw (author only) as a secondary button.
-- **Verify panel:** inside the card, `--surface-sunken`, top border `--line`, DM Mono 12px. Header row `VERIFY · READ FROM RPC` (muted, 11px) and `5/5 PASS` (`--verified`). Each row: icon (✓ `--verified`, ⚠ `--warn`, ✗ `--error`), the step in lower case, short address on the right in `--text-faint`. Last row: `explorer.solana.com ↗` link in `--verified`.
+- **Verify panel:** inside the card, `--surface-sunken`, top border `--line`, DM Mono 12px. Header row `VERIFY · READ FROM RPC` (muted, 11px) and `5/5 PASS` (`--verified`). Each row: icon (✓ `--verified`, ⚠ `--warn`, ✗ `--error`), the step in lower case, short address on the right in `--text-faint`. Last row: `explorer.solana.com ↗` link in `--accent-soft-text`.
 - **Claim page:** same tokens. The 3 steps as numbered mono labels; "Open in Phantom" is a primary button (a link the user taps).
 
 ## Don'ts
 
 - No gradients, glows, neon shadows or glassmorphism.
 - No Solana logo or Solana brand colors as Proofly's brand.
-- Don't use cyan for anything that was not verified; don't use violet for status.
+- Don't use cyan for anything that was not verified (links included: they are `--accent-soft-text`); don't use violet for status.
+- Changed by Pana on 5 Nov 2026 (3γ): links moved from `--verified` to `--accent-soft-text`.
