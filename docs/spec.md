@@ -252,7 +252,7 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 | GET | `/api/auth/me` | Ποιος είναι συνδεδεμένος, μόνο από το cookie: `{wallet, expiresAt}` αν το `proofly_auth` είναι έγκυρο, αλλιώς `{wallet: null}`, πάντα 200. Το καλούν οι σελίδες του εκδότη σε κάθε φόρτωση | Χωρίς βάση, nonce ή RPC· `Cache-Control: no-store` | Must |
 | POST | `/api/auth` | Σύνδεση με υπογραφή μηνύματος (Sign In With Solana), cookie 8 ωρών | Υπογραφή, nonce μίας χρήσης, λήξη 5 λεπτών | Must |
 | DELETE | `/api/auth` | Αποσύνδεση: σβήνει το cookie | — | Must |
-| GET | `/api/index` | Events, sessions και κριτικές από το blockchain, αποκωδικοποιημένα, με cache 10 δευτερολέπτων | — | Must |
+| GET | `/api/index` | Εκδότες, events, sessions, κριτικές, topics και πιστοποιήσεις expertise από το blockchain, αποκωδικοποιημένα, με cache 10 δευτερολέπτων, και `covers` (η φωτογραφία 1 κάθε event). Έως 5 `getProgramAccounts` ανά ανανέωση, ποτέ πάνω από 4 μαζί (τα expertise με discriminator @0 + `kind` @104), και ένα `getMultipleAccounts` για τα topics. Δεν έχει πιστοποιήσεις συμμετοχής, και η επαλήθευση δεν το χρησιμοποιεί | — | Must |
 | POST | `/api/meta/:account` | Περιγραφή και λίστα `photos` με τα sha256 των φωτογραφιών (έως 3) event ή session. Γράφει μία κράτηση `pending` ανά φωτογραφία | Ο authority συνδεδεμένος · το `metadata_hash` ταιριάζει με περιγραφή + λίστα | Must (φωτογραφίες: Should) |
 | GET | `/api/meta/:account` | Περιγραφή, URLs φωτογραφιών, κατάσταση | — | Must |
 | POST | `/api/reviews` | Αποθηκεύει `{review, text, salt, photos}`, όπου `photos` τα sha256 των φωτογραφιών (έως 3). Γράφει μία κράτηση `pending` ανά φωτογραφία | Το `Review` υπάρχει, owner το program, το hash ταιριάζει. Αν σταλεί δύο φορές, το αποτέλεσμα είναι ίδιο (idempotent) | Must |

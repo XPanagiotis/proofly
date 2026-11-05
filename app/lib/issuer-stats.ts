@@ -3,7 +3,8 @@
 // Sources:
 //   - events, sessions, reviews: /api/index (decoded from Solana by the server, cached 10 s);
 //   - credentials and revocations: read in the browser from the RPC (getProgramAccounts,
-//     memcmp issuer @8), because /api/index does not carry credentials.
+//     memcmp issuer @8), because /api/index carries no participation credentials (since 3ε it
+//     carries the expertise ones only, for the badges).
 // Reviews are the on-chain Review accounts: one whose text a moderator removed is still there and
 // still counts (A7); a withdrawn one was closed (close_review) and is gone, so it does not count.
 

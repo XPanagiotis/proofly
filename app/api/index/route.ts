@@ -1,5 +1,6 @@
-// GET /api/index: events, sessions, reviews and issuers from the chain, cached 10 seconds, plus
-// `covers` (event → URL of photo 1, only while it belongs to the event's current metadata_hash).
+// GET /api/index: issuers, events, sessions, reviews, topics and expertise credentials from the
+// chain (app/lib/server/index-data.ts), cached 10 seconds, plus `covers` (event → URL of photo 1,
+// only while it belongs to the event's current metadata_hash).
 import "server-only";
 import { getRpc, getSupabase } from "@/app/lib/server/clients";
 import { photoStorage, photoStore } from "@/app/lib/server/db";

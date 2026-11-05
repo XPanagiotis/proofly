@@ -14,6 +14,7 @@ import {
   getSetClaimSignerInstruction,
 } from "../generated/reviews";
 import { contentHashFromDigests, fromHex } from "./hash";
+import type { EventForm, SessionValues } from "./issuer-forms";
 
 /** metadata_hash of a description with its photos (sha256 hex, in order): no salt. */
 export function metaHashWithPhotos(
@@ -26,7 +27,6 @@ export function metaHashWithPhotos(
     photos.map(fromHex)
   );
 }
-import type { EventForm, SessionValues } from "./issuer-forms";
 
 export async function issuerAddress(creator: Address): Promise<Address> {
   return (await findIssuerPda({ creator }))[0];

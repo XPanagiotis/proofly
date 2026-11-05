@@ -8,18 +8,29 @@ export type Tampered = {
   text: string;
   /** Position of the change in the original text (UTF-16 index), and what changed. */
   at: number;
+  /** The same position as a person counts it: characters (code points) from 1, for the label. */
+  position: number;
   from: string;
   to: string;
 };
 
 export function tamperOneLetter(text: string): Tampered {
   const m = /\p{L}/u.exec(text);
-  if (!m) return { text: text + ".", at: text.length, from: "", to: "." };
+  const position = (i: number) => [...text.slice(0, i)].length + 1;
+  if (!m)
+    return {
+      text: text + ".",
+      at: text.length,
+      position: position(text.length),
+      from: "",
+      to: ".",
+    };
   const from = m[0];
   const to = from === "a" ? "o" : "a";
   return {
     text: text.slice(0, m.index) + to + text.slice(m.index + from.length),
     at: m.index,
+    position: position(m.index),
     from,
     to,
   };

@@ -186,7 +186,7 @@ export function VerifyPanel({ review }: { review: ReviewView }) {
               panel&apos;s copy changed, in your browser, before the hash:{" "}
               {tampered.from ? (
                 <>
-                  letter {tampered.at + 1}, &ldquo;{tampered.from}&rdquo; →
+                  letter {tampered.position}, &ldquo;{tampered.from}&rdquo; →
                   &ldquo;{tampered.to}&rdquo;
                 </>
               ) : (
