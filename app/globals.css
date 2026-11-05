@@ -919,6 +919,23 @@
     line-height: 1.12;
     font-weight: 600;
   }
+  /* /claim: camera preview for "Scan QR" */
+  .scan {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .scan-video {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    background: var(--surface-sunken);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+  }
+  .scan-video[hidden] {
+    display: none;
+  }
   .steps {
     list-style: none;
     counter-reset: step;

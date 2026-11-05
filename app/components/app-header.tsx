@@ -42,6 +42,11 @@ export function AppHeader() {
       label: "Explore",
       current: pathname === "/" || pathname.startsWith("/e/"),
     },
+    {
+      href: "/claim",
+      label: "Claim",
+      current: pathname === "/claim" || pathname.startsWith("/c/"),
+    },
   ];
   nav.push({
     href: "/issue",
