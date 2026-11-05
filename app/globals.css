@@ -1092,6 +1092,45 @@
     border-radius: var(--radius-tile);
     padding: 10px 12px;
   }
+  /* revoke (F09): the button and its confirm span the row, under the meta line */
+  .attendees .revoke-row,
+  .attendees .revoke-confirm {
+    grid-column: 1/-1;
+  }
+  .attendees > li + li {
+    border-top: 1px solid var(--line);
+    padding-top: 8px;
+  }
+  .revoke-confirm {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 4px;
+    padding: 10px 12px;
+    border: 1px solid var(--warn-line);
+    background: var(--warn-bg);
+    color: var(--warn-text);
+    border-radius: var(--radius-tile);
+  }
+  .revoke-confirm b {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .revoke-confirm ul {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .revoke-confirm li {
+    display: list-item;
+    font-size: inherit;
+  }
+  .revoke-row .btn,
+  .revoke-confirm .btn {
+    min-height: 44px;
+  }
   .notice.warn {
     background: var(--warn-bg);
     border-color: var(--warn-line);

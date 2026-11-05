@@ -1,7 +1,7 @@
 "use client";
 // Issuer dashboard (docs/spec.md, flows Α and Β; F25, F04). Sign in with one message (SIWS), then:
 // "Become an issuer", QR claims on/off, new events (single or recurring), sessions with window and
-// cap, and the participants of each session. Everything is read fresh from the RPC: the dashboard
+// cap, the participants of each session, and "Revoke" on each of them (F09). Everything is read fresh from the RPC: the dashboard
 // must see what it just created, so it never waits for the /api/index cache.
 
 import { useState } from "react";
@@ -9,16 +9,21 @@ import Link from "next/link";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { type Address, unwrapOption } from "@solana/kit";
-import { CredentialKind, EventKind } from "../generated/reviews";
+import { EventKind } from "../generated/reviews";
 import { issuerCatalog, readDecoded, sessionCredentials } from "../lib/chain";
-import { api, useNow, useRpc } from "../lib/client/api";
+import { api, useIndex, useNow, useRpc } from "../lib/client/api";
 import { useIssuerAuth } from "../lib/client/issuer-auth";
 import { useMetaOutbox, useMetaOutboxRunner } from "../lib/client/meta-outbox";
 import { parseTransactionError } from "../lib/errors";
 import { useBalance } from "../lib/hooks/use-balance";
 import { useSendTransaction } from "../lib/hooks/use-send-transaction";
 import { nextId, windowState } from "../lib/issuer-forms";
-import { issuerAddress, setClaimSignerIx } from "../lib/issuer-tx";
+import {
+  issuerAddress,
+  revokeCredentialIx,
+  setClaimSignerIx,
+} from "../lib/issuer-tx";
+import { type ParticipantRow, participantRows } from "../lib/participants";
 import { formatTime, plural, sessionLabel, short } from "../lib/view";
 import { useWallet } from "../lib/wallet/context";
 import { AddSession, BecomeIssuer, NewEvent } from "../components/issuer/forms";
@@ -276,6 +281,7 @@ function Dashboard({
                       session={s}
                       recurring={e.recurring}
                       event={e.address}
+                      issuer={issuer}
                       claimsOn={claimsOn}
                     />
                   ))}
@@ -413,11 +419,13 @@ function SessionRow({
   session: s,
   recurring,
   event,
+  issuer,
   claimsOn,
 }: {
   session: Awaited<ReturnType<typeof issuerCatalog>>["sessions"][number];
   recurring: boolean;
   event: Address;
+  issuer: Address;
   claimsOn: boolean;
 }) {
   const now = useNow(30_000);
@@ -470,40 +478,167 @@ function SessionRow({
           </button>
         </div>
       </div>
-      {open && <Participants session={s.address} />}
+      {open && <Participants session={s.address} issuer={issuer} />}
     </li>
   );
 }
 
-function Participants({ session }: { session: Address }) {
+function Participants({
+  session,
+  issuer,
+}: {
+  session: Address;
+  issuer: Address;
+}) {
   const rpc = useRpc();
   const creds = useSWR(["session-creds", session], () =>
     sessionCredentials(rpc, session), { refreshInterval: 15_000 }
   );
+  // Only to say which holder already wrote a review (cached 10 s); the credentials are fresh.
+  const index = useIndex();
+  const [confirming, setConfirming] = useState<Address | null>(null);
   if (creds.error) return <LoadError error={creds.error} />;
   if (!creds.data) return <Loading what="participants" />;
-  const list = creds.data
-    .filter((c) => c.kind === CredentialKind.Participation)
-    .sort((a, b) => Number(a.issuedAt - b.issuedAt));
-  if (!list.length) return <p className="empty">No participants yet.</p>;
+  const rows = participantRows(
+    creds.data,
+    (index.data?.reviews ?? []).filter((r) => r.session === session)
+  );
+  if (!rows.length) return <p className="empty">No participants yet.</p>;
+  const revoked = rows.filter((r) => r.revoked).length;
   return (
-    <ul className="creds attendees">
-      {list.map((c) => (
-        <li key={c.address}>
-          <AddrLink address={c.holder} />
-          {c.revoked ? (
-            <span className="badge bad">Revoked</span>
-          ) : (
-            <span className="badge">Participation</span>
-          )}
-          <span className="meta">
-            Issued {formatTime(Number(c.issuedAt))}
-            {c.revoked && <> · revoked {formatTime(Number(c.revokedAt))}</>}
-            {" · "}
-            <ExplorerLink path={`/address/${c.address}`}>Explorer ↗</ExplorerLink>
-          </span>
+    <>
+      {revoked > 0 && (
+        <p className="small muted">
+          {rows.length - revoked} active · {revoked} revoked. Revoked
+          credentials stay listed, here and on your public issuer page.
+        </p>
+      )}
+      <ul className="creds attendees">
+        {rows.map((p) => (
+          <li key={p.credential} className={p.revoked ? "revoked" : undefined}>
+            <AddrLink address={p.holder} />
+            {p.revoked ? (
+              <span className="badge warn">
+                <Icon name="warn" />
+                Revoked
+              </span>
+            ) : (
+              <span className="badge">Participation</span>
+            )}
+            <span className="meta">
+              Issued {formatTime(p.issuedAt)}
+              {p.revokedAt !== null && <> · revoked {formatTime(p.revokedAt)}</>}
+              {p.review && <> · reviewed {formatTime(p.review.createdAt)}</>}
+              {" · "}
+              <ExplorerLink path={`/address/${p.credential}`}>Explorer ↗</ExplorerLink>
+            </span>
+            {!p.revoked &&
+              (confirming === p.credential ? (
+                <RevokeConfirm
+                  issuer={issuer}
+                  row={p}
+                  onCancel={() => setConfirming(null)}
+                  onDone={() => {
+                    setConfirming(null);
+                    void creds.mutate();
+                  }}
+                />
+              ) : (
+                <span className="revoke-row">
+                  <button
+                    type="button"
+                    className="btn small"
+                    onClick={() => setConfirming(p.credential)}
+                  >
+                    Revoke
+                  </button>
+                </span>
+              ))}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/**
+ * Before the wallet signs revoke_credential: what a revocation does and does not do (F09). The
+ * program, not this page, sets revoked_at once and leaves issued_count as it is.
+ */
+function RevokeConfirm({
+  issuer,
+  row,
+  onCancel,
+  onDone,
+}: {
+  issuer: Address;
+  row: ParticipantRow;
+  onCancel: () => void;
+  onDone: () => void;
+}) {
+  const { signer } = useWallet();
+  const { send, isSending } = useSendTransaction();
+  if (!signer) return null;
+
+  async function revoke() {
+    try {
+      await send({
+        instructions: [revokeCredentialIx(issuer, signer!, row.credential)],
+      });
+      toast.success("Credential revoked.");
+      onDone();
+    } catch (e) {
+      toast.error(parseTransactionError(e));
+    }
+  }
+
+  return (
+    <div className="revoke-confirm" role="group" aria-label="Confirm revoke">
+      <p className="small">
+        <b>Revoke the credential of {short(row.holder)}?</b> This cannot be
+        undone.
+      </p>
+      <ul className="small">
+        <li>
+          The credential stays visible on Solana, marked revoked with the time
+          of the revocation.
         </li>
-      ))}
-    </ul>
+        <li>
+          A review that already exists stays, with ⚠ &ldquo;Revoked after this
+          review was written&rdquo;.
+          {row.review ? (
+            <b> This holder wrote one ({row.review.rating} / 5).</b>
+          ) : (
+            " This holder has not written one, and now never can for this session."
+          )}
+        </li>
+        <li>
+          The revocation is public on your issuer page
+          {row.review ? ", in \u201cRevoked after a review\u201d" : ""}.
+        </li>
+        <li>
+          issued_count does not go down: the seat stays used, so the cap does
+          not free up.
+        </li>
+      </ul>
+      <div className="row">
+        <button
+          type="button"
+          className="btn danger small"
+          disabled={isSending}
+          onClick={revoke}
+        >
+          {isSending ? "Waiting for the wallet…" : "Yes, revoke"}
+        </button>
+        <button
+          type="button"
+          className="btn small"
+          disabled={isSending}
+          onClick={onCancel}
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
   );
 }
