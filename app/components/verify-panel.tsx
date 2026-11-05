@@ -1,6 +1,7 @@
 "use client";
 // "Verify" on a review: every account is read straight from the RPC (not the /api/index cache),
-// then app/lib/verify.ts recomputes the fingerprint and checks the chain step by step.
+// then app/lib/verify.ts recomputes the fingerprint (with the photo bytes downloaded and hashed
+// here) and checks the chain step by step. Runs only while the panel is open.
 
 import useSWR from "swr";
 import type { Address } from "@solana/kit";
@@ -10,6 +11,7 @@ import { fetchRawMany, readDecoded } from "../lib/chain";
 import { useRpc } from "../lib/client/api";
 import type { ReviewView } from "../lib/server/reviews";
 import { type Step, verifyReview } from "../lib/verify";
+import { fetchPhotoInputs } from "../lib/client/photo-fetch";
 import { ExplorerLink, Icon } from "./ui";
 
 function StepRow({ step }: { step: Step }) {
@@ -58,6 +60,11 @@ export function VerifyPanel({ review }: { review: ReviewView }) {
     ["verify", review.address, review.contentHash, review.status],
     async () => {
       const address = review.address as Address;
+      // The photos are downloaded and hashed here, only now that the panel is open.
+      const content = {
+        ...review,
+        photos: await fetchPhotoInputs(review.photos ?? []),
+      };
       const r = await readDecoded(rpc, address, "review");
       if (!r)
         return verifyReview({
@@ -69,7 +76,7 @@ export function VerifyPanel({ review }: { review: ReviewView }) {
           session: null,
           event: null,
           issuer: null,
-          content: review,
+          content,
         });
       const [[reviewPda], [credPda], [sRaw, cRaw, eRaw]] = await Promise.all([
         findReviewPda({ session: r.session, author: r.author }),
@@ -89,7 +96,7 @@ export function VerifyPanel({ review }: { review: ReviewView }) {
         session,
         event: tryDecode(eRaw, "event"),
         issuer,
-        content: review,
+        content,
       });
     },
     { revalidateOnFocus: false }

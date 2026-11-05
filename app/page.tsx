@@ -27,7 +27,11 @@ export default function Explore() {
             href={`/e/${c.event.address}`}
             className="card-ev"
           >
-            <Cover seed={c.event.address} small />
+            <Cover
+              seed={c.event.address}
+              src={data?.covers?.[c.event.address]}
+              small
+            />
             <span className="ev-body">
               <Kind kind={c.event.kind} />
               <span className="subj-name">{c.event.name}</span>

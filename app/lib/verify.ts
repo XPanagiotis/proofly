@@ -7,12 +7,18 @@
 import type { Address } from "@solana/kit";
 import { CredentialKind } from "../generated/reviews";
 import type { AccountData } from "./accounts";
-import { fromHex, reviewHash, toHex } from "./hash";
+import { contentHashFromDigests, fromHex, toHex } from "./hash";
+import {
+  type PhotoInput,
+  photoDigests,
+  photoNote,
+  photoStates,
+} from "./photo-verify";
 import { formatTime } from "./view";
 
 export type StepState = "ok" | "bad" | "warn" | "na";
 export type StepId =
-  "review" | "content" | "credential" | "not-issuer" | "issuer";
+  "review" | "content" | "photos" | "credential" | "not-issuer" | "issuer";
 
 export type Step = {
   id: StepId;
@@ -40,6 +46,8 @@ export type VerifyInput = {
     text: string | null;
     salt: string | null;
     removedReason?: string | null;
+    /** The photos of the current content_hash, each hashed here if downloaded. */
+    photos?: PhotoInput[];
   };
 };
 
@@ -73,23 +81,46 @@ export async function verifyReview(v: VerifyInput): Promise<Step[]> {
   // 2. content fingerprint
   const onchain = toHex(new Uint8Array(r.contentHash));
   const c = v.content;
+  const photos = c.photos ?? [];
   if (c.status === "active" && c.text !== null && c.salt) {
     let recomputed = "";
     try {
-      recomputed = toHex(await reviewHash(fromHex(c.salt), c.text));
+      const salt = fromHex(c.salt);
+      if (salt.length !== 16) throw new Error("salt");
+      recomputed = toHex(
+        await contentHashFromDigests(salt, c.text, photoDigests(photos))
+      );
     } catch {
       recomputed = "(invalid salt)";
     }
     const ok = recomputed === onchain;
+    const formula = photos.length
+      ? `SHA-256(salt ‖ SHA-256(text) ‖ ${photos.length} photo ${photos.length === 1 ? "hash" : "hashes"})`
+      : "SHA-256(salt ‖ SHA-256(text))";
     steps.push({
       id: "content",
       state: ok ? "ok" : "bad",
       title: "Content matches its fingerprint",
       body: ok
-        ? "SHA-256(salt ‖ SHA-256(text)), recomputed here, equals the content_hash on Solana."
-        : "The text shown is not the text that was signed.",
+        ? `${formula}, recomputed here, equals the content_hash on Solana.`
+        : photos.length
+          ? "The text or the photos shown are not the ones that were signed."
+          : "The text shown is not the text that was signed.",
       hashes: { onchain, recomputed },
     });
+    if (photos.length) {
+      const states = photoStates(photos);
+      const checked = states.filter((s) => s === "ok").length;
+      const note = photoNote(states);
+      steps.push({
+        id: "photos",
+        state: !ok || states.includes("bad") ? "bad" : note ? "warn" : "ok",
+        title: "Photos",
+        body: !ok
+          ? "At least one photo or the text does not match the fingerprint."
+          : `${checked} of ${photos.length} downloaded and hashed in this browser.${note ? ` ${note}: its declared hash stood in, so the text still checks out.` : ""}`,
+      });
+    }
   } else {
     steps.push({
       id: "content",

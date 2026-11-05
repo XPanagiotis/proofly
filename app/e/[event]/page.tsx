@@ -57,7 +57,8 @@ export default function EventPage() {
     <>
       <div className="page-hero">
         <Back href="/" label="Explore" />
-        <Cover seed={event.address} />
+        {/* With photos, they show in full under the description instead. */}
+        {!index.data.covers?.[event.address] && <Cover seed={event.address} />}
         <div className="subj-hero">
           <Kind kind={event.kind} />
           <h2>{event.name}</h2>

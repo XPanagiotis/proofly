@@ -199,3 +199,50 @@ test("verify: review, session, event and issuer must belong together", async () 
     "bad"
   );
 });
+
+test("verify with photos: all downloaded and matching is ✓, a missing photo is ⚠ only on Photos", async () => {
+  const { sha256Hex, reviewHash: rh } = await import("./hash");
+  const bytes = ["p1", "p2"].map((p) => new TextEncoder().encode(p));
+  const shas = await Promise.all(bytes.map(sha256Hex));
+  const v = await base();
+  v.review!.contentHash = await rh(SALT, TEXT, bytes);
+  const content = (photos: VerifyInput["content"]["photos"]) => ({
+    ...v,
+    content: { status: "active" as const, text: TEXT, salt: SALT_HEX, photos },
+  });
+
+  const all = await verifyReview(
+    content(shas.map((s) => ({ sha256: s, status: "active" as const, fetched: s })))
+  );
+  assert.equal(all.find((s) => s.id === "content")!.state, "ok");
+  assert.equal(all.find((s) => s.id === "photos")!.state, "ok");
+
+  const missing = await verifyReview(
+    content([
+      { sha256: shas[0], status: "active", fetched: shas[0] },
+      { sha256: shas[1], status: "missing", fetched: null },
+    ])
+  );
+  assert.equal(missing.find((s) => s.id === "content")!.state, "ok");
+  const ph = missing.find((s) => s.id === "photos")!;
+  assert.equal(ph.state, "warn");
+  assert.match(ph.body, /1 photo not uploaded/);
+});
+
+test("verify with photos: bytes that differ from the signed ones are ✗", async () => {
+  const { sha256Hex, reviewHash: rh } = await import("./hash");
+  const bytes = [new TextEncoder().encode("p1")];
+  const sha = await sha256Hex(bytes[0]);
+  const other = await sha256Hex(new TextEncoder().encode("swapped"));
+  const v = await base();
+  v.review!.contentHash = await rh(SALT, TEXT, bytes);
+  v.content = {
+    status: "active",
+    text: TEXT,
+    salt: SALT_HEX,
+    photos: [{ sha256: sha, status: "active", fetched: other }],
+  };
+  const steps = await verifyReview(v);
+  assert.equal(steps.find((s) => s.id === "content")!.state, "bad");
+  assert.equal(steps.find((s) => s.id === "photos")!.state, "bad");
+});

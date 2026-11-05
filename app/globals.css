@@ -1227,6 +1227,95 @@
     cursor: default;
   }
 
+  /* photos: cover, hero strip, review thumbnails */
+  .card-ev .cover {
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+  .cover.photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .photos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .photos .ph {
+    position: relative;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-tile);
+    background: var(--surface-sunken);
+    overflow: hidden;
+  }
+  .photos .ph a,
+  .photos .ph img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .photos .ph img {
+    object-fit: cover;
+  }
+  .photos .ph-bad {
+    border-color: var(--error-line);
+  }
+  .ph-note {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    padding: 8px;
+    text-align: center;
+    font: 400 11px/1.3 var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+  }
+  .ph-flag {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    padding: 2px 6px;
+    border-radius: var(--radius-chip);
+    background: var(--error-bg);
+    border: 1px solid var(--error-line);
+    color: var(--error);
+    font: 500 12px/1.2 var(--font-mono);
+  }
+  /* hero strip: swipe on a phone */
+  .photos.strip {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    padding-bottom: 2px;
+  }
+  .photos.strip .ph {
+    flex: 0 0 85%;
+    aspect-ratio: 4 / 3;
+    scroll-snap-align: start;
+  }
+  .photos.strip .ph:only-child {
+    flex-basis: 100%;
+  }
+  /* review card thumbnails */
+  .photos.thumbs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .photos.thumbs .ph {
+    width: 72px;
+    height: 72px;
+  }
+  .photos.thumbs .ph-note {
+    font-size: 9px;
+    padding: 4px;
+  }
+
   /* tablet: content max 720px, explore in 2 columns */
   @media (min-width: 768px) {
     .shell {
@@ -1241,6 +1330,14 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 16px;
+    }
+    .photos.strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      overflow: visible;
+    }
+    .photos.strip .ph {
+      flex: none;
     }
   }
 

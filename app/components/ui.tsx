@@ -42,7 +42,26 @@ export function Stars({ value }: { value: number }) {
   );
 }
 
-export function Cover({ seed, small }: { seed: string; small?: boolean }) {
+/**
+ * Event cover: photo 1 of the event when it has one (Explore), else a flat colour from the address.
+ * Decorative: the event name is next to it.
+ */
+export function Cover({
+  seed,
+  small,
+  src,
+}: {
+  seed: string;
+  small?: boolean;
+  src?: string;
+}) {
+  if (src)
+    return (
+      <div className={`cover photo${small ? " sm" : ""}`} aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element -- the exact bytes from Storage */}
+        <img src={src} alt="" loading="lazy" decoding="async" />
+      </div>
+    );
   return (
     <div
       className={`cover gen${small ? " sm" : ""}`}

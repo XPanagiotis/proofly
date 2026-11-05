@@ -1,50 +1,93 @@
 "use client";
-// Description of an event or session, with its fingerprint recomputed in this browser:
-// metadataHash(description) from app/lib/hash.ts, against metadata_hash read straight from the RPC.
+// Description and photos of an event or session, with the fingerprint recomputed in this browser:
+// SHA-256(SHA-256(description) ‖ photo hashes) from app/lib/hash.ts, with the photo bytes downloaded
+// and hashed here, against metadata_hash read straight from the RPC. One account, at most 3
+// photos, so this runs on load.
 
 import useSWR from "swr";
 import type { Address } from "@solana/kit";
-import { metadataHash, toHex } from "../lib/hash";
+import { contentHashFromDigests, toHex } from "../lib/hash";
+import { fetchPhotoInputs } from "../lib/client/photo-fetch";
+import {
+  type PhotoState,
+  photoDigests,
+  photoNote,
+  photoStates,
+} from "../lib/photo-verify";
+import type { PhotoView } from "../lib/server/photos";
+import { Photos } from "./photos";
 import { readDecoded } from "../lib/chain";
 import { type MetaView, useMeta, useRpc } from "../lib/client/api";
 import { Icon } from "./ui";
 
 type Check = "ok" | "bad" | "pending" | "error";
+type Result = { check: Check; states?: PhotoState[]; note?: string | null };
 
-/** Recomputes metadataHash(text) and compares it with the account's on-chain metadata_hash. */
+/**
+ * Recomputes the fingerprint of the text and the photos and compares it with the account's
+ * on-chain metadata_hash.
+ */
 export function useMetadataCheck(
   account: Address,
   kind: "event" | "session",
-  text: string | null | undefined
-): Check {
+  text: string | null | undefined,
+  photos: PhotoView[] = []
+): Result {
   const rpc = useRpc();
   const { data, error } = useSWR(
-    typeof text === "string" ? ["meta-check", account, kind, text] : null,
+    typeof text === "string"
+      ? [
+          "meta-check",
+          account,
+          kind,
+          text,
+          photos.map((p) => `${p.sha256}:${p.status}:${p.url}`).join(","),
+        ]
+      : null,
     async () => {
-      const acc = await readDecoded(rpc, account, kind);
-      if (!acc) return false;
-      const local = toHex(await metadataHash(text!));
-      return local === toHex(new Uint8Array(acc.metadataHash));
-    }
+      const [acc, inputs] = await Promise.all([
+        readDecoded(rpc, account, kind),
+        fetchPhotoInputs(photos),
+      ]);
+      const states = photoStates(inputs);
+      if (!acc) return { ok: false, states };
+      const local = toHex(
+        await contentHashFromDigests(
+          new Uint8Array(0),
+          text!,
+          photoDigests(inputs)
+        )
+      );
+      return { ok: local === toHex(new Uint8Array(acc.metadataHash)), states };
+    },
+    { revalidateOnFocus: false }
   );
-  if (error) return "error";
-  if (data === undefined) return "pending";
-  return data ? "ok" : "bad";
+  if (error) return { check: "error" };
+  if (data === undefined) return { check: "pending" };
+  return {
+    check: data.ok ? "ok" : "bad",
+    states: data.states,
+    note: data.ok ? photoNote(data.states) : null,
+  };
 }
 
-function FingerprintBadge({ check }: { check: Check }) {
+function FingerprintBadge({ check, photos }: { check: Check; photos: number }) {
+  const what = photos
+    ? `Description and ${photos} ${photos === 1 ? "photo" : "photos"}`
+    : "Description";
   if (check === "ok")
     return (
       <span className="badge good">
         <Icon name="ok" />
-        Description matches its fingerprint on Solana
+        {what} {photos ? "match their" : "matches its"} fingerprint on Solana
       </span>
     );
   if (check === "bad")
     return (
       <span className="badge bad">
         <Icon name="bad" />
-        Description does not match its fingerprint
+        {what} {photos ? "do not match their" : "does not match its"}{" "}
+        fingerprint
       </span>
     );
   if (check === "error")
@@ -63,10 +106,12 @@ function Body({
   kind: "event" | "session";
   removedWhat: string;
 }) {
-  const check = useMetadataCheck(
+  const photos = meta.photos ?? [];
+  const { check, states, note } = useMetadataCheck(
     account,
     kind,
-    meta.status === "active" ? meta.description : null
+    meta.status === "active" ? meta.description : null,
+    photos
   );
   if (meta.status === "removed")
     return (
@@ -81,8 +126,20 @@ function Body({
   return (
     <>
       {meta.description ? <p className="desc">{meta.description}</p> : null}
+      <Photos
+        photos={photos}
+        variant="strip"
+        states={check === "bad" ? states : undefined}
+        label={kind === "event" ? "Event" : "Session"}
+      />
       <span className="row">
-        <FingerprintBadge check={check} />
+        <FingerprintBadge check={check} photos={photos.length} />
+        {check === "ok" && note && (
+          <span className="badge warn">
+            <Icon name="warn" />
+            {note}
+          </span>
+        )}
       </span>
     </>
   );
@@ -103,7 +160,11 @@ export function Description({
   const se = useMeta(session);
   if (session) {
     if (!se.data) return null;
-    const empty = se.data.status === "active" && !se.data.description;
+    // Empty means no text and no photos (metadataHash("")).
+    const empty =
+      se.data.status === "active" &&
+      !se.data.description &&
+      !(se.data.photos ?? []).length;
     if (!empty)
       return (
         <Body

@@ -7,6 +7,7 @@ import useSWR from "swr";
 import type { Address } from "@solana/kit";
 import type { IndexData } from "../server/index-data";
 import type { ReviewView } from "../server/reviews";
+import type { PhotoView } from "../server/photos";
 import { useSolanaClient } from "../solana-client-context";
 import {
   type ChainRpc,
@@ -21,6 +22,8 @@ export type MetaView = {
   status: "active" | "removed" | "missing";
   description: string | null;
   removedReason: string | null;
+  /** Photos of the current metadata_hash (older responses may not have the field). */
+  photos?: PhotoView[];
 };
 
 export class ApiError extends Error {
@@ -48,7 +51,11 @@ export async function api<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export function useIndex() {
-  return useSWR<IndexData>("/api/index", api, { refreshInterval: 15_000 });
+  return useSWR<IndexData & { covers?: Record<string, string> }>(
+    "/api/index",
+    api,
+    { refreshInterval: 15_000 }
+  );
 }
 
 export function useReviews(scope: { event: string } | { session: string }) {

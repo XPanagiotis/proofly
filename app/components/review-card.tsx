@@ -1,23 +1,60 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import useSWR from "swr";
 import { CredentialKind } from "../generated/reviews";
-import { fromHex, reviewHash, toHex } from "../lib/hash";
+import { contentHashFromDigests, fromHex, toHex } from "../lib/hash";
+import { fetchPhotoInputs } from "../lib/client/photo-fetch";
+import { useInView } from "../lib/client/use-in-view";
+import {
+  type PhotoState,
+  photoDigests,
+  photoNote,
+  photoStates,
+} from "../lib/photo-verify";
+import { Photos } from "./photos";
 import type { CredentialAccount } from "../lib/chain";
 import type { ReviewView } from "../lib/server/reviews";
 import { formatTime } from "../lib/view";
 import { AddrLink, ExplorerLink, Icon, Stars } from "./ui";
 import { VerifyPanel } from "./verify-panel";
 
-/** reviewHash(salt, text) recomputed here, against the content_hash of the list. */
-function useHashMatch(r: ReviewView): boolean | undefined {
+type HashMatch = { ok: boolean; states: PhotoState[]; note: string | null };
+
+/**
+ * SHA-256(salt ‖ SHA-256(text) ‖ photo hashes) recomputed here, against the content_hash of the
+ * list. With photos, it runs only once the card is near the screen: the photo bytes are downloaded
+ * and hashed then, not for every card at load.
+ */
+function useHashMatch(r: ReviewView, visible: boolean): HashMatch | undefined {
+  const photos = r.photos ?? [];
+  const ready = r.status === "active" && r.text !== null && !!r.salt;
   const { data } = useSWR(
-    r.status === "active" && r.text !== null && r.salt
-      ? ["hash", r.address, r.contentHash, r.salt, r.text]
+    ready && (photos.length === 0 || visible)
+      ? [
+          "hash",
+          r.address,
+          r.contentHash,
+          r.salt,
+          r.text,
+          photos.map((p) => `${p.sha256}:${p.status}:${p.url}`).join(","),
+        ]
       : null,
-    async () =>
-      toHex(await reviewHash(fromHex(r.salt!), r.text!)) === r.contentHash
+    async () => {
+      const inputs = await fetchPhotoInputs(photos);
+      const hash = await contentHashFromDigests(
+        fromHex(r.salt!),
+        r.text!,
+        photoDigests(inputs)
+      );
+      const states = photoStates(inputs);
+      return {
+        ok: toHex(hash) === r.contentHash,
+        states,
+        note: photoNote(states),
+      };
+    },
+    { revalidateOnFocus: false }
   );
   return data;
 }
@@ -34,7 +71,10 @@ export function ReviewCard({
   credential: CredentialAccount | undefined;
 }) {
   const [open, setOpen] = useState(false);
-  const hashOk = useHashMatch(r);
+  const ref = useRef<HTMLElement>(null);
+  const visible = useInView(ref, (r.photos ?? []).length > 0);
+  const match = useHashMatch(r, visible);
+  const hashOk = match?.ok;
   const credOk =
     !!credential &&
     credential.holder === r.author &&
@@ -42,7 +82,7 @@ export function ReviewCard({
     credential.kind === CredentialKind.Participation;
 
   return (
-    <article className="rev">
+    <article className="rev" ref={ref}>
       <div className="rev-top">
         <span className="row">
           <Stars value={r.rating} />
@@ -52,6 +92,14 @@ export function ReviewCard({
       </div>
       {r.status === "active" && r.text !== null && (
         <p className="rev-text">{r.text}</p>
+      )}
+      {r.status === "active" && (
+        <Photos
+          photos={r.photos ?? []}
+          variant="thumbs"
+          states={match?.ok ? undefined : match?.states}
+          label="Review"
+        />
       )}
       {r.status === "removed" && (
         <div className="removed">
@@ -84,10 +132,18 @@ export function ReviewCard({
             Hash
           </span>
         )}
+        {hashOk === true && match?.note && (
+          <span className="badge warn">
+            <Icon name="warn" />
+            {match.note}
+          </span>
+        )}
         {hashOk === false && (
           <span className="badge bad">
             <Icon name="bad" />
-            Text does not match its hash
+            {(r.photos ?? []).length
+              ? "Text or photos do not match the hash"
+              : "Text does not match its hash"}
           </span>
         )}
       </div>
