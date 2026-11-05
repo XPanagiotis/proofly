@@ -8,6 +8,7 @@ import useSWR from "swr";
 import { type Address, isAddress } from "@solana/kit";
 import { CredentialKind } from "../../generated/reviews";
 import { credentialsOf } from "../../lib/chain";
+import { topicName } from "../../lib/expertise";
 import { useIndex, useRpc } from "../../lib/client/api";
 import { useWallet } from "../../lib/wallet/context";
 import {
@@ -114,6 +115,9 @@ export default function ProfilePage() {
                                 {event.name} ·{" "}
                                 {sessionLabel(session, event.recurring)}
                               </Link>
+                            ) : !participation &&
+                              topicName(data, c.scope) ? (
+                              <span>{topicName(data, c.scope)}</span>
                             ) : (
                               <span className="mono">{short(c.scope)}</span>
                             )}

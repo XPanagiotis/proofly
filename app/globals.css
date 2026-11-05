@@ -423,6 +423,16 @@
   .badge.bad .icon {
     color: var(--error);
   }
+  /* expertise (F27): from the index, not checked in the browser, so neutral, never cyan */
+  .badge.exp {
+    flex-wrap: wrap;
+    max-width: 100%;
+    color: var(--text);
+  }
+  .badge.exp .linkish {
+    text-transform: none;
+    letter-spacing: 0;
+  }
   .stars {
     color: var(--warn);
     letter-spacing: 1px;

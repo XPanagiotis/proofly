@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
 import useSWR from "swr";
 import { CredentialKind } from "../generated/reviews";
@@ -14,6 +15,7 @@ import {
 } from "../lib/photo-verify";
 import { Photos } from "./photos";
 import type { CredentialAccount } from "../lib/chain";
+import type { ExpertiseBadge } from "../lib/expertise";
 import type { ReviewView } from "../lib/server/reviews";
 import { formatTime } from "../lib/view";
 import { AddrLink, ExplorerLink, Icon, Stars } from "./ui";
@@ -64,11 +66,14 @@ export function ReviewCard({
   sessionTag,
   issuerName,
   credential,
+  expertise = [],
 }: {
   review: ReviewView;
   sessionTag?: string;
   issuerName: string;
   credential: CredentialAccount | undefined;
+  /** The author's unrevoked expertise (F27), from /api/index. */
+  expertise?: ExpertiseBadge[];
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLElement>(null);
@@ -123,9 +128,17 @@ export function ReviewCard({
         {credOk && credential.revoked && (
           <span className="badge warn">
             <Icon name="warn" />
-            Credential revoked after this review
+            Revoked after this review was written
           </span>
         )}
+        {expertise.map((x) => (
+          <span key={x.credential} className="badge exp">
+            Expertise · {x.topic} · L{x.level} ·{" "}
+            <Link href={`/i/${x.issuer}`} className="linkish">
+              {x.issuerName}
+            </Link>
+          </span>
+        ))}
         {hashOk === true && (
           <span className="badge good">
             <Icon name="ok" />
