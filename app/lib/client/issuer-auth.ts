@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from "react";
 import useSWR from "swr";
 import { type Address, getBase58Decoder } from "@solana/kit";
 import { buildSiwsMessage, newSiwsFields } from "../siws";
+import { signInErrorText } from "../wallet-errors";
 import { useWallet } from "../wallet/context";
 import { canSignMessage, signMessage } from "../wallet/sign-message";
 import { api } from "./api";
@@ -59,7 +60,7 @@ export function useIssuerAuth() {
       });
       await mutate(); // read the new cookie back from /api/auth/me (wallet and expiry)
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(signInErrorText(e)); // Devnet instructions for a chain ID mismatch
     } finally {
       setSigning(false);
     }
