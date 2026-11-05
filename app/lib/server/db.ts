@@ -6,6 +6,7 @@ import type { ClaimStore } from "./claim";
 import type { MetaRow, MetaStore } from "./meta";
 import type { ReviewRow, ReviewStore } from "./reviews";
 import type { PhotoRow, PhotoStorage, PhotoStore } from "./photos";
+import type { ModerationStore } from "./moderation";
 import { PHOTOS_BUCKET } from "./supabase";
 
 export function nonceStore(db: SupabaseClient): NonceStore {
@@ -189,14 +190,16 @@ export function photoStore(db: SupabaseClient): PhotoStore {
     // update photos set status = 'active', storage_key = $4
     // where owner = $1 and content_hash = $2 and position = $3 and status = 'pending'
     async activate(owner, contentHash, position, storageKey) {
-      const { error } = await db
+      const { data, error } = await db
         .from("photos")
         .update({ status: "active", storage_key: storageKey })
         .eq("owner", owner)
         .eq("content_hash", contentHash)
         .eq("position", position)
-        .eq("status", "pending");
+        .eq("status", "pending")
+        .select("position");
       if (error) throw new Error(`photos activate: ${error.message}`);
+      return (data?.length ?? 0) > 0;
     },
     async listByOwners(owners) {
       if (owners.length === 0) return [];
@@ -240,6 +243,67 @@ export function photoStorage(db: SupabaseClient): PhotoStorage {
     },
     publicUrl(key) {
       return bucket().getPublicUrl(key).data.publicUrl;
+    },
+    // Storage answers without error for a key that has no object.
+    async remove(keys) {
+      const { error } = await bucket().remove(keys);
+      if (error) throw new Error(`photos remove: ${error.message}`);
+    },
+  };
+}
+
+export function moderationStore(db: SupabaseClient): ModerationStore {
+  const reviews = reviewStore(db);
+  const meta = metaStore(db);
+  const photos = photoStore(db);
+  return {
+    getReview: (review) => reviews.get(review),
+    // update reviews set text = null, salt = null, status = 'removed', removed_reason = $2
+    // where review = $1 and status = 'active'
+    async removeReview(review, reason) {
+      const { error } = await db
+        .from("reviews")
+        .update({
+          text: null,
+          salt: null,
+          status: "removed",
+          removed_reason: reason,
+        })
+        .eq("review", review)
+        .eq("status", "active");
+      if (error) throw new Error(`reviews remove: ${error.message}`);
+    },
+    getMeta: (account) => meta.get(account),
+    // update meta set description = null, status = 'removed', removed_reason = $2
+    // where account = $1 and status = 'active'
+    async removeMeta(account, reason) {
+      const { error } = await db
+        .from("meta")
+        .update({
+          description: null,
+          status: "removed",
+          removed_reason: reason,
+        })
+        .eq("account", account)
+        .eq("status", "active");
+      if (error) throw new Error(`meta remove: ${error.message}`);
+    },
+    photosOf: (owner) => photos.listByOwners([owner]),
+    // update photos set status = 'removed', storage_key = null, removed_reason = $4
+    // where owner = $1 and content_hash = $2 and position = $3 and status <> 'removed'
+    async removePhoto(owner, contentHash, position, reason) {
+      const { error } = await db
+        .from("photos")
+        .update({
+          status: "removed",
+          storage_key: null,
+          removed_reason: reason,
+        })
+        .eq("owner", owner)
+        .eq("content_hash", contentHash)
+        .eq("position", position)
+        .neq("status", "removed");
+      if (error) throw new Error(`photos remove: ${error.message}`);
     },
   };
 }

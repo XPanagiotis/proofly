@@ -23,12 +23,16 @@ export function memoryPhotoStore(): PhotoStore & { rows: PhotoRow[] } {
           });
     },
     async slotBySha(owner, position, sha256) {
-      return rows.filter(
-        (x) =>
-          x.owner === owner && x.position === position && x.sha256 === sha256
-      );
+      // Copies, as a database read would return: later changes do not show in them.
+      return rows
+        .filter(
+          (x) =>
+            x.owner === owner && x.position === position && x.sha256 === sha256
+        )
+        .map((x) => ({ ...x }));
     },
     async activate(owner, contentHash, position, key) {
+      let changed = false;
       for (const x of rows)
         if (
           x.owner === owner &&
@@ -38,7 +42,9 @@ export function memoryPhotoStore(): PhotoStore & { rows: PhotoRow[] } {
         ) {
           x.status = "active";
           x.storage_key = key;
+          changed = true;
         }
+      return changed;
     },
     async listByOwners(owners) {
       return rows.filter((x) => owners.includes(x.owner));
@@ -56,5 +62,8 @@ export function memoryStorage(): PhotoStorage & {
       if (!files.has(key)) files.set(key, bytes);
     },
     publicUrl: (key) => `https://cdn.test/photos/${key}`,
+    async remove(keys) {
+      for (const k of keys) files.delete(k);
+    },
   };
 }

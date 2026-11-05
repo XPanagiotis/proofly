@@ -36,13 +36,13 @@ export type PhotoStore = {
     position: number,
     sha256: string
   ): Promise<PhotoRow[]>;
-  /** Sets the row active with its file (only a pending row changes). */
+  /** Sets the row active with its file (only a pending row changes). True if a row changed. */
   activate(
     owner: string,
     contentHash: string,
     position: number,
     storageKey: string
-  ): Promise<void>;
+  ): Promise<boolean>;
   /** Rows of these owners, any status. */
   listByOwners(owners: string[]): Promise<PhotoRow[]>;
 };
@@ -51,6 +51,8 @@ export type PhotoStorage = {
   /** Uploads without overwriting. An object already at `key` counts as success. */
   upload(key: string, bytes: Uint8Array, type: PhotoType): Promise<void>;
   publicUrl(key: string): string;
+  /** Deletes these objects. A key with no object is not an error. */
+  remove(keys: string[]): Promise<void>;
 };
 
 /** Step 1, after the caller checked the whole hash with these sha256s. Idempotent. */
@@ -124,7 +126,12 @@ export async function putPhoto(
 
   const key = storageKey(owner, onchain, position, checked.type);
   await storage.upload(key, bytes, checked.type);
-  await store.activate(owner, onchain, position, key);
+  if (!(await store.activate(owner, onchain, position, key))) {
+    // A moderator removed the photo while its bytes were on their way: delete the file just
+    // uploaded, so nothing stays in the public bucket.
+    await storage.remove([key]);
+    return { status: "removed", stored: false };
+  }
   return { status: "active", stored: true };
 }
 
