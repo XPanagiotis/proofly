@@ -33,6 +33,11 @@
     "deny": [
       "Bash(npx tsx --env-file*)",
       "Bash(node --env-file*)",
+      "Bash(npm run dev)",
+      "Bash(npm run dev *)",
+      "Bash(npm run start)",
+      "Bash(npm run start *)",
+      "Bash(npx next *)",
       "Read(~/.config/solana/**)",
       "Read(**/*-keypair.json)",
       "Read(**/id.json)",
