@@ -8,7 +8,7 @@
 
 export const REVIEW_SALT_BYTES = 16;
 
-async function sha256(bytes: Uint8Array): Promise<Uint8Array> {
+export async function sha256(bytes: Uint8Array): Promise<Uint8Array> {
   // Copy into a fresh ArrayBuffer-backed view so digest() never sees a shared buffer.
   const digest = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes));
   return new Uint8Array(digest);
@@ -22,6 +22,11 @@ function concat(parts: Uint8Array[]): Uint8Array {
     offset += p.length;
   }
   return out;
+}
+
+/** SHA-256 of raw bytes (e.g. one photo) as lowercase hex. */
+export async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  return toHex(await sha256(bytes));
 }
 
 /** Core formula. `salt` is empty for metadata and 16 bytes for reviews. */
