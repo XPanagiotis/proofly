@@ -73,6 +73,9 @@ export function metaAfterPost(status: number | "network"): "done" | "drop" | "ke
   return "keep";
 }
 
+/** Fired on a 401 from POST /api/meta: the sign-in cookie expired; useIssuerAuth shows "Sign in". */
+export const SIGNED_OUT_EVENT = "proofly:signed-out";
+
 export async function sendMeta(
   e: MetaEntry
 ): Promise<{ result: "done" | "drop" | "keep"; error?: string }> {
@@ -85,6 +88,7 @@ export async function sendMeta(
       body: JSON.stringify({ description: e.description }),
     });
     status = res.status;
+    if (status === 401) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
     if (!res.ok)
       error = ((await res.json().catch(() => ({}))) as { error?: string })
         .error;

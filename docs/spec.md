@@ -246,7 +246,8 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 
 | Μέθοδος | Διαδρομή | Τι κάνει | Έλεγχοι | MoSCoW |
 | --- | --- | --- | --- | --- |
-| GET | `/api/auth` | Νέο nonce για το μήνυμα του SIWS, και το wallet του τρέχοντος cookie αν υπάρχει. Σβήνει τα ληγμένα nonces | Έως 20 ενεργά nonces ανά IP (5 λεπτά), αλλιώς 429 | Must |
+| GET | `/api/auth` | Νέο nonce για το μήνυμα του SIWS, μόνο στο κλικ «Sign in» και στα scripts, και το wallet του τρέχοντος cookie αν υπάρχει. Σβήνει τα ληγμένα nonces | Έως 20 ενεργά nonces ανά IP (5 λεπτά), αλλιώς 429 | Must |
+| GET | `/api/auth/me` | Ποιος είναι συνδεδεμένος, μόνο από το cookie: `{wallet, expiresAt}` αν το `proofly_auth` είναι έγκυρο, αλλιώς `{wallet: null}`, πάντα 200. Το καλούν οι σελίδες του εκδότη σε κάθε φόρτωση | Χωρίς βάση, nonce ή RPC· `Cache-Control: no-store` | Must |
 | POST | `/api/auth` | Σύνδεση με υπογραφή μηνύματος (Sign In With Solana), cookie 8 ωρών | Υπογραφή, nonce μίας χρήσης, λήξη 5 λεπτών | Must |
 | DELETE | `/api/auth` | Αποσύνδεση: σβήνει το cookie | — | Must |
 | GET | `/api/index` | Events, sessions και κριτικές από το blockchain, αποκωδικοποιημένα, με cache 10 δευτερολέπτων | — | Must |

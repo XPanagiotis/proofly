@@ -22,12 +22,12 @@ export function signAuthCookie(
   return `${payload}.${mac(secret, payload)}`;
 }
 
-/** The wallet in a valid, unexpired cookie, or null. */
-export function verifyAuthCookie(
+/** The wallet and expiry (ISO) of a valid, unexpired cookie, or null. */
+export function readAuthCookie(
   secret: string,
   value: string | undefined,
   nowMs = Date.now()
-): Address | null {
+): { wallet: Address; expiresAt: string } | null {
   if (!value) return null;
   const parts = value.split(".");
   if (parts.length !== 3) return null;
@@ -37,8 +37,18 @@ export function verifyAuthCookie(
   const given = Buffer.from(tag);
   if (given.length !== expected.length || !timingSafeEqual(given, expected))
     return null;
-  if (Number(expiryStr) * 1000 <= nowMs) return null;
-  return wallet;
+  const expiryMs = Number(expiryStr) * 1000;
+  if (expiryMs <= nowMs) return null;
+  return { wallet, expiresAt: new Date(expiryMs).toISOString() };
+}
+
+/** The wallet in a valid, unexpired cookie, or null. */
+export function verifyAuthCookie(
+  secret: string,
+  value: string | undefined,
+  nowMs = Date.now()
+): Address | null {
+  return readAuthCookie(secret, value, nowMs)?.wallet ?? null;
 }
 
 /** Attributes for the Set-Cookie header. `Secure` is off only on http://localhost. */
