@@ -32,6 +32,8 @@ export const CREDENTIAL_HOLDER_OFFSET = 72n;
 export const EVENT_ISSUER_OFFSET = 8n;
 export const SESSION_ISSUER_OFFSET = 40n;
 export const CREDENTIAL_SCOPE_OFFSET = 40n;
+/** Credential.issuer (spec: "Credential issuer @8"); the issuer page reads every credential with it. */
+export const CREDENTIAL_ISSUER_OFFSET = 8n;
 
 export async function fetchRawMany(
   rpc: ChainRpc,
@@ -200,4 +202,22 @@ export async function sessionCredentials(
     session
   );
   return list.filter((c) => c.scope === session);
+}
+
+/**
+ * Every credential an issuer issued, revoked ones included (memcmp issuer @8). For the issuer page:
+ * issued, revoked and revoked after a review. Event.issuer is @8 too, so the discriminator filter
+ * and the decode keep Events out.
+ */
+export async function issuerCredentials(
+  rpc: ChainRpc,
+  issuer: Address
+): Promise<CredentialAccount[]> {
+  const list = await programAccountsWith(
+    rpc,
+    "credential",
+    CREDENTIAL_ISSUER_OFFSET,
+    issuer
+  );
+  return list.filter((c) => c.issuer === issuer);
 }

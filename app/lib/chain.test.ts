@@ -27,6 +27,7 @@ import {
   type ChainRpc,
   credentialsOf,
   issuerCatalog,
+  issuerCredentials,
   sessionCredentials,
 } from "./chain";
 
@@ -150,3 +151,20 @@ test("credentialsOf (profile): Credential discriminator @0 + holder @72; foreign
   ]);
   assert.equal(list.length, 1);
 });
+
+test("issuerCredentials (issuer page): Credential discriminator @0 + issuer @8; an Event with the same issuer @8 is dropped", async () => {
+  const f = await fixtures();
+  const { rpc, calls } = fakeRpc([
+    { pubkey: await addr(), owner: REVIEWS_PROGRAM_ADDRESS, data: f.credential },
+    { pubkey: await addr(), owner: REVIEWS_PROGRAM_ADDRESS, data: f.eventAcc },
+    { pubkey: await addr(), owner: await addr(), data: f.credential },
+  ]);
+  const list = await issuerCredentials(rpc, f.issuer);
+  assert.deepEqual(calls[0], [
+    { memcmp: { offset: 0n, bytes: b58(CREDENTIAL_DISCRIMINATOR), encoding: "base58" } },
+    { memcmp: { offset: 8n, bytes: f.issuer, encoding: "base58" } },
+  ]);
+  assert.equal(list.length, 1);
+  assert.equal(list[0].issuer, f.issuer);
+});
+
