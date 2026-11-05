@@ -251,9 +251,10 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 | POST | `/api/auth` | Σύνδεση με υπογραφή μηνύματος (Sign In With Solana), cookie 8 ωρών | Υπογραφή, nonce μίας χρήσης, λήξη 5 λεπτών | Must |
 | DELETE | `/api/auth` | Αποσύνδεση: σβήνει το cookie | — | Must |
 | GET | `/api/index` | Events, sessions και κριτικές από το blockchain, αποκωδικοποιημένα, με cache 10 δευτερολέπτων | — | Must |
-| POST | `/api/meta/:account` | Περιγραφή και φωτογραφίες event ή session | Ο authority συνδεδεμένος · το `metadata_hash` ταιριάζει · ≤ 3 φωτογραφίες, ≤ 2 MB η καθεμία | Must (φωτογραφίες: Should) |
+| POST | `/api/meta/:account` | Περιγραφή και λίστα `photos` με τα sha256 των φωτογραφιών (έως 3) event ή session. Γράφει μία κράτηση `pending` ανά φωτογραφία | Ο authority συνδεδεμένος · το `metadata_hash` ταιριάζει με περιγραφή + λίστα | Must (φωτογραφίες: Should) |
 | GET | `/api/meta/:account` | Περιγραφή, URLs φωτογραφιών, κατάσταση | — | Must |
-| POST | `/api/reviews` | Αποθηκεύει `{review, text, salt, photos}` | Το `Review` υπάρχει, owner το program, το hash ταιριάζει. Αν σταλεί δύο φορές, το αποτέλεσμα είναι ίδιο (idempotent) | Must |
+| POST | `/api/reviews` | Αποθηκεύει `{review, text, salt, photos}`, όπου `photos` τα sha256 των φωτογραφιών (έως 3). Γράφει μία κράτηση `pending` ανά φωτογραφία | Το `Review` υπάρχει, owner το program, το hash ταιριάζει. Αν σταλεί δύο φορές, το αποτέλεσμα είναι ίδιο (idempotent) | Must |
+| PUT | `/api/photos/:owner/:position` | Τα bytes μίας φωτογραφίας (JPEG ή WebP). Μία ανά request, γιατί μια Vercel Function δέχεται έως 4,5 MB | Με αυτή τη σειρά: ≤ 2 MB και όσο διαβάζεται το body (413) · τύπος από τα magic bytes, χωρίς EXIF ή XMP (400) · sha256 ίσο με κράτηση της θέσης στη βάση (422) · μόνο τότε μία ανάγνωση RPC: η κράτηση ανήκει στο τρέχον on-chain hash του owner (409). Χωρίς σύνδεση: η κράτηση δεσμεύει τα bytes. Idempotent | Should |
 | GET | `/api/reviews?event=…` ή `?session=…` | Κείμενα, salts, φωτογραφίες και κατάσταση | — | Must |
 | GET | `/api/claim-signer` | `{address, low}`: το public key του claim signer του server, για το «Turn on QR claims», και αν το υπόλοιπό του είναι κάτω από 0,5 SOL. Το secret key δεν φεύγει ποτέ από τον server | — | Must |
 | GET | `/api/sessions/:session/qr` | Ο τρέχων κωδικός του QR | Ο authority του session συνδεδεμένος · claim signer ενεργός | Must |
@@ -269,17 +270,18 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 ### Δεδομένα (Supabase)
 
 - `meta`: account (PK, primary key: το μοναδικό κλειδί της γραμμής), kind (event, session), description, status, removed\_reason
-- `photos`: id, owner (event, session ή review), **content\_hash**, storage\_key, sha256, position, status, **removed\_reason**. **Μοναδικό: (owner, content\_hash, position).**
+- `photos`: id, owner (event, session ή review), **content\_hash**, storage\_key, sha256, position, status (**pending**, active, removed), **removed\_reason**. **Μοναδικό: (owner, content\_hash, position).**
 - `reviews`: review (PK), session, event, author, **content\_hash**, text, salt, status, removed\_reason, created\_at
 - `claims`: **id (PK)**, session, wallet, ip, tx\_signature, topped\_up, created\_at. Από εδώ βγαίνουν και τα rate limits.
 - **`auth_nonces`**: nonce (PK), expires\_at, used\_at, **ip**. Τα nonces του `/api/auth` ζουν στη βάση, γιατί στο Vercel κάθε instance έχει δική του μνήμη.
-- Οι φωτογραφίες ζουν στο Supabase Storage (bucket `photos`, δημόσιο για ανάγνωση, ≤ 2 MB, JPEG ή WebP), όχι μέσα στη βάση.
+- Οι φωτογραφίες ζουν στο Supabase Storage (bucket `photos`, δημόσιο για ανάγνωση, ≤ 2 MB, JPEG ή WebP), όχι μέσα στη βάση. Key `<owner>/<content_hash>/<position>.jpg`, χωρίς αντικατάσταση, με `cache-control: max-age=300`: ένα CDN ή ένας browser μπορεί να κρατάει αντίγραφο μέχρι να λήξει, άρα μια αφαίρεση φτάνει παντού μέσα σε 5 λεπτά.
 
 Προσθήκες σε σχέση με την αρχική λίστα (σε έντονα), και γιατί:
 
 - **`reviews.content_hash`:** το PDA `["review", session, author]` μένει ίδιο μετά από `close_review` και νέα κριτική (Α5), άρα το `review` δεν είναι μοναδικό στον χρόνο. Το `POST /api/reviews` γράφει ή αντικαθιστά τη γραμμή μόνο αν κείμενο + salt (+ φωτογραφίες) δίνουν το **τρέχον** on-chain `content_hash`. Αν η γραμμή έχει ήδη αυτό το hash, δεν αλλάζει τίποτα (idempotent). Το κείμενο εμφανίζεται μόνο όταν το `content_hash` της γραμμής είναι ίσο με το on-chain. Μια αντικατάσταση ξεκινάει με `status` active, γιατί είναι νέο περιεχόμενο.
 - **`photos.content_hash`:** το hash on-chain στο οποίο ανήκει η φωτογραφία: `metadata_hash` για event και session, `content_hash` για κριτική. Μια φωτογραφία εμφανίζεται μόνο όταν αυτό είναι ίσο με το τρέχον on-chain hash του owner. Έτσι οι φωτογραφίες μιας νέας κριτικής μπαίνουν δίπλα στις παλιές χωρίς σύγκρουση στο μοναδικό κλειδί, και οι παλιές απλώς παύουν να εμφανίζονται, χωρίς transaction ανάμεσα σε πολλές κλήσεις.
 - **`photos.removed_reason`:** η αφαίρεση φωτογραφίας από moderator γίνεται «με λόγο» (ροή ΣΤ), όπως στα κείμενα.
+- **`photos.status = pending`** (migration 0003, Φάση 3β): κράτηση χωρίς αρχείο, με `storage_key` κενό. Τη γράφει το POST αφού ελέγξει όλο το hash με τη λίστα των sha256. Το `PUT /api/photos` τη γεμίζει και τη γυρίζει σε `active`. Μια φωτογραφία που δεν ανέβηκε ποτέ φαίνεται ως «Photo not uploaded»: στην επαλήθευση, το δηλωμένο sha256 μπαίνει στη θέση της, οπότε το κείμενο επαληθεύεται και μόνο εκείνη η φωτογραφία παίρνει ⚠.
 - **`claims.id`:** η αρχική λίστα δεν είχε κλειδί. Μία γραμμή ανά προσπάθεια claim, οπότε το `tx_signature` μπορεί να είναι κενό.
 - **`auth_nonces`:** «μίας χρήσης, λήξη 5 λεπτών» σε όλα τα instances. Η κατανάλωση είναι ένα `UPDATE … SET used_at = now() WHERE nonce = … AND used_at IS NULL AND expires_at > now()`: αν δεν επιστρέψει γραμμή, το nonce απορρίπτεται.
 - **`auth_nonces.ip`** (migration 0002): για το όριο του `GET /api/auth` ανά IP. Το ίδιο request σβήνει πρώτα τα ληγμένα nonces, οπότε ο πίνακας δεν μεγαλώνει.
