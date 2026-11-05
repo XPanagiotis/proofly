@@ -73,7 +73,7 @@ function WithdrawButton({ review }: { review: ReviewView }) {
     return (
       <button
         type="button"
-        className="btn danger small"
+        className="btn small"
         onClick={() => setConfirming(true)}
       >
         Withdraw

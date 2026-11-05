@@ -260,9 +260,12 @@
     font: 400 12px/1.4 var(--font-mono);
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: var(--accent-soft-text); /* a link, not a check: cyan is only for what was verified */
+    color: var(--text-muted);
     padding-block: 12px;
     margin-block: -12px;
+  }
+  .back:hover {
+    color: var(--text);
   }
   .scr-head {
     display: flex;
