@@ -16,7 +16,8 @@ export { MAX_DESCRIPTION_CHARS, charCount } from "../text";
 export type MetaRow = {
   account: string;
   kind: "event" | "session";
-  description: string;
+  /** null once a moderator removed it (migration 0004). */
+  description: string | null;
   status: "active" | "removed";
   removed_reason: string | null;
 };
@@ -25,7 +26,7 @@ export type MetaStore = {
   get(account: string): Promise<MetaRow | null>;
   /** Inserts the row; does nothing if a row for the account already exists. */
   insertIfAbsent(
-    row: Pick<MetaRow, "account" | "kind" | "description">
+    row: Pick<MetaRow, "account" | "kind"> & { description: string }
   ): Promise<void>;
 };
 
