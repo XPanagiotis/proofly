@@ -2,8 +2,11 @@
 // "Verify" on a review: every account is read straight from the RPC (not the /api/index cache),
 // then app/lib/verify.ts recomputes the fingerprint (with the photo bytes downloaded and hashed
 // here) and checks the chain step by step. Runs only while the panel is open.
+// The tamper switch (F31) changes one letter of this panel's copy of the text before the hash: it
+// re-runs only the check, not the RPC reads, and nothing leaves the browser.
 
 import Link from "next/link";
+import { useState } from "react";
 import useSWR from "swr";
 import type { Address } from "@solana/kit";
 import { findCredentialPda, findReviewPda } from "../generated/reviews";
@@ -11,7 +14,8 @@ import { tryDecode } from "../lib/accounts";
 import { fetchRawMany, readDecoded } from "../lib/chain";
 import { useRpc } from "../lib/client/api";
 import type { ReviewView } from "../lib/server/reviews";
-import { type Step, verifyReview } from "../lib/verify";
+import { tamperOneLetter } from "../lib/tamper";
+import { type Step, type VerifyInput, verifyReview } from "../lib/verify";
 import { fetchPhotoInputs } from "../lib/client/photo-fetch";
 import { ExplorerLink, Icon } from "./ui";
 
@@ -66,7 +70,12 @@ function StepRow({ step }: { step: Step }) {
 
 export function VerifyPanel({ review }: { review: ReviewView }) {
   const rpc = useRpc();
-  const { data, error } = useSWR(
+  const [tamper, setTamper] = useState(false);
+  const canTamper = review.status === "active" && review.text !== null;
+  const tampered =
+    tamper && canTamper ? tamperOneLetter(review.text!) : null;
+  // 1. The accounts (RPC) and the photo bytes, once per open panel.
+  const input = useSWR(
     ["verify", review.address, review.contentHash, review.status],
     async () => {
       const address = review.address as Address;
@@ -77,7 +86,7 @@ export function VerifyPanel({ review }: { review: ReviewView }) {
       };
       const r = await readDecoded(rpc, address, "review");
       if (!r)
-        return verifyReview({
+        return {
           reviewAddress: address,
           expectedReviewPda: null,
           review: null,
@@ -87,7 +96,7 @@ export function VerifyPanel({ review }: { review: ReviewView }) {
           event: null,
           issuer: null,
           content,
-        });
+        } satisfies VerifyInput;
       const [[reviewPda], [credPda], [sRaw, cRaw, eRaw]] = await Promise.all([
         findReviewPda({ session: r.session, author: r.author }),
         findCredentialPda({ session: r.session, holder: r.author }),
@@ -97,7 +106,7 @@ export function VerifyPanel({ review }: { review: ReviewView }) {
       const issuer = session
         ? await readDecoded(rpc, session.issuer, "issuer")
         : null;
-      return verifyReview({
+      return {
         reviewAddress: address,
         expectedReviewPda: reviewPda,
         review: r,
@@ -107,15 +116,34 @@ export function VerifyPanel({ review }: { review: ReviewView }) {
         event: tryDecode(eRaw, "event"),
         issuer,
         content,
-      });
+      } satisfies VerifyInput;
     },
     { revalidateOnFocus: false }
   );
+  // 2. The check, again whenever the switch flips: no new RPC read.
+  const steps = useSWR(
+    input.data
+      ? ["verify-steps", review.address, review.contentHash, review.status, tampered?.text ?? null]
+      : null,
+    () =>
+      verifyReview(
+        tampered
+          ? {
+              ...input.data!,
+              content: { ...input.data!.content, text: tampered.text },
+            }
+          : input.data!
+      ),
+    { revalidateOnFocus: false, keepPreviousData: true }
+  );
+  const data = steps.data;
+  const error = input.error ?? steps.error;
 
   return (
     <div className="verify" aria-live="polite">
       <div className="verify-head">
         <span>Verify · read from RPC</span>
+        {tampered && <span className="badge warn">Simulation</span>}
         {data && (
           <span
             className={data.some((s) => s.state === "bad") ? "fail" : "pass"}
@@ -140,6 +168,35 @@ export function VerifyPanel({ review }: { review: ReviewView }) {
         <ExplorerLink path={`/address/${review.address}`}>
           explorer.solana.com ↗
         </ExplorerLink>
+      )}
+      {data && canTamper && (
+        <div className="tamper">
+          <label>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={tamper}
+              onChange={(e) => setTamper(e.target.checked)}
+            />
+            <span>Simulate a server that changed one letter</span>
+          </label>
+          {tampered && (
+            <p className="tamper-note">
+              <span className="badge warn">Simulation</span> Only this
+              panel&apos;s copy changed, in your browser, before the hash:{" "}
+              {tampered.from ? (
+                <>
+                  letter {tampered.at + 1}, &ldquo;{tampered.from}&rdquo; →
+                  &ldquo;{tampered.to}&rdquo;
+                </>
+              ) : (
+                <>a &ldquo;.&rdquo; added at the end</>
+              )}
+              . Nothing was sent to the server or to Solana. Turn it off to
+              check the real text.
+            </p>
+          )}
+        </div>
       )}
       {data && (
         <p className="muted small">

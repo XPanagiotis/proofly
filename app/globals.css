@@ -671,6 +671,37 @@
     text-underline-offset: 3px;
   }
 
+  /* tamper switch (F31): a simulation, in the browser only; off by default */
+  .tamper {
+    border-top: 1px solid var(--line);
+    padding-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .tamper label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    cursor: pointer;
+    color: var(--text-muted);
+  }
+  .tamper input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+    flex: none;
+  }
+  .tamper-note {
+    margin: 0;
+    color: var(--warn-text);
+    line-height: 1.5;
+  }
+  .tamper-note .badge {
+    margin-right: 4px;
+  }
+
   /* verify panel: inside the review card, sunken, mono */
   .verify {
     margin: 4px -14px -14px;
@@ -691,6 +722,9 @@
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--text-muted);
+  }
+  .verify-head .badge {
+    margin-left: auto;
   }
   .verify-head .pass {
     color: var(--verified);
