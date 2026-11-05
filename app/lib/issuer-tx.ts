@@ -12,7 +12,19 @@ import {
   getInitIssuerInstructionAsync,
   getSetClaimSignerInstruction,
 } from "../generated/reviews";
-import { metadataHash } from "./hash";
+import { contentHashFromDigests, fromHex } from "./hash";
+
+/** metadata_hash of a description with its photos (sha256 hex, in order): no salt. */
+export function metaHashWithPhotos(
+  description: string,
+  photos: string[] = []
+): Promise<Uint8Array> {
+  return contentHashFromDigests(
+    new Uint8Array(0),
+    description,
+    photos.map(fromHex)
+  );
+}
 import type { EventForm, SessionValues } from "./issuer-forms";
 
 export async function issuerAddress(creator: Address): Promise<Address> {
@@ -52,6 +64,8 @@ export async function newEventIxs(input: {
   authority: TransactionSigner;
   eventId: bigint;
   form: EventForm;
+  /** sha256 hex of the event's photos, in order. */
+  photos?: string[];
   session: SessionValues | null;
 }): Promise<NewEvent> {
   const { issuer, authority, eventId, form } = input;
@@ -66,7 +80,7 @@ export async function newEventIxs(input: {
       eventId,
       kind: EventKind[form.kind],
       name: form.name,
-      metadataHash: await metadataHash(form.description),
+      metadataHash: await metaHashWithPhotos(form.description, input.photos),
       recurring: form.recurring,
     }),
   ];
@@ -91,6 +105,8 @@ export async function newSessionIxs(input: {
   authority: TransactionSigner;
   sessionId: bigint;
   values: SessionValues;
+  /** sha256 hex of the session's own photos, in order. */
+  photos?: string[];
 }): Promise<{ session: Address; instructions: Instruction[] }> {
   const { issuer, event, authority, sessionId, values: v } = input;
   const [session] = await findSessionPda({ event, sessionId });
@@ -105,7 +121,7 @@ export async function newSessionIxs(input: {
         sessionId,
         startsAt: BigInt(v.startsAt),
         place: v.place,
-        metadataHash: await metadataHash(v.description),
+        metadataHash: await metaHashWithPhotos(v.description, input.photos),
         claimStart: BigInt(v.claimStart),
         claimEnd: BigInt(v.claimEnd),
         maxParticipants: v.maxParticipants,

@@ -14,7 +14,7 @@ import {
   getCreateEventInstructionDataDecoder,
   getCreateSessionInstructionDataDecoder,
 } from "../generated/reviews";
-import { metadataHash, toHex } from "./hash";
+import { metadataHash, sha256Hex, toHex } from "./hash";
 import {
   type SessionForm,
   byteLen,
@@ -167,4 +167,27 @@ test("recurring event: only create_event; an empty session description hashes as
   const se = getCreateSessionInstructionDataDecoder().decode(data(s.instructions[0]));
   assert.equal(se.sessionId, 2n);
   assert.equal(toHex(new Uint8Array(se.metadataHash)), toHex(await metadataHash("")));
+});
+
+test("event and session with photos: metadata_hash = metadataHash(text, photo bytes); without photos unchanged", async () => {
+  const authority = await generateKeyPairSigner();
+  const issuer = await issuerAddress(authority.address);
+  const bytes = ["p1", "p2"].map((p) => new TextEncoder().encode(p));
+  const photos = await Promise.all(bytes.map(sha256Hex));
+  const r = await newEventIxs({
+    issuer,
+    authority,
+    eventId: 4n,
+    form: { name: "Photo day", kind: "Meetup", description: "Event text", recurring: true },
+    photos,
+    session: null,
+  });
+  const ev = getCreateEventInstructionDataDecoder().decode(data(r.instructions[0]));
+  assert.equal(toHex(new Uint8Array(ev.metadataHash)), toHex(await metadataHash("Event text", bytes)));
+  const parsed = parseSessionForm(form());
+  assert.ok(parsed.ok);
+  if (!parsed.ok) return;
+  const s = await newSessionIxs({ issuer, event: r.event, authority, sessionId: 1n, values: parsed.values, photos: [photos[1]] });
+  const se = getCreateSessionInstructionDataDecoder().decode(data(s.instructions[0]));
+  assert.equal(toHex(new Uint8Array(se.metadataHash)), toHex(await metadataHash("", [bytes[1]])));
 });

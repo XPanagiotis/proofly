@@ -1,9 +1,10 @@
 "use client";
 // Forms of the issuer dashboard: "Become an issuer", "New event", "Add session". Each one builds
-// its instructions (app/lib/issuer-tx.ts), queues the descriptions in the meta outbox before the
-// transaction, and asks the wallet for one approval. The program re-checks every limit.
+// its instructions (app/lib/issuer-tx.ts), saves the photos in IndexedDB and queues the descriptions
+// in the meta outbox before the transaction, and asks the wallet for one approval. The program
+// re-checks every limit.
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import type { Address, TransactionSigner } from "@solana/kit";
 import {
@@ -33,6 +34,22 @@ import {
 import { useSendTransaction } from "../../lib/hooks/use-send-transaction";
 import { getExplorerUrl } from "../../lib/explorer";
 import { ExplorerLink } from "../ui";
+import { type PickedPhoto, PhotoPicker } from "../photo-picker";
+import { savePhotos, uploadPhotos } from "../../lib/client/photo-outbox";
+
+/**
+ * Before the transaction: the photo bytes go to IndexedDB. If this browser cannot keep them, the
+ * transaction is not sent (once the fingerprint is on-chain, lost photos can never be uploaded).
+ */
+async function keepPhotos(owner: Address, photos: PickedPhoto[]) {
+  try {
+    await savePhotos(owner, photos);
+  } catch {
+    throw new Error(
+      "This browser could not keep the photos safely (IndexedDB). Nothing was sent. Remove the photos or use another browser."
+    );
+  }
+}
 
 function Errors({ list }: { list: string[] }) {
   if (!list.length) return null;
@@ -63,16 +80,35 @@ function Chars({ value }: { value: string }) {
   );
 }
 
-/** Sends a description to the server after its transaction; a failure stays in the outbox. */
-async function uploadMeta(account: Address, description: string) {
-  if (!description) return;
+/**
+ * Sends a description and its sha256 list after the transaction, then the photo bytes. A failure
+ * stays in the outbox (text) or in IndexedDB (photos) and is sent again automatically.
+ */
+async function uploadMeta(account: Address, description: string, photos = 0) {
+  if (!description && !photos) return;
   const r = await sendMetaWithRetry(account);
-  if (r.result === "keep")
+  if (r.result === "keep") {
     toast.message(
-      "The description is saved in this browser and will be sent again automatically."
+      photos
+        ? "The description and photos are saved in this browser and will be sent again automatically."
+        : "The description is saved in this browser and will be sent again automatically."
     );
-  else if (r.result === "drop")
+    return;
+  }
+  if (r.result === "drop") {
     toast.error(`The server refused the description: ${r.error ?? ""}`);
+    return;
+  }
+  if (!photos) return;
+  const p = await uploadPhotos(account);
+  if (p.kept)
+    toast.message(
+      `${p.kept} photo${p.kept > 1 ? "s are" : " is"} saved in this browser and will be sent again automatically.`
+    );
+  if (p.dropped)
+    toast.error(
+      `The server refused ${p.dropped} photo${p.dropped > 1 ? "s" : ""}: ${p.error ?? ""}`
+    );
 }
 
 export function BecomeIssuer({
@@ -108,8 +144,7 @@ export function BecomeIssuer({
         <h2>Become an issuer</h2>
         <p className="sub">
           One transaction creates your Issuer account on Solana (init_issuer).
-          Your wallet stays its only authority. Deposit about 0.0015 devnet
-          SOL.
+          Your wallet stays its only authority. Deposit about 0.0015 devnet SOL.
         </p>
       </div>
       <div className="field">
@@ -256,6 +291,9 @@ export function NewEvent({
   const [sf, setSf] = useState<SessionForm>(() => newSessionForm(Date.now()));
   const [errors, setErrors] = useState<string[]>([]);
   const [done, setDone] = useState<string | null>(null);
+  const [photos, setPhotos] = useState<PickedPhoto[]>([]);
+  const [resizing, setResizing] = useState(false);
+  const onBusy = useCallback((b: boolean) => setResizing(b), []);
 
   async function submit() {
     const errs = eventFormErrors(ev);
@@ -271,10 +309,16 @@ export function NewEvent({
         authority: signer,
         eventId,
         form: ev,
+        photos: photos.map((p) => p.sha256),
         session: parsed && parsed.ok ? parsed.values : null,
       });
-      // Before the transaction: the descriptions must survive a closed tab.
-      queueMeta(built.event, ev.description);
+      // Before the transaction: descriptions and photos must survive a closed tab.
+      await keepPhotos(built.event, photos);
+      queueMeta(
+        built.event,
+        ev.description,
+        photos.map((p) => p.sha256)
+      );
       queued = [built.event];
       if (built.session && parsed?.ok) {
         queueMeta(built.session, parsed.values.description);
@@ -282,7 +326,7 @@ export function NewEvent({
       }
       const sig = await send({ instructions: built.instructions });
       setDone(sig);
-      await uploadMeta(built.event, ev.description);
+      await uploadMeta(built.event, ev.description, photos.length);
       if (built.session && parsed?.ok)
         await uploadMeta(built.session, parsed.values.description);
       toast.success(
@@ -351,7 +395,9 @@ export function NewEvent({
               aria-labelledby="ne-rec-l"
               onChange={(e) => setEv({ ...ev, recurring: e.target.checked })}
             />
-            <span>{ev.recurring ? "Yes, several sessions" : "No, one session"}</span>
+            <span>
+              {ev.recurring ? "Yes, several sessions" : "No, one session"}
+            </span>
           </label>
         </div>
       </div>
@@ -368,9 +414,17 @@ export function NewEvent({
         />
         <Chars value={ev.description} />
         <span className="small muted">
-          Only its fingerprint goes on-chain, and it can&apos;t be changed later.
+          Only its fingerprint goes on-chain, and it can&apos;t be changed
+          later.
         </span>
       </div>
+      <PhotoPicker
+        id="ne-photos"
+        value={photos}
+        onChange={setPhotos}
+        onBusy={onBusy}
+        disabled={isSending}
+      />
       {!ev.recurring && <SessionFields idp="ne" form={sf} setForm={setSf} />}
       <Errors list={errors} />
       {done && (
@@ -382,10 +436,14 @@ export function NewEvent({
         <button
           type="button"
           className="btn primary"
-          disabled={isSending}
+          disabled={isSending || resizing}
           onClick={submit}
         >
-          {isSending ? "Waiting for the wallet…" : "Sign and create event"}
+          {isSending
+            ? "Waiting for the wallet…"
+            : resizing
+              ? "Resizing photos…"
+              : "Sign and create event"}
         </button>
         <button type="button" className="btn" onClick={onCancel}>
           Cancel
@@ -415,6 +473,9 @@ export function AddSession({
   const { send, isSending } = useSendTransaction();
   const [sf, setSf] = useState<SessionForm>(() => newSessionForm(Date.now()));
   const [errors, setErrors] = useState<string[]>([]);
+  const [photos, setPhotos] = useState<PickedPhoto[]>([]);
+  const [resizing, setResizing] = useState(false);
+  const onBusy = useCallback((b: boolean) => setResizing(b), []);
 
   async function submit() {
     const parsed = parseSessionForm(sf);
@@ -431,11 +492,17 @@ export function AddSession({
         authority: signer,
         sessionId: await nextSessionId(),
         values: parsed.values,
+        photos: photos.map((p) => p.sha256),
       });
-      queueMeta(built.session, parsed.values.description);
       queued = built.session;
+      await keepPhotos(built.session, photos);
+      queueMeta(
+        built.session,
+        parsed.values.description,
+        photos.map((p) => p.sha256)
+      );
       await send({ instructions: built.instructions });
-      await uploadMeta(built.session, parsed.values.description);
+      await uploadMeta(built.session, parsed.values.description, photos.length);
       toast.success("Session added.");
       onDone();
     } catch (e) {
@@ -466,18 +533,30 @@ export function AddSession({
         />
         <Chars value={sf.description} />
         <span className="small muted">
-          Empty: the session page shows the event&apos;s description.
+          Empty, with no photos: the session page shows the event&apos;s
+          description and photos.
         </span>
       </div>
+      <PhotoPicker
+        id="as-photos"
+        value={photos}
+        onChange={setPhotos}
+        onBusy={onBusy}
+        disabled={isSending}
+      />
       <Errors list={errors} />
       <div className="row">
         <button
           type="button"
           className="btn primary"
-          disabled={isSending}
+          disabled={isSending || resizing}
           onClick={submit}
         >
-          {isSending ? "Waiting for the wallet…" : "Sign and add session"}
+          {isSending
+            ? "Waiting for the wallet…"
+            : resizing
+              ? "Resizing photos…"
+              : "Sign and add session"}
         </button>
         <button type="button" className="btn" onClick={onCancel}>
           Cancel

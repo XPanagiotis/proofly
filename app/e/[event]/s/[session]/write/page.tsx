@@ -1,9 +1,10 @@
 "use client";
-// Flow Δ: rating + text → salt and fingerprint in this browser → the wallet signs
-// write_review(content_hash, rating) → text + salt go to the server. Text and salt sit in the
-// outbox (localStorage) from before the transaction until the server accepts them.
+// Flow Δ: rating + text + up to 3 photos → salt and fingerprint in this browser → the wallet signs
+// write_review(content_hash, rating) → text + salt + photo sha256s go to the server, then the photo
+// bytes. Text and salt sit in the outbox (localStorage), the photo bytes in IndexedDB, from before
+// the transaction until the server accepts them.
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
@@ -14,7 +15,12 @@ import {
   findReviewPda,
   getWriteReviewInstructionAsync,
 } from "../../../../../generated/reviews";
-import { newReviewSalt, reviewHash, toHex } from "../../../../../lib/hash";
+import {
+  contentHashFromDigests,
+  fromHex,
+  newReviewSalt,
+  toHex,
+} from "../../../../../lib/hash";
 import { MAX_REVIEW_CHARS, charCount } from "../../../../../lib/text";
 import { useWallet } from "../../../../../lib/wallet/context";
 import { useSendTransaction } from "../../../../../lib/hooks/use-send-transaction";
@@ -38,6 +44,14 @@ import {
 import type { OutboxEntry } from "../../../../../lib/outbox";
 import { ReviewGate } from "../../../../../components/review-gate";
 import {
+  type PickedPhoto,
+  PhotoPicker,
+} from "../../../../../components/photo-picker";
+import {
+  savePhotos,
+  uploadPhotos,
+} from "../../../../../lib/client/photo-outbox";
+import {
   Back,
   ExplorerLink,
   Icon,
@@ -50,6 +64,7 @@ type Done = {
   stored: "yes" | "retrying" | "failed";
   error?: string;
   review: string;
+  photos: { total: number; done: number; kept: number; dropped: number };
 };
 
 export default function WritePage() {
@@ -66,6 +81,9 @@ export default function WritePage() {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [done, setDone] = useState<Done | null>(null);
+  const [photos, setPhotos] = useState<PickedPhoto[]>([]);
+  const [resizing, setResizing] = useState(false);
+  const onBusy = useCallback((b: boolean) => setResizing(b), []);
 
   if (index.error && !index.data) return <LoadError error={index.error} />;
   if (!index.data) return <Loading what="session" />;
@@ -113,6 +131,15 @@ export default function WritePage() {
               The server refused the text: {done.error}
             </span>
           )}
+          {done.photos.total > 0 && done.stored === "yes" && (
+            <span className={`small${done.photos.dropped ? " bad" : ""}`}>
+              Photos: {done.photos.done} of {done.photos.total} uploaded.
+              {done.photos.kept > 0 &&
+                " The rest stay in this browser and are sent again automatically."}
+              {done.photos.dropped > 0 &&
+                ` The server refused ${done.photos.dropped}.`}
+            </span>
+          )}
           <Link className="btn primary" href={back}>
             See your review
           </Link>
@@ -158,11 +185,17 @@ export default function WritePage() {
         event: event.address,
         rating,
         text,
+        photos,
         send,
         onStep: setBusy,
       });
       setBusy("Sending the text to the server…");
       const { result, error } = await sendEntry(signature.entry);
+      let up = { done: 0, kept: photos.length, dropped: 0 };
+      if (result === "done" && photos.length) {
+        setBusy("Uploading the photos…");
+        up = await uploadPhotos(signature.entry.review);
+      }
       void mutate((k) => typeof k === "string" && k.startsWith("/api/"));
       setDone({
         signature: signature.signature,
@@ -170,6 +203,7 @@ export default function WritePage() {
         stored:
           result === "done" ? "yes" : result === "keep" ? "retrying" : "failed",
         error,
+        photos: { total: photos.length, ...up },
       });
     } catch (e) {
       toast.error(parseTransactionError(e));
@@ -228,6 +262,13 @@ export default function WritePage() {
           {count} / {MAX_REVIEW_CHARS}
         </span>
       </div>
+      <PhotoPicker
+        id="rphotos"
+        value={photos}
+        onChange={setPhotos}
+        onBusy={onBusy}
+        disabled={!!busy || isSending}
+      />
       <div className="where">
         <div>
           <span className="lbl">On Solana</span>
@@ -238,7 +279,10 @@ export default function WritePage() {
         </div>
         <div>
           <span className="lbl">On the server</span>
-          <span>The text and a random salt. Can be removed.</span>
+          <span>
+            The text, a random salt
+            {photos.length ? " and the photos" : ""}. Can be removed.
+          </span>
         </div>
       </div>
       <p className="muted small">
@@ -248,10 +292,10 @@ export default function WritePage() {
       <button
         type="button"
         className="btn primary wide"
-        disabled={!rating || tooLong || !!busy || isSending}
+        disabled={!rating || tooLong || !!busy || isSending || resizing}
         onClick={submit}
       >
-        {busy ?? "Sign and publish"}
+        {busy ?? (resizing ? "Resizing photos…" : "Sign and publish")}
       </button>
       {!rating && <p className="muted small">Pick a rating to continue.</p>}
     </div>
@@ -266,6 +310,7 @@ async function publish(a: {
   event: string;
   rating: number;
   text: string;
+  photos: PickedPhoto[];
   send: (x: { instructions: readonly Instruction[] }) => Promise<string>;
   onStep: (s: string) => void;
 }): Promise<{ signature: string; entry: OutboxEntry }> {
@@ -275,14 +320,16 @@ async function publish(a: {
     findReviewPda({ session: a.session.address, author: a.me }),
     findCredentialPda({ session: a.session.address, holder: a.me }),
   ]);
+  const shas = a.photos.map((p) => p.sha256);
   const entry = {
     review: reviewPda,
     text: a.text,
     salt: saltHex,
+    photos: shas,
     at: Date.now(),
   };
   a.onStep("Computing the fingerprint…");
-  const hash = await reviewHash(salt, a.text);
+  const hash = await contentHashFromDigests(salt, a.text, shas.map(fromHex));
   const ix = await getWriteReviewInstructionAsync({
     issuer: a.session.issuer,
     session: a.session.address,
@@ -290,7 +337,17 @@ async function publish(a: {
     contentHash: hash,
     rating: a.rating,
   });
-  queueReviewText(entry); // before signing: the text must survive a closed tab
+  // Before signing: text and photos must survive a closed tab. If this browser cannot keep the
+  // photos, nothing is signed: once content_hash is on-chain they could never be uploaded.
+  if (a.photos.length)
+    try {
+      await savePhotos(reviewPda, a.photos);
+    } catch {
+      throw new Error(
+        "This browser could not keep the photos safely (IndexedDB). Nothing was signed. Remove the photos or use another browser."
+      );
+    }
+  queueReviewText(entry);
   let signature: string;
   try {
     a.onStep("Approve the transaction in your wallet…");
@@ -315,7 +372,14 @@ async function publish(a: {
       text: a.text,
       salt: saltHex,
       removedReason: null,
-      photos: [],
+      // Local previews until the server list catches up (2 minutes at most).
+      photos: a.photos.map((p, position) => ({
+        position,
+        sha256: p.sha256,
+        status: "active" as const,
+        url: p.preview,
+        removedReason: null,
+      })),
     },
   });
   return { signature, entry };

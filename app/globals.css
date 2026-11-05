@@ -1154,6 +1154,79 @@
     }
   }
 
+  /* photo picker (New event, Add session, review form) */
+  .pick-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .pick {
+    position: relative;
+    aspect-ratio: 1;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-tile);
+    background: var(--surface-sunken);
+    overflow: hidden;
+  }
+  .pick img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .pick-busy {
+    display: grid;
+    place-items: center;
+    font: 400 11px/1 var(--font-mono);
+    color: var(--text-muted);
+  }
+  .pick-meta {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 6px;
+    background: var(--surface-sunken);
+    border-top: 1px solid var(--line);
+    font: 400 11px/1.2 var(--font-mono);
+    color: var(--text-muted);
+  }
+  .pick-x {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: 6px;
+    background: none;
+    border: 0;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .pick-x span {
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--radius-chip);
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    font-size: 16px;
+    line-height: 1;
+  }
+  .pick-x:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
   /* tablet: content max 720px, explore in 2 columns */
   @media (min-width: 768px) {
     .shell {
