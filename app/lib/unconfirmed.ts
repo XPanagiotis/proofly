@@ -50,6 +50,31 @@ export function lastValidBlockHeightOf(err: unknown): bigint | null {
   return best;
 }
 
+/**
+ * The wallet refused to sign (the user pressed Cancel): nothing was signed, so nothing can land and
+ * the queued entry can go at once. Wallet Standard / Phantom: code 4001 or "User rejected …".
+ * Looks through `cause` and kit's failed plan result (its `error`).
+ */
+export function isWalletRejection(err: unknown): boolean {
+  const seen = new Set<unknown>();
+  const visit = (v: unknown, depth: number): boolean => {
+    if (!isObj(v) || seen.has(v) || depth > 12) return false;
+    seen.add(v);
+    if (v.code === 4001) return true;
+    if (typeof v.message === "string" && /user rejected/i.test(v.message))
+      return true;
+    const ctx = isObj(v.context) ? v.context : undefined;
+    const plans = Array.isArray(v.plans) ? v.plans : [];
+    return (
+      visit(v.cause, depth + 1) ||
+      visit(v.error, depth + 1) ||
+      (ctx ? visit(ctx.transactionPlanResult, depth + 1) : false) ||
+      plans.some((p) => visit(p, depth + 1))
+    );
+  };
+  return visit(err, 0);
+}
+
 export function unconfirmedFrom(err: unknown, now: number): Unconfirmed {
   const h = lastValidBlockHeightOf(err);
   return h === null ? { since: now } : { since: now, lastValidBlockHeight: h.toString() };

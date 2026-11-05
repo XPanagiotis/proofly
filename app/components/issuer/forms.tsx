@@ -26,6 +26,7 @@ import {
 import { initIssuerIx, newEventIxs, newSessionIxs } from "../../lib/issuer-tx";
 import { MAX_DESCRIPTION_CHARS, charCount } from "../../lib/text";
 import { parseTransactionError } from "../../lib/errors";
+import { isWalletRejection } from "../../lib/unconfirmed";
 import {
   assertMetaFree,
   dropQueuedMeta,
@@ -345,7 +346,7 @@ export function NewEvent({
     } catch (e) {
       // Before the wallet: nothing was signed, drop. A send() error: the transaction may still
       // land, so the description and photos stay (unconfirmed) until the chain says otherwise.
-      if (sending) markMetaUnconfirmed(queued, e);
+      if (sending && !isWalletRejection(e)) markMetaUnconfirmed(queued, e);
       else queued.forEach(dropQueuedMeta);
       toast.error(parseTransactionError(e));
     }
@@ -521,7 +522,8 @@ export function AddSession({
       onDone();
     } catch (e) {
       // Same rule as New event: drop only if nothing was signed.
-      if (queued && sending) markMetaUnconfirmed([queued], e);
+      if (queued && sending && !isWalletRejection(e))
+        markMetaUnconfirmed([queued], e);
       else if (queued) dropQueuedMeta(queued);
       toast.error(parseTransactionError(e));
     }

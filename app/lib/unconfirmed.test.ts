@@ -89,3 +89,26 @@ test("unconfirmed: without lastValidBlockHeight, drop only after 3 minutes", () 
   assert.equal(at(1_001 + UNCONFIRMED_WAIT_MS), "drop");
   assert.equal(at(1_000), "wait");
 });
+
+test("unconfirmed: a wallet rejection (code 4001 or 'User rejected'), even wrapped, means nothing was signed", async () => {
+  const { isWalletRejection } = await import("./unconfirmed");
+  assert.equal(isWalletRejection(new Error("User rejected the request.")), true);
+  assert.equal(isWalletRejection(Object.assign(new Error("x"), { code: 4001 })), true);
+  assert.equal(
+    isWalletRejection(new Error("wrap", { cause: Object.assign(new Error("y"), { code: 4001 }) })),
+    true
+  );
+  const wrapped = Object.assign(new Error("failed to execute"), {
+    context: {
+      transactionPlanResult: {
+        kind: "single",
+        status: "failed",
+        error: new Error("User rejected the request."),
+      },
+    },
+  });
+  assert.equal(isWalletRejection(wrapped), true);
+  assert.equal(isWalletRejection(planError(1n)), false);
+  assert.equal(isWalletRejection(new Error("Transaction confirmation timed out")), false);
+  assert.equal(isWalletRejection(null), false);
+});

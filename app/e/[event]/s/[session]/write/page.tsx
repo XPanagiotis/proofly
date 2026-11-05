@@ -34,8 +34,10 @@ import {
   assertReviewFree,
   markReviewUnconfirmed,
   queueReviewText,
+  removeQueued,
   sendEntry,
 } from "../../../../../lib/client/outbox";
+import { isWalletRejection } from "../../../../../lib/unconfirmed";
 import { parseTransactionError } from "../../../../../lib/errors";
 import {
   type SessionDto,
@@ -356,8 +358,10 @@ async function publish(a: {
     a.onStep("Approve the transaction in your wallet…");
     signature = await a.send({ instructions: [ix] });
   } catch (e) {
-    // write_review may still land until its blockhash expires: keep text, salt and photos.
-    markReviewUnconfirmed(reviewPda, e);
+    // Cancel in the wallet: nothing was signed. Any other error: write_review may still land
+    // until its blockhash expires, so text, salt and photos stay.
+    if (isWalletRejection(e)) removeQueued(reviewPda);
+    else markReviewUnconfirmed(reviewPda, e);
     throw e;
   }
   addLocalEntry({
