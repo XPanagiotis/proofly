@@ -6,9 +6,15 @@
 // metadataHash(""). Photo bytes wait in IndexedDB (photo-outbox.ts) and are uploaded once the
 // server has accepted the description and the sha256 list.
 // Retried on every dashboard load and every 20 s while the dashboard is open.
+// If the wallet's send() throws, the entry is NOT dropped: the transaction may still land until its
+// blockhash expires. It is marked `unconfirmed` and dropped only when its account does not exist
+// and the transaction can no longer land (app/lib/unconfirmed.ts); if the account appears, it is
+// sent as usual.
 
 import { useEffect, useSyncExternalStore } from "react";
 import { isPhotoList } from "../outbox";
+import { type Unconfirmed, isUnconfirmed, unconfirmedFrom } from "../unconfirmed";
+import { type Probe, resolveUnconfirmed, useProbe } from "./unconfirmed-probe";
 import { dropPhotos, markPhotosReady } from "./photo-outbox";
 
 const KEY = "proofly:meta-outbox";
@@ -20,6 +26,8 @@ export type MetaEntry = {
   /** sha256 hex of the photos, in order (optional: entries from before photos have none). */
   photos?: string[];
   at: number;
+  /** Set when send() threw: the create transaction may or may not land. */
+  unconfirmed?: Unconfirmed;
 };
 
 const listeners = new Set<() => void>();
@@ -36,7 +44,8 @@ function parse(raw: string | null): MetaEntry[] {
             typeof e.account === "string" &&
             typeof e.description === "string" &&
             typeof e.at === "number" &&
-            isPhotoList(e.photos)
+            isPhotoList(e.photos) &&
+            isUnconfirmed(e.unconfirmed)
         )
       : [];
   } catch {
@@ -61,6 +70,18 @@ function remove(account: string) {
 }
 
 /**
+ * Throws if an earlier attempt for the same account is still unconfirmed: its transaction may yet
+ * land with its own description and photos, which a new attempt must not overwrite. Call it
+ * before saving photos for the account.
+ */
+export function assertMetaFree(account: string) {
+  if (read().some((e) => e.account === account && e.unconfirmed))
+    throw new Error(
+      "The previous attempt for this account may still land on Solana. Wait up to 3 minutes, then try again."
+    );
+}
+
+/**
  * Queues a description and its photo list before the transaction is sent. An empty description
  * with no photos is not queued.
  */
@@ -69,6 +90,7 @@ export function queueMeta(
   description: string,
   photos: string[] = []
 ) {
+  assertMetaFree(account);
   if (!description && photos.length === 0) return;
   write([
     ...read().filter((e) => e.account !== account),
@@ -76,9 +98,18 @@ export function queueMeta(
   ]);
 }
 
+/** Nothing was signed (an error before the wallet): the queued entry can go. */
 export function dropQueuedMeta(account: string) {
   remove(account);
   void dropPhotos(account);
+}
+
+/** send() threw: keep the entries, marked unconfirmed (see the top of this file). */
+export function markMetaUnconfirmed(accounts: string[], err: unknown) {
+  const u = unconfirmedFrom(err, Date.now());
+  write(
+    read().map((e) => (accounts.includes(e.account) ? { ...e, unconfirmed: u } : e))
+  );
 }
 
 /**
@@ -141,14 +172,39 @@ export async function sendMetaWithRetry(account: string) {
 }
 
 let flushing = false;
-async function flush() {
+async function flush(probe: Probe) {
   if (flushing) return;
   flushing = true;
   try {
     const now = Date.now();
+    const unconfirmed = read().filter((e) => e.unconfirmed);
+    const actions = await resolveUnconfirmed(
+      unconfirmed.map((e) => ({ key: e.account, u: e.unconfirmed! })),
+      probe,
+      now
+    );
     for (const e of read()) {
-      if (now - e.at > MAX_AGE_MS) remove(e.account);
-      else await sendMeta(e);
+      if (now - e.at > MAX_AGE_MS) {
+        remove(e.account);
+        await dropPhotos(e.account);
+        continue;
+      }
+      if (e.unconfirmed) {
+        const a = actions.get(e.account) ?? "wait";
+        if (a === "wait") continue;
+        if (a === "drop") {
+          await dropPhotos(e.account);
+          remove(e.account);
+          continue;
+        }
+        // The account exists: the transaction landed. From now on, a normal entry.
+        const landed: MetaEntry = { ...e };
+        delete landed.unconfirmed;
+        write(read().map((x) => (x.account === e.account ? landed : x)));
+        await sendMeta(landed);
+        continue;
+      }
+      await sendMeta(e);
     }
   } finally {
     flushing = false;
@@ -170,10 +226,11 @@ export function useMetaOutbox(): MetaEntry[] {
 /** Mounted on the dashboard while the issuer is signed in (POST /api/meta needs the cookie). */
 export function useMetaOutboxRunner(enabled: boolean) {
   const pending = useMetaOutbox().length;
+  const probe = useProbe();
   useEffect(() => {
     if (!enabled || !pending) return;
-    void flush();
-    const t = setInterval(() => void flush(), 20_000);
+    void flush(probe);
+    const t = setInterval(() => void flush(probe), 20_000);
     return () => clearInterval(t);
-  }, [enabled, pending]);
+  }, [enabled, pending, probe]);
 }

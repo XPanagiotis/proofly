@@ -27,7 +27,9 @@ import { initIssuerIx, newEventIxs, newSessionIxs } from "../../lib/issuer-tx";
 import { MAX_DESCRIPTION_CHARS, charCount } from "../../lib/text";
 import { parseTransactionError } from "../../lib/errors";
 import {
+  assertMetaFree,
   dropQueuedMeta,
+  markMetaUnconfirmed,
   queueMeta,
   sendMetaWithRetry,
 } from "../../lib/client/meta-outbox";
@@ -302,6 +304,7 @@ export function NewEvent({
     setErrors(errs);
     if (errs.length) return;
     let queued: Address[] = [];
+    let sending = false;
     try {
       const eventId = await nextEventId();
       const built = await newEventIxs({
@@ -313,6 +316,8 @@ export function NewEvent({
         session: parsed && parsed.ok ? parsed.values : null,
       });
       // Before the transaction: descriptions and photos must survive a closed tab.
+      assertMetaFree(built.event);
+      if (built.session) assertMetaFree(built.session);
       await keepPhotos(built.event, photos);
       queueMeta(
         built.event,
@@ -324,7 +329,9 @@ export function NewEvent({
         queueMeta(built.session, parsed.values.description);
         queued.push(built.session);
       }
+      sending = true;
       const sig = await send({ instructions: built.instructions });
+      sending = false;
       setDone(sig);
       await uploadMeta(built.event, ev.description, photos.length);
       if (built.session && parsed?.ok)
@@ -336,7 +343,10 @@ export function NewEvent({
       );
       onDone(built.event);
     } catch (e) {
-      queued.forEach(dropQueuedMeta);
+      // Before the wallet: nothing was signed, drop. A send() error: the transaction may still
+      // land, so the description and photos stay (unconfirmed) until the chain says otherwise.
+      if (sending) markMetaUnconfirmed(queued, e);
+      else queued.forEach(dropQueuedMeta);
       toast.error(parseTransactionError(e));
     }
   }
@@ -485,6 +495,7 @@ export function AddSession({
     }
     setErrors([]);
     let queued: Address | null = null;
+    let sending = false;
     try {
       const built = await newSessionIxs({
         issuer,
@@ -494,19 +505,24 @@ export function AddSession({
         values: parsed.values,
         photos: photos.map((p) => p.sha256),
       });
-      queued = built.session;
+      assertMetaFree(built.session);
       await keepPhotos(built.session, photos);
       queueMeta(
         built.session,
         parsed.values.description,
         photos.map((p) => p.sha256)
       );
+      queued = built.session;
+      sending = true;
       await send({ instructions: built.instructions });
+      sending = false;
       await uploadMeta(built.session, parsed.values.description, photos.length);
       toast.success("Session added.");
       onDone();
     } catch (e) {
-      if (queued) dropQueuedMeta(queued);
+      // Same rule as New event: drop only if nothing was signed.
+      if (queued && sending) markMetaUnconfirmed([queued], e);
+      else if (queued) dropQueuedMeta(queued);
       toast.error(parseTransactionError(e));
     }
   }

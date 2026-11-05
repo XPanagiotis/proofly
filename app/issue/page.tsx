@@ -157,7 +157,9 @@ function Dashboard({
   const server = useSWR<ClaimSignerInfo>("/api/claim-signer", api, {
     refreshInterval: 60_000,
   });
-  const pendingMeta = useMetaOutbox().length;
+  const metaOutbox = useMetaOutbox();
+  const pendingMeta = metaOutbox.length;
+  const unconfirmedMeta = metaOutbox.filter((e) => e.unconfirmed).length;
   const [form, setForm] = useState<
     { type: "event" } | { type: "session"; event: Address; name: string } | null
   >(null);
@@ -202,6 +204,14 @@ function Dashboard({
             <div className="notice">
               {plural(pendingMeta, "description")} waiting to be sent to the
               server. Retrying every 20 seconds.
+              {unconfirmedMeta > 0 && (
+                <>
+                  {" "}
+                  {unconfirmedMeta} of them belong to a transaction that
+                  reported an error but may still land: kept until Solana shows
+                  it can&apos;t (about 3 minutes at most).
+                </>
+              )}
             </div>
           )}
           <button

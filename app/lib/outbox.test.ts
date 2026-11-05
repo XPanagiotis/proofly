@@ -28,3 +28,14 @@ test("PUT /api/photos: what is dropped and what is kept for a retry", () => {
   // the text step is unchanged
   assert.equal(afterPost(422), "drop");
 });
+
+test("outbox: an unconfirmed entry survives storage; a malformed unconfirmed field is ignored", async () => {
+  const { parseOutbox } = await import("./outbox");
+  const base = { review: "R", text: "t", salt: "00", at: 1 };
+  const ok = parseOutbox(
+    JSON.stringify([{ ...base, unconfirmed: { since: 5, lastValidBlockHeight: "123" } }])
+  );
+  assert.deepEqual(ok[0].unconfirmed, { since: 5, lastValidBlockHeight: "123" });
+  assert.equal(parseOutbox(JSON.stringify([{ ...base, unconfirmed: { since: "x" } }])).length, 0);
+  assert.equal(parseOutbox(JSON.stringify([base]))[0].unconfirmed, undefined);
+});

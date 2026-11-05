@@ -1,6 +1,9 @@
 // Review texts waiting for the server (flow Δ, step 4). The transaction is already confirmed, so
 // text + salt must not be lost: they stay in localStorage until POST /api/reviews accepts them.
 // Pure decision logic; the caller does the fetch and the storage.
+// A send() error does not drop the entry: see app/lib/unconfirmed.ts.
+
+import { type Unconfirmed, isUnconfirmed } from "./unconfirmed";
 
 export const OUTBOX_KEY = "proofly:outbox";
 export const OUTBOX_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -12,6 +15,8 @@ export type OutboxEntry = {
   /** sha256 hex of the photos, in order (optional: entries from before photos have none). */
   photos?: string[];
   at: number;
+  /** Set when send() threw: write_review may or may not land. */
+  unconfirmed?: Unconfirmed;
 };
 
 /** An optional list of sha256 hex strings, as stored in an outbox entry. */
@@ -36,7 +41,8 @@ export function parseOutbox(raw: string | null): OutboxEntry[] {
         typeof e.text === "string" &&
         typeof e.salt === "string" &&
         typeof e.at === "number" &&
-        isPhotoList(e.photos)
+        isPhotoList(e.photos) &&
+        isUnconfirmed(e.unconfirmed)
     );
   } catch {
     return [];

@@ -31,8 +31,9 @@ import {
   useReviews,
 } from "../../../../../lib/client/api";
 import {
+  assertReviewFree,
+  markReviewUnconfirmed,
   queueReviewText,
-  removeQueued,
   sendEntry,
 } from "../../../../../lib/client/outbox";
 import { parseTransactionError } from "../../../../../lib/errors";
@@ -339,6 +340,8 @@ async function publish(a: {
   });
   // Before signing: text and photos must survive a closed tab. If this browser cannot keep the
   // photos, nothing is signed: once content_hash is on-chain they could never be uploaded.
+  // An earlier attempt that may still land keeps its own text and photos: stop here.
+  assertReviewFree(reviewPda);
   if (a.photos.length)
     try {
       await savePhotos(reviewPda, a.photos);
@@ -353,7 +356,8 @@ async function publish(a: {
     a.onStep("Approve the transaction in your wallet…");
     signature = await a.send({ instructions: [ix] });
   } catch (e) {
-    removeQueued(reviewPda);
+    // write_review may still land until its blockhash expires: keep text, salt and photos.
+    markReviewUnconfirmed(reviewPda, e);
     throw e;
   }
   addLocalEntry({
