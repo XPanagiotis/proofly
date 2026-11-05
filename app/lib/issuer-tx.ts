@@ -10,6 +10,7 @@ import {
   getCreateEventInstructionAsync,
   getCreateSessionInstructionAsync,
   getInitIssuerInstructionAsync,
+  getRevokeCredentialInstruction,
   getSetClaimSignerInstruction,
 } from "../generated/reviews";
 import { contentHashFromDigests, fromHex } from "./hash";
@@ -45,6 +46,18 @@ export function setClaimSignerIx(
   claimSigner: Address | null
 ): Instruction {
   return getSetClaimSignerInstruction({ issuer, authority, claimSigner });
+}
+
+/**
+ * "Revoke" (F09): revoke_credential, signed by the authority. The program sets revoked = true and
+ * revoked_at = now once (a second revoke fails with CredentialRevoked); issued_count stays.
+ */
+export function revokeCredentialIx(
+  issuer: Address,
+  authority: TransactionSigner,
+  credential: Address
+): Instruction {
+  return getRevokeCredentialInstruction({ issuer, credential, authority });
 }
 
 export type NewEvent = {
