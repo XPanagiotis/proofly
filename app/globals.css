@@ -1412,3 +1412,70 @@
     transition: none !important;
   }
 }
+
+/* ---------- /admin (moderation) ---------- */
+@layer components {
+  .mod-find {
+    display: flex;
+    gap: 8px;
+  }
+  .mod-find .input {
+    flex: 1;
+  }
+  .mod-events {
+    flex-direction: column;
+    max-height: 40vh;
+    overflow-y: auto;
+  }
+  .mod-events .chip {
+    width: 100%;
+    text-align: left;
+  }
+  .mod-content {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  .mod-content > .rev {
+    scroll-margin-top: 80px; /* below the sticky header */
+  }
+  .mod-photos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+  }
+  .mod-photo {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  .mod-photo img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--radius-tile);
+    border: 1px solid var(--line);
+    display: block;
+  }
+  .mod-photo .ph-note {
+    aspect-ratio: 4 / 3;
+    height: auto;
+    background: var(--surface-sunken);
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius-tile);
+  }
+  .mod-remove {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-top: 1px solid var(--line);
+    padding-top: 10px;
+  }
+  @media (min-width: 1024px) {
+    .mod-events {
+      max-height: calc(100vh - 260px);
+    }
+  }
+}
