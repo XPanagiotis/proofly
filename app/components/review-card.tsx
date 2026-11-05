@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import useSWR from "swr";
-import { CredentialKind } from "../generated/reviews";
 import { contentHashFromDigests, fromHex, toHex } from "../lib/hash";
 import { fetchPhotoInputs } from "../lib/client/photo-fetch";
 import { useInView } from "../lib/client/use-in-view";
@@ -14,18 +13,23 @@ import {
   photoStates,
 } from "../lib/photo-verify";
 import { Photos } from "./photos";
-import type { CredentialAccount } from "../lib/chain";
+import { type OnChain, hashChip, participantChip } from "../lib/card-checks";
 import type { ExpertiseBadge } from "../lib/expertise";
 import type { ReviewView } from "../lib/server/reviews";
 import { formatTime } from "../lib/view";
 import { AddrLink, ExplorerLink, Icon, Stars } from "./ui";
 import { VerifyPanel } from "./verify-panel";
 
-type HashMatch = { ok: boolean; states: PhotoState[]; note: string | null };
+type HashMatch = {
+  /** hex of SHA-256(salt ‖ SHA-256(text) ‖ photo hashes), recomputed here */
+  recomputed: string;
+  states: PhotoState[];
+  note: string | null;
+};
 
 /**
- * SHA-256(salt ‖ SHA-256(text) ‖ photo hashes) recomputed here, against the content_hash of the
- * list. With photos, it runs only once the card is near the screen: the photo bytes are downloaded
+ * SHA-256(salt ‖ SHA-256(text) ‖ photo hashes) recomputed here; compared with the on-chain
+ * content_hash by hashChip (app/lib/card-checks.ts). With photos, it runs only once the card is near the screen: the photo bytes are downloaded
  * and hashed then, not for every card at load.
  */
 function useHashMatch(r: ReviewView, visible: boolean): HashMatch | undefined {
@@ -50,11 +54,7 @@ function useHashMatch(r: ReviewView, visible: boolean): HashMatch | undefined {
         photoDigests(inputs)
       );
       const states = photoStates(inputs);
-      return {
-        ok: toHex(hash) === r.contentHash,
-        states,
-        note: photoNote(states),
-      };
+      return { recomputed: toHex(hash), states, note: photoNote(states) };
     },
     { revalidateOnFocus: false }
   );
@@ -65,13 +65,14 @@ export function ReviewCard({
   review: r,
   sessionTag,
   issuerName,
-  credential,
+  chain,
   expertise = [],
 }: {
   review: ReviewView;
   sessionTag?: string;
   issuerName: string;
-  credential: CredentialAccount | undefined;
+  /** This review's account and its credential, read from the RPC. */
+  chain: OnChain;
   /** The author's unrevoked expertise (F27), from /api/index. */
   expertise?: ExpertiseBadge[];
 }) {
@@ -79,12 +80,9 @@ export function ReviewCard({
   const ref = useRef<HTMLElement>(null);
   const visible = useInView(ref, (r.photos ?? []).length > 0);
   const match = useHashMatch(r, visible);
-  const hashOk = match?.ok;
-  const credOk =
-    !!credential &&
-    credential.holder === r.author &&
-    credential.scope === r.session &&
-    credential.kind === CredentialKind.Participation;
+  const hash = hashChip(match?.recomputed, r.contentHash, chain);
+  const participant = participantChip(r, chain);
+  const hashOk = hash === "verified" || hash === "unchecked";
 
   return (
     <article className="rev" ref={ref}>
@@ -102,7 +100,7 @@ export function ReviewCard({
         <Photos
           photos={r.photos ?? []}
           variant="thumbs"
-          states={match?.ok ? undefined : match?.states}
+          states={hash === "bad" ? match?.states : undefined}
           label="Review"
         />
       )}
@@ -119,13 +117,21 @@ export function ReviewCard({
       )}
       <div className="rev-meta">
         <AddrLink address={r.author} />
-        {credOk && !credential.revoked && (
+        {participant === "verified" && (
           <span className="badge good">
             <Icon name="ok" />
             Participant · {issuerName}
           </span>
         )}
-        {credOk && credential.revoked && (
+        {participant === "unchecked" && (
+          <span
+            className="badge"
+            title="Solana could not be read just now, so this is the server's word only. Open Verify."
+          >
+            Participant · {issuerName} · not checked
+          </span>
+        )}
+        {participant === "warn" && (
           <span className="badge warn">
             <Icon name="warn" />
             Revoked after this review was written
@@ -139,19 +145,27 @@ export function ReviewCard({
             </Link>
           </span>
         ))}
-        {hashOk === true && (
+        {hash === "verified" && (
           <span className="badge good">
             <Icon name="ok" />
             Hash
           </span>
         )}
-        {hashOk === true && match?.note && (
+        {hash === "unchecked" && (
+          <span
+            className="badge"
+            title="Matches the hash the server sent; Solana could not be read just now. Open Verify."
+          >
+            Hash · not checked
+          </span>
+        )}
+        {hashOk && match?.note && (
           <span className="badge warn">
             <Icon name="warn" />
             {match.note}
           </span>
         )}
-        {hashOk === false && (
+        {hash === "bad" && (
           <span className="badge bad">
             <Icon name="bad" />
             {(r.photos ?? []).length

@@ -142,6 +142,35 @@ export async function credentialsAt(
 }
 
 /**
+ * The Review accounts at these addresses and the credential each one points to on-chain, for the
+ * cyan chips of the review cards: getMultipleAccounts, 100 per call, reviews first, then their
+ * credentials. A missing or foreign review is left out of `reviews`.
+ */
+export async function reviewsWithCredentials(
+  rpc: ChainRpc,
+  addresses: Address[]
+): Promise<{
+  reviews: Map<Address, AccountData<"review">>;
+  credentials: Map<Address, CredentialAccount>;
+}> {
+  const unique = [...new Set(addresses)];
+  const reviews = new Map<Address, AccountData<"review">>();
+  for (let i = 0; i < unique.length; i += 100) {
+    const chunk = unique.slice(i, i + 100);
+    const raws = await fetchRawMany(rpc, chunk);
+    raws.forEach((raw, j) => {
+      const r = tryDecode(raw, "review");
+      if (r) reviews.set(chunk[j], r);
+    });
+  }
+  const credentials = await credentialsAt(
+    rpc,
+    [...reviews.values()].map((r) => r.credential)
+  );
+  return { reviews, credentials };
+}
+
+/**
  * Every account of `kind` with `address` at byte `offset` (getProgramAccounts + memcmp on the
  * discriminator and the field). Decoded with owner and discriminator checks; foreign ones skipped.
  */

@@ -11,9 +11,10 @@ import type { PhotoView } from "../server/photos";
 import { useSolanaClient } from "../solana-client-context";
 import {
   type ChainRpc,
-  credentialsAt,
   participationCredentials,
+  reviewsWithCredentials,
 } from "../chain";
+import type { OnChain } from "../card-checks";
 import { LOCAL_TTL_MS, type LocalEntry, mergeLocal } from "../local-reviews";
 
 export type MetaView = {
@@ -154,11 +155,27 @@ export function useAddLocalEntry() {
   return useCallback((e: LocalEntry) => addLocalEntry(e), []);
 }
 
-/** Credentials at these addresses (for the ✓ Participant badges), read from the RPC. */
-export function useCredentialsAt(addresses: string[]) {
+/**
+ * For the cyan chips of the review cards: each review's on-chain account and the credential it
+ * points to, read from the RPC (getMultipleAccounts, 100 per call). Never the server's cache.
+ */
+export function useCardChain(reviews: string[]): (review: string) => OnChain {
   const rpc = useRpc();
-  const key = [...new Set(addresses)].sort().join(",");
-  return useSWR(key ? ["creds-at", key] : null, () =>
-    credentialsAt(rpc, key.split(",") as Address[])
+  const key = [...new Set(reviews)].sort().join(",");
+  const swr = useSWR(
+    key ? ["card-chain", key] : null,
+    () => reviewsWithCredentials(rpc, key.split(",") as Address[]),
+    { revalidateOnFocus: false, refreshInterval: 60_000 }
   );
+  return (review: string): OnChain => {
+    if (swr.data) {
+      const r = swr.data.reviews.get(review as Address) ?? null;
+      return {
+        status: "ok",
+        review: r,
+        credential: r ? (swr.data.credentials.get(r.credential) ?? null) : null,
+      };
+    }
+    return swr.error ? { status: "error" } : { status: "loading" };
+  }
 }
