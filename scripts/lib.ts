@@ -45,8 +45,17 @@ export async function loadKeypair(file: string): Promise<KeyPairSigner> {
   return createKeyPairSignerFromBytes(bytes);
 }
 
-export function makeClient(url: string, payer: TransactionSigner) {
-  return createClient({ url, payer });
+/**
+ * skipPreflight: no simulation filters the transaction before it is sent, so a rule the program
+ * rejects fails on-chain (a failed transaction, fee paid) instead of in the simulation. kit still
+ * simulates to estimate compute units, but tolerates that failure when skipPreflight is on.
+ */
+export function makeClient(
+  url: string,
+  payer: TransactionSigner,
+  opts: { skipPreflight?: boolean } = {}
+) {
+  return createClient({ url, payer, skipPreflight: opts.skipPreflight });
 }
 export type ScriptClient = ReturnType<typeof makeClient>;
 
