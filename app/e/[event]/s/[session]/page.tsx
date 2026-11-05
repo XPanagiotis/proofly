@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { Address } from "@solana/kit";
 import { useIndex, useReviews } from "../../../../lib/client/api";
@@ -50,7 +51,13 @@ export default function SessionPage() {
           <h2>{event.name}</h2>
           <div className="by">
             {sessionLabel(session, event.recurring)} · issued by{" "}
-            {issuer?.name ?? "unknown"}
+            {issuer ? (
+              <Link href={`/i/${issuer.address}`} className="linkish">
+                {issuer.name}
+              </Link>
+            ) : (
+              "unknown"
+            )}
           </div>
         </div>
         <Description

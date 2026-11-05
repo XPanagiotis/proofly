@@ -277,3 +277,11 @@ test("verify with photos: bytes that differ from the signed ones are ✗", async
   assert.equal(steps.find((s) => s.id === "content")!.state, "bad");
   assert.equal(steps.find((s) => s.id === "photos")!.state, "bad");
 });
+
+test("verify: the Issuer row links to the issuer page on this site", async () => {
+  const v = await base();
+  const steps = await verifyReview(v);
+  const issuer = steps.find((x) => x.id === "issuer")!;
+  assert.equal(issuer.state, "ok");
+  assert.equal(issuer.page?.href, `/i/${v.session!.issuer}`);
+});

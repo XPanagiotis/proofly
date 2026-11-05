@@ -62,7 +62,16 @@ export default function EventPage() {
         <div className="subj-hero">
           <Kind kind={event.kind} />
           <h2>{event.name}</h2>
-          <div className="by">Issued by {issuer?.name ?? "unknown issuer"}</div>
+          <div className="by">
+            Issued by{" "}
+            {issuer ? (
+              <Link href={`/i/${issuer.address}`} className="linkish">
+                {issuer.name}
+              </Link>
+            ) : (
+              "unknown issuer"
+            )}
+          </div>
           {single && <div className="by">{sessionLabel(single, false)}</div>}
         </div>
         <Description

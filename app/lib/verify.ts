@@ -28,6 +28,8 @@ export type Step = {
   /** recomputed is absent when there is nothing to compare (removed or missing content). */
   hashes?: { onchain: string; recomputed?: string };
   links?: { label: string; path: string }[];
+  /** A page of this site, e.g. the issuer page. */
+  page?: { label: string; href: string };
 };
 
 export type VerifyInput = {
@@ -212,6 +214,10 @@ export async function verifyReview(v: VerifyInput): Promise<Step[]> {
     body: chainOk
       ? `${iss!.name} · authority ${iss!.authority}`
       : "The review, session, event and issuer accounts do not belong together.",
+    page:
+      chainOk && s
+        ? { label: `${iss!.name} on Proofly`, href: `/i/${s.issuer}` }
+        : undefined,
     links: s
       ? [
           addr(`/address/${r.session}`, "Session"),

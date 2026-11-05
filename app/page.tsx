@@ -22,11 +22,7 @@ export default function Explore() {
       {data && !cards.length && <p className="empty">No events yet.</p>}
       <div className="cards">
         {cards.map((c) => (
-          <Link
-            key={c.event.address}
-            href={`/e/${c.event.address}`}
-            className="card-ev"
-          >
+          <article key={c.event.address} className="card-ev">
             <Cover
               seed={c.event.address}
               src={data?.covers?.[c.event.address]}
@@ -34,8 +30,22 @@ export default function Explore() {
             />
             <span className="ev-body">
               <Kind kind={c.event.kind} />
-              <span className="subj-name">{c.event.name}</span>
-              <span className="subj-by">by {c.issuer?.name ?? "unknown"}</span>
+              <Link
+                href={`/e/${c.event.address}`}
+                className="subj-name card-link"
+              >
+                {c.event.name}
+              </Link>
+              <span className="subj-by">
+                by{" "}
+                {c.issuer ? (
+                  <Link href={`/i/${c.issuer.address}`} className="issuer-link">
+                    {c.issuer.name}
+                  </Link>
+                ) : (
+                  "unknown"
+                )}
+              </span>
               <span className="subj-rate">
                 {c.average !== null ? (
                   <>
@@ -48,7 +58,7 @@ export default function Explore() {
                 {plural(c.sessions, "session")} · {plural(c.reviews, "review")}
               </span>
             </span>
-          </Link>
+          </article>
         ))}
       </div>
     </>

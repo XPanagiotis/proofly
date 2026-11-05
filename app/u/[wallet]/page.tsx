@@ -86,7 +86,11 @@ export default function ProfilePage() {
             const issuer = data?.issuers.find((i) => i.address === issuerAddr);
             return (
               <section className="iss-group" key={issuerAddr}>
-                <header>{issuer?.name ?? short(issuerAddr)}</header>
+                <header>
+                  <Link href={`/i/${issuerAddr}`} className="linkish">
+                    {issuer?.name ?? short(issuerAddr)}
+                  </Link>
+                </header>
                 <ul className="creds">
                   {list
                     .sort((a, b) => Number(b.issuedAt - a.issuedAt))

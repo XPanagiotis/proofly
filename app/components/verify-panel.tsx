@@ -3,6 +3,7 @@
 // then app/lib/verify.ts recomputes the fingerprint (with the photo bytes downloaded and hashed
 // here) and checks the chain step by step. Runs only while the panel is open.
 
+import Link from "next/link";
 import useSWR from "swr";
 import type { Address } from "@solana/kit";
 import { findCredentialPda, findReviewPda } from "../generated/reviews";
@@ -44,9 +45,14 @@ function StepRow({ step }: { step: Step }) {
             )}
           </span>
         )}
-        {step.links && step.links.length > 0 && (
+        {((step.links && step.links.length > 0) || step.page) && (
           <span className="row">
-            {step.links.map((l) => (
+            {step.page && (
+              <Link href={step.page.href} className="linkish">
+                {step.page.label}
+              </Link>
+            )}
+            {step.links?.map((l) => (
               <ExplorerLink key={l.path} path={l.path}>
                 {l.label} ↗
               </ExplorerLink>
