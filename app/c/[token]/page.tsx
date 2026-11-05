@@ -8,7 +8,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import useSWR from "swr";
 import type { Address } from "@solana/kit";
-import { parseClaimToken } from "../../lib/claim-token";
+import { claimCodeExpired, parseClaimToken } from "../../lib/claim-token";
 import { participationCredentials, readDecoded } from "../../lib/chain";
 import { ApiError, api, useNow, useRpc } from "../../lib/client/api";
 import { phantomBrowseLink } from "../../lib/phantom";
@@ -96,6 +96,22 @@ export default function ClaimPage() {
     : "";
   const openedS = Math.max(0, Math.floor((now - openedAt) / 1000));
   const inWallet = connectors.length > 0;
+  // Expired: the server said so, or the page is older than any code. Not once claimed or sent.
+  const expired =
+    !has &&
+    result?.status !== "pending" &&
+    claimCodeExpired({ openedAtMs: openedAt, nowMs: now, serverError: error });
+  const rescan = (
+    <div className="notice warn" role="status">
+      <span>
+        This QR code has expired: a code lasts 30–60 seconds. Scan the one on
+        the screen now.
+      </span>
+      <Link className="btn primary wide" href="/claim">
+        Scan the current QR
+      </Link>
+    </div>
+  );
 
   async function claim() {
     if (!me) return;
@@ -147,8 +163,9 @@ export default function ClaimPage() {
           Open in Phantom
         </a>
         <span className="muted small">
-          The QR code changes every 30 seconds. If this one expires, scan the
-          current one again from inside Phantom.
+          The QR code changes every 30 seconds. If this one expires, open
+          Claim in Proofly&apos;s menu, inside Phantom, and scan the current
+          one.
         </span>
       </div>
     );
@@ -202,6 +219,8 @@ export default function ClaimPage() {
         </span>
       </div>
     );
+  } else if (expired) {
+    action = rescan;
   } else {
     action = (
       <button
@@ -242,7 +261,7 @@ export default function ClaimPage() {
         </li>
       </ol>
       {action}
-      {error && (
+      {error && !expired && (
         <div className="notice bad" role="alert">
           {error}
         </div>

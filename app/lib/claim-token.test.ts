@@ -63,3 +63,17 @@ test("claim link: whatever is accepted is exactly /c/ + a token that parses", ()
     assert.ok(parseClaimToken(path.slice(3)));
   }
 });
+
+test("claim code expired: the server's message, or the page open longer than 60 s", async () => {
+  const { claimCodeExpired, CLAIM_CODE_EXPIRED } = await import("./claim-token");
+  assert.equal(claimCodeExpired({ openedAtMs: 0, nowMs: 60_000 }), false);
+  assert.equal(claimCodeExpired({ openedAtMs: 0, nowMs: 60_001 }), true);
+  assert.equal(
+    claimCodeExpired({ openedAtMs: 0, nowMs: 1_000, serverError: CLAIM_CODE_EXPIRED }),
+    true
+  );
+  assert.equal(
+    claimCodeExpired({ openedAtMs: 0, nowMs: 1_000, serverError: "Session is full" }),
+    false
+  );
+});

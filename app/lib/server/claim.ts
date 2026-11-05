@@ -7,6 +7,7 @@
 
 import { type Address, isAddress } from "@solana/kit";
 import { HttpError } from "./http";
+import { CLAIM_CODE_EXPIRED } from "../claim-token";
 import { parseClaimToken, verifyCode } from "./qr-code";
 
 export const RATE_WINDOW_MS = 10 * 60 * 1000;
@@ -75,7 +76,7 @@ export async function claim(
   const parsed = parseClaimToken(input.token);
   if (!parsed) throw new HttpError(400, "Invalid QR link");
   if (!verifyCode(d.qrSecret, parsed.session, parsed.code, d.now))
-    throw new HttpError(400, "This QR code has expired. Scan the current one.");
+    throw new HttpError(400, CLAIM_CODE_EXPIRED);
   if (!isAddress(input.wallet))
     throw new HttpError(400, "Invalid wallet address");
   const wallet = input.wallet;

@@ -3,6 +3,27 @@
 
 import { type Address, isAddress } from "@solana/kit";
 
+/** A code is accepted in its 30-second interval and the next one, so never more than 60 s. */
+export const CLAIM_CODE_MAX_AGE_MS = 60_000;
+
+/** The server's 400 for an expired code; the claim page matches it to offer a new scan. */
+export const CLAIM_CODE_EXPIRED = "This QR code has expired. Scan the current one.";
+
+/**
+ * The claim page's code is certainly expired: the server said so, or the page has been open longer
+ * than any code lives (the code was made no earlier than the page was opened). Pure.
+ */
+export function claimCodeExpired(input: {
+  openedAtMs: number;
+  nowMs: number;
+  serverError?: string;
+}): boolean {
+  return (
+    input.serverError === CLAIM_CODE_EXPIRED ||
+    input.nowMs - input.openedAtMs > CLAIM_CODE_MAX_AGE_MS
+  );
+}
+
 export function claimToken(session: Address, code: string): string {
   return `${session}.${code}`;
 }
