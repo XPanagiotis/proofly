@@ -16,11 +16,13 @@ import {
   REVIEWS_PROGRAM_ADDRESS,
   REVIEW_DISCRIMINATOR,
   SESSION_DISCRIMINATOR,
+  TOPIC_DISCRIMINATOR,
   getCredentialDecoder,
   getEventDecoder,
   getIssuerDecoder,
   getReviewDecoder,
   getSessionDecoder,
+  getTopicDecoder,
 } from "../generated/reviews";
 
 const KINDS = {
@@ -32,6 +34,7 @@ const KINDS = {
     disc: CREDENTIAL_DISCRIMINATOR,
     decoder: getCredentialDecoder(),
   },
+  topic: { disc: TOPIC_DISCRIMINATOR, decoder: getTopicDecoder() },
 };
 
 export type AccountKind = keyof typeof KINDS;
