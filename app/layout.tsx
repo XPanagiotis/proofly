@@ -43,8 +43,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
-      <body className={`${ui.variable} ${code.variable} antialiased`}>
+    // The font variables go on <html>: --font-sans and --font-mono in globals.css are computed on
+    // :root, so on <body> they would be undefined there and the whole app falls back to system fonts.
+    <html
+      lang="en"
+      className={`dark ${ui.variable} ${code.variable}`}
+      suppressHydrationWarning
+    >
+      <body className="antialiased">
         <Providers>
           <div className="shell">
             <AppHeader />

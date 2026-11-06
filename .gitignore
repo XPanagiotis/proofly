@@ -55,3 +55,6 @@ test-ledger/
 # Editor swap files (vim swap of .env.local is "..env.local.swp", which .env* does not match)
 *.swp
 *.swo
+
+# Playwright MCP: snapshots, console logs and screenshots of the UI reviews
+/.playwright-mcp/

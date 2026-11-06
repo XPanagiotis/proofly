@@ -101,8 +101,6 @@
   --color-warn: var(--warn);
   --color-error: var(--error);
 
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-mono);
   --radius-sm: var(--radius-chip);
   --radius-md: var(--radius-tile);
   --radius-lg: var(--radius-btn);
