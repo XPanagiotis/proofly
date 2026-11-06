@@ -16,6 +16,7 @@ import { Photos } from "./photos";
 import { type OnChain, hashChip, participantChip } from "../lib/card-checks";
 import type { ExpertiseBadge } from "../lib/expertise";
 import type { ReviewView } from "../lib/server/reviews";
+import { tamperOneLetter } from "../lib/tamper";
 import { formatTime } from "../lib/view";
 import { AddrLink, ExplorerLink, Icon, Stars } from "./ui";
 import { VerifyPanel } from "./verify-panel";
@@ -77,6 +78,11 @@ export function ReviewCard({
   expertise?: ExpertiseBadge[];
 }) {
   const [open, setOpen] = useState(false);
+  // F31: a simulation in this browser only. It changes what this card shows and what the panel
+  // hashes, never the review. Closing the panel ends it.
+  const [tamper, setTamper] = useState(false);
+  const canTamper = r.status === "active" && r.text !== null;
+  const tampered = open && tamper && canTamper ? tamperOneLetter(r.text!) : null;
   const ref = useRef<HTMLElement>(null);
   const visible = useInView(ref, (r.photos ?? []).length > 0);
   const match = useHashMatch(r, visible);
@@ -87,14 +93,34 @@ export function ReviewCard({
   return (
     <article className="rev" ref={ref}>
       <div className="rev-top">
-        <span className="row">
-          <Stars value={r.rating} />
-          {sessionTag && <span className="sess-tag">{sessionTag}</span>}
-        </span>
+        <AddrLink address={r.author} />
         <span className="rev-date">{formatTime(r.createdAt)}</span>
       </div>
+      <span className="row">
+        <Stars value={r.rating} />
+        {sessionTag && <span className="sess-tag">{sessionTag}</span>}
+      </span>
       {r.status === "active" && r.text !== null && (
-        <p className="rev-text">{r.text}</p>
+        <p className="rev-text">
+          {tampered ? (
+            <>
+              {r.text.slice(0, tampered.at)}
+              <mark className="tamper-mark">{tampered.to}</mark>
+              {r.text.slice(tampered.at + tampered.from.length)}
+            </>
+          ) : (
+            r.text
+          )}
+        </p>
+      )}
+      {tampered && (
+        <div className="tamper-note" role="status">
+          SIMULATION ·{" "}
+          {tampered.from
+            ? `letter ${tampered.position} changed`
+            : `a “.” added at the end`}{" "}
+          in your browser only. Nothing was sent anywhere.
+        </div>
       )}
       {r.status === "active" && (
         <Photos
@@ -116,7 +142,6 @@ export function ReviewCard({
         <p className="muted small">Text not stored on the server yet.</p>
       )}
       <div className="rev-meta">
-        <AddrLink address={r.author} />
         {participant === "verified" && (
           <span className="badge good">
             <Icon name="ok" />
@@ -179,7 +204,10 @@ export function ReviewCard({
           type="button"
           className="btn small"
           aria-expanded={open}
-          onClick={() => setOpen(!open)}
+          onClick={() => {
+            setOpen(!open);
+            setTamper(false);
+          }}
         >
           {open ? "Hide check" : "Verify"}
         </button>
@@ -190,7 +218,15 @@ export function ReviewCard({
           Explorer ↗
         </ExplorerLink>
       </div>
-      {open && <VerifyPanel review={r} />}
+      {open && (
+        <VerifyPanel
+          review={r}
+          canTamper={canTamper}
+          tamper={tamper}
+          tampered={tampered}
+          onTamper={setTamper}
+        />
+      )}
     </article>
   );
 }

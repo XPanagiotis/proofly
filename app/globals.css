@@ -214,7 +214,7 @@
   }
   .app-nav a[aria-current="page"] {
     color: var(--text);
-    border-bottom-color: var(--accent);
+    border-bottom-color: var(--text);
   }
   .app-body {
     padding: 18px;
@@ -425,15 +425,16 @@
   .badge.exp {
     flex-wrap: wrap;
     max-width: 100%;
-    color: var(--text);
   }
   .badge.exp .linkish {
     text-transform: none;
     letter-spacing: 0;
+    padding-block: 12px; /* 44px touch target without moving the chip */
+    margin-block: -12px;
   }
   .stars {
     color: var(--warn);
-    letter-spacing: 1px;
+    letter-spacing: 2px;
     white-space: nowrap;
   }
   .stars .off {
@@ -609,7 +610,7 @@
     gap: 12px;
   }
   .rev {
-    padding: 14px;
+    padding: 16px;
     border: 1px solid var(--line);
     border-radius: var(--radius-card);
     background: var(--surface);
@@ -667,47 +668,93 @@
     text-decoration: underline;
     text-decoration-color: var(--line-strong);
     text-underline-offset: 3px;
+    display: inline-block;
+    padding-block: 12px; /* 44px touch target without moving the layout */
+    margin-block: -12px;
   }
 
   /* tamper switch (F31): a simulation, in the browser only; off by default */
   .tamper {
-    border-top: 1px solid var(--line);
-    padding-top: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .tamper label {
     display: flex;
     align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    cursor: pointer;
-    color: var(--text-muted);
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--line);
   }
-  .tamper input {
+  .tamper-label {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--text-body);
+  }
+  .tamper-switch {
+    flex: none;
+    width: 52px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    cursor: pointer;
+  }
+  .tamper-switch .track {
+    position: relative;
+    display: block;
+    width: 44px;
+    height: 26px;
+    border-radius: 13px;
+    background: var(--surface-sunken);
+    border: 1px solid var(--line-strong);
+    transition:
+      background 200ms ease,
+      border-color 200ms ease;
+  }
+  .tamper-switch .knob {
+    position: absolute;
+    top: 3px;
+    left: 3px;
     width: 18px;
     height: 18px;
-    accent-color: var(--accent);
-    flex: none;
+    border-radius: 50%;
+    background: var(--text-muted);
+    transition:
+      left 200ms ease,
+      background 200ms ease;
+  }
+  .tamper-switch[aria-checked="true"] .track {
+    background: var(--warn-bg);
+    border-color: var(--warn-line);
+  }
+  .tamper-switch[aria-checked="true"] .knob {
+    left: 21px;
+    background: var(--warn);
+  }
+  .tamper-mark {
+    background: var(--error-bg);
+    color: var(--error-text);
+    border-bottom: 2px solid var(--error);
+    padding: 0 1px;
   }
   .tamper-note {
-    margin: 0;
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-line);
+    border-radius: var(--radius-chip);
+    padding: 7px 10px;
+    font: 400 11px/1.5 var(--font-mono);
     color: var(--warn-text);
-    line-height: 1.5;
-  }
-  .tamper-note .badge {
-    margin-right: 4px;
   }
 
   /* verify panel: inside the review card, sunken, mono */
   .verify {
-    margin: 4px -14px -14px;
+    margin: 4px -16px -16px;
     border-top: 1px solid var(--line);
-    padding: 12px 14px 14px;
+    padding: 12px 16px 10px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
     background: var(--surface-sunken);
     font-family: var(--font-mono);
     font-size: 12px;
@@ -715,23 +762,197 @@
   .verify-head {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     gap: 8px;
+    min-height: 24px;
+    padding-bottom: 6px;
     font-size: 11px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--text-muted);
   }
-  .verify-head .badge {
-    margin-left: auto;
+  .verify-checking {
+    color: var(--text-faint);
   }
-  .verify-head .pass {
+  .verify-status {
+    display: inline-block;
+    border: 1px solid;
+    border-radius: var(--radius-chip);
+    padding: 2px 7px;
+    white-space: nowrap;
+  }
+  .verify-status.pass {
     color: var(--verified);
+    background: var(--verified-bg);
+    border-color: var(--verified-line);
   }
-  .verify-head .fail {
+  .verify-status.fail {
     color: var(--error);
+    background: var(--error-bg);
+    border-color: var(--error-line);
+  }
+  .verify-status.warn {
+    color: var(--warn);
+    background: var(--warn-bg);
+    border-color: var(--warn-line);
   }
   .verify .small {
     font-size: 12px;
+  }
+  .vrow {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 12px 0; /* 44px per row: the address links in it do not cover each other */
+    transition: opacity 220ms ease;
+  }
+  .vrow.idle {
+    opacity: 0.35;
+  }
+  .vrow-ic {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+  .vrow-ring {
+    display: block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1.5px solid var(--line-strong);
+  }
+  .vrow.pending .vrow-ring {
+    border-color: var(--text-faint);
+    border-top-color: transparent;
+    animation: vrow-spin 700ms linear infinite;
+  }
+  @keyframes vrow-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .vrow-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .vrow-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    line-height: 20px;
+  }
+  .vrow-label {
+    color: var(--text-body);
+    min-width: 0;
+  }
+  .vrow-label.bad {
+    color: var(--error-text);
+  }
+  .vrow-addr {
+    color: var(--text-faint);
+    white-space: nowrap;
+  }
+  .vrow-addr.link {
+    color: var(--accent-soft-text);
+    padding-block: 12px;
+    margin-block: -12px;
+  }
+  .vrow-addr.link:hover {
+    color: var(--text);
+  }
+  .vrow-note {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+  .vrow-hashes {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-chip);
+    padding: 7px 10px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .vrow-hashes.bad {
+    background: var(--error-bg);
+    border-color: var(--error-line);
+    color: var(--error-text);
+  }
+  .vrow-hashes div {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .verify-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 4px;
+  }
+  .verify-foot .link {
+    color: var(--accent-soft-text);
+    padding-block: 12px;
+    line-height: 20px;
+  }
+  .verify-foot .link:hover {
+    color: var(--text);
+  }
+  .verify-again {
+    height: 44px;
+    padding: 0 14px;
+    border-radius: var(--radius-tile);
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    color: var(--text);
+    font: 400 11px/1 var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .verify-again:hover:not(:disabled) {
+    border-color: var(--text-muted);
+  }
+  .verify-again:disabled {
+    color: var(--text-muted);
+    border-color: var(--line);
+    cursor: default;
+  }
+  .verify-more summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    cursor: pointer;
+    color: var(--accent-soft-text);
+  }
+  .verify-more summary::before {
+    content: "▸";
+    transition: transform 150ms ease;
+  }
+  .verify-more[open] summary::before {
+    transform: rotate(90deg);
+  }
+  .verify-steps .row a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .verify-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-bottom: 6px;
   }
   .step {
     display: grid;
@@ -765,7 +986,9 @@
   }
   .step-body {
     color: var(--text-muted);
-    font-size: 11.5px;
+    font-size: 12px;
+    min-width: 0;
+    overflow-wrap: anywhere;
     display: flex;
     flex-direction: column;
     gap: 2px;
