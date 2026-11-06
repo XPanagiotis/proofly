@@ -16,6 +16,7 @@ import { useWallet } from "../../lib/wallet/context";
 import { formatTime, sessionLabel } from "../../lib/view";
 import { WalletButton } from "../../components/wallet-button";
 import { ExplorerLink } from "../../components/ui";
+import { ClaimTicket } from "../../components/claim-ticket";
 
 const noop = () => () => {};
 
@@ -68,7 +69,8 @@ export default function ClaimPage() {
     // poll while a sent claim is still pending
     { refreshInterval: result?.status === "pending" ? 2_000 : 0 }
   );
-  const has = !!(parsed && cred.data?.get(parsed.session));
+  const credential = parsed ? cred.data?.get(parsed.session) : undefined;
+  const has = !!credential;
 
   if (!parsed)
     return (
@@ -177,35 +179,10 @@ export default function ClaimPage() {
       </p>
     );
   } else if (has) {
+    // The ticket below replaces this as soon as the session's accounts are read.
     action = (
       <div className="success">
         <b>Credential in your wallet.</b>
-        {t && (
-          <span className="small">
-            Participation · {t.event.name} · {label}
-          </span>
-        )}
-        {result?.toppedUp && (
-          <span className="small">
-            You also got 0.01 devnet SOL for your review deposit.
-          </span>
-        )}
-        {result && (
-          <span className="small">
-            <ExplorerLink path={`/tx/${result.signature}`}>
-              View transaction ↗
-            </ExplorerLink>{" "}
-            · claimed {result.afterS}s after opening this page
-          </span>
-        )}
-        {t && (
-          <Link
-            className="btn primary"
-            href={`/e/${t.s.event}/s/${parsed.session}/write`}
-          >
-            Write a review
-          </Link>
-        )}
       </div>
     );
   } else if (result?.status === "pending") {
@@ -233,6 +210,28 @@ export default function ClaimPage() {
       </button>
     );
   }
+
+  if (t && me && credential && !isIssuer)
+    return (
+      <ClaimTicket
+        eventName={t.event.name}
+        sessionLabel={label}
+        issuerName={t.issuer.name}
+        issuerHref={`/i/${t.s.issuer}`}
+        holder={me}
+        issuedAt={Number(credential.issuedAt)}
+        revoked={credential.revoked}
+        writeHref={`/e/${t.s.event}/s/${parsed.session}/write`}
+        profileHref={`/u/${me}`}
+        claim={
+          result && {
+            signature: result.signature,
+            afterS: result.afterS,
+            toppedUp: result.toppedUp,
+          }
+        }
+      />
+    );
 
   return (
     <div className="focus">

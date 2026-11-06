@@ -2399,3 +2399,188 @@
     }
   }
 }
+
+/* ---------- claim success (docs/design/claim-success.dc.html) ---------- */
+@layer components {
+  /* the ticket is the card here: one centered column, with no card around it */
+  @media (min-width: 768px) {
+    .focus.bare {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      width: 100%;
+      max-width: 560px;
+      margin-inline: auto;
+      background: transparent;
+      border: 0;
+      padding: 0;
+    }
+  }
+  .ticket-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    gap: 8px;
+    font: 400 11px/1.3 var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+  .ticket-steps li {
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--accent);
+  }
+  .ticket-steps li.done {
+    color: var(--verified-text);
+    border-bottom-color: var(--verified-line);
+  }
+  .ticket-steps .icon {
+    color: var(--verified);
+  }
+  .ticket-head {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .ticket-head h1 {
+    font-size: 28px;
+    line-height: 1.12;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+  .ticket-head p {
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+  .ticket {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-card);
+    animation: ticket-in 420ms ease 120ms backwards;
+  }
+  @keyframes ticket-in {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+  }
+  .ticket-top {
+    padding: 18px 18px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .ticket-top .badge {
+    align-self: flex-start;
+  }
+  .ticket-top h2 {
+    font-size: 20px;
+    line-height: 1.25;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+  .ticket-where {
+    font: 400 12px/1.4 var(--font-mono);
+    color: var(--text-muted);
+  }
+  .ticket-by {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .ticket-by a {
+    color: var(--accent-soft-text);
+    display: inline-block;
+    padding-block: 12px; /* 44px touch target without moving the layout */
+    margin-block: -12px;
+  }
+  .ticket-by a:hover {
+    color: var(--text);
+  }
+  /* the tear: a dashed line between two notches cut out of the ticket's edges */
+  .ticket-tear {
+    position: relative;
+    height: 0;
+    margin-inline: 18px;
+    border-top: 1px dashed var(--line-strong);
+  }
+  .ticket-tear::before,
+  .ticket-tear::after {
+    content: "";
+    position: absolute;
+    top: -11px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 1px solid var(--line-strong);
+  }
+  .ticket-tear::before {
+    left: -30px;
+    clip-path: inset(0 0 0 50%);
+  }
+  .ticket-tear::after {
+    right: -30px;
+    clip-path: inset(0 50% 0 0);
+  }
+  .ticket-data {
+    margin: 0;
+    padding: 16px 18px 18px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
+    font-family: var(--font-mono);
+  }
+  .ticket-data div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .ticket-data dt {
+    font-size: 10px;
+    line-height: 1.3;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .ticket-data dd {
+    margin: 0;
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--text);
+  }
+  .ticket-data .link {
+    color: var(--accent-soft-text);
+    display: inline-block;
+    padding-block: 12px;
+    margin-block: -12px;
+  }
+  .ticket-data .link:hover {
+    color: var(--text);
+  }
+  .ticket-note {
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text-body);
+  }
+  .ticket-topup {
+    font: 400 11px/1.4 var(--font-mono);
+    color: var(--text-faint);
+  }
+  .ticket-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 2px;
+  }
+  .ticket-actions .btn {
+    min-height: 52px;
+  }
+}
