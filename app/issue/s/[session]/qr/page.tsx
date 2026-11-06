@@ -3,20 +3,26 @@
 // valid for 30–60 s; the server computes it (GET /api/sessions/:session/qr, authority only, QR
 // claims on). Polled every 5 s and right at each change. Shows the claim URL as text and the
 // on-chain counter issued_count / max_participants. Full screen and screen wake lock on request.
+// "Just claimed" reads the session's credentials straight from the RPC: one getProgramAccounts per
+// 10 s at most, from this browser, with no new route.
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import useSWR from "swr";
 import { type Address, isAddress } from "@solana/kit";
-import { readDecoded } from "../../../../lib/chain";
+import { readDecoded, sessionCredentials } from "../../../../lib/chain";
 import { ApiError, api, useNow, useRpc } from "../../../../lib/client/api";
 import { useIssuerAuth } from "../../../../lib/client/issuer-auth";
 import { windowState } from "../../../../lib/issuer-forms";
+import { claimAge, latestClaims } from "../../../../lib/qr-view";
 import { formatTime, sessionLabel } from "../../../../lib/view";
 import { useWallet } from "../../../../lib/wallet/context";
-import { QrSvg } from "../../../../components/qr-svg";
+import { QrStage } from "../../../../components/qr-stage";
 import { Back, Loading } from "../../../../components/ui";
+
+/** How long "+1" stays next to the counter. */
+const BUMP_MS = 1_600;
 
 type QrData = {
   token: string;
@@ -102,6 +108,28 @@ function Screen({
     return s && e ? { s, e } : null;
   });
 
+  const claims = useSWR(
+    ["qr-claims", session],
+    () => sessionCredentials(rpc, session),
+    {
+      refreshInterval: 10_000,
+      dedupingInterval: 9_000,
+      revalidateOnFocus: false,
+      revalidateOnReconnect: false,
+      shouldRetryOnError: false,
+    }
+  );
+
+  // "+1" when the counter goes up (adjusted during render, the way React documents it).
+  const issued = qr.data?.issued;
+  const [count, setCount] = useState({ issued, bump: 0, until: 0 });
+  if (count.issued !== issued)
+    setCount(
+      count.issued !== undefined && issued !== undefined && issued > count.issued
+        ? { issued, bump: issued - count.issued, until: now + BUMP_MS }
+        : { issued, bump: 0, until: 0 }
+    );
+
   // Fetch again right when the code changes (plus a little slack for clock skew).
   const refreshAt = qr.data ? Date.parse(qr.data.refreshAt) : null;
   const { mutate } = qr;
@@ -164,21 +192,6 @@ function Screen({
     }
   }
 
-  const title = info.data
-    ? `${info.data.e.name}${
-        info.data.e.recurring
-          ? ` · ${sessionLabel(
-              {
-                sessionId: String(info.data.s.sessionId),
-                place: info.data.s.place,
-                startsAt: Number(info.data.s.startsAt),
-              },
-              true
-            )}`
-          : ""
-      }`
-    : null;
-
   if (qr.error && !qr.data)
     return (
       <div className="focus">
@@ -195,57 +208,67 @@ function Screen({
 
   const d = qr.data;
   const nowS = Math.floor(now / 1000);
-  const state = windowState(d, nowS);
   const isFull = d.issued >= d.max;
   const secs = Math.max(0, Math.ceil((Date.parse(d.refreshAt) - now) / 1000));
 
+  // The window as read from the RPC when it has been; until then the server's copy, without cyan.
+  const read = info.data?.s;
+  const start = read ? Number(read.claimStart) : d.claimStart;
+  const end = read ? Number(read.claimEnd) : d.claimEnd;
+  const state = windowState({ claimStart: start, claimEnd: end }, nowS);
+
   return (
-    <div className={`qr-screen${full ? " is-full" : ""}`} ref={box}>
-      {!full && <Back href="/issue" label="Dashboard" />}
-      <div className="qr-grid">
-        <div className="qr-tile">
-          <QrSvg text={d.url} label="QR code to claim a participation credential" />
-        </div>
-        <div className="qr-side">
-          <div className="scr-head">
-            <span className="lbl">Scan to claim · Proofly</span>
-            {title && <h2>{title}</h2>}
-            {info.data && !info.data.e.recurring && (
-              <p className="sub">
-                {info.data.s.place} · {formatTime(Number(info.data.s.startsAt))}
-              </p>
-            )}
-          </div>
-          <dl className="stats qr-stats">
-            <div className="stat">
-              <dt>Claimed</dt>
-              <dd>
-                {d.issued}
-                <small> / {d.max}</small>
-              </dd>
-            </div>
-            <div className="stat">
-              <dt>New code in</dt>
-              <dd>
-                {secs}
-                <small> s</small>
-              </dd>
-            </div>
-            <div className="stat">
-              <dt>Window</dt>
-              <dd className={`wstate ${state}`}>{state}</dd>
-            </div>
-          </dl>
+    <QrStage
+      stageRef={box}
+      eventName={info.data?.e.name}
+      sessionLine={
+        info.data
+          ? sessionLabel(
+              {
+                sessionId: String(info.data.s.sessionId),
+                place: info.data.s.place,
+                startsAt: Number(info.data.s.startsAt),
+              },
+              info.data.e.recurring
+            )
+          : undefined
+      }
+      url={d.url}
+      secs={secs}
+      issued={d.issued}
+      max={d.max}
+      bump={now < count.until ? count.bump : 0}
+      window={{
+        open: state === "open",
+        verified: !!read,
+        text:
+          state === "open"
+            ? `Window open · closes ${formatTime(end)}`
+            : state === "upcoming"
+              ? `Window opens ${formatTime(start)}`
+              : `Window closed ${formatTime(end)}`,
+      }}
+      claims={
+        claims.data
+          ? latestClaims(claims.data).map((c) => ({
+              holder: c.holder,
+              age: claimAge(c.issuedAt, nowS),
+            }))
+          : null
+      }
+      claimsFailed={!!claims.error}
+      notices={
+        <>
           {state === "upcoming" && (
             <div className="notice warn" role="status">
-              Claims open at {formatTime(d.claimStart)}. Until then the program
-              rejects every claim.
+              Claims open at {formatTime(start)}. Until then the program rejects
+              every claim.
             </div>
           )}
           {state === "closed" && (
             <div className="notice warn" role="status">
-              The claim window closed at {formatTime(d.claimEnd)}. The program
-              rejects every claim.
+              The claim window closed at {formatTime(end)}. The program rejects
+              every claim.
             </div>
           )}
           {isFull && (
@@ -253,25 +276,13 @@ function Screen({
               This session is full ({d.max}). The program rejects more claims.
             </div>
           )}
-          <div className="field">
-            <span className="flabel">Claim URL · valid 30–60 s</span>
-            <code className="qr-url">{d.url}</code>
-          </div>
-          <div className="row">
-            <button type="button" className="btn primary" onClick={toggleFull}>
-              {full ? "Exit full screen" : "Full screen"}
-            </button>
-            <button type="button" className="btn" onClick={copy}>
-              {copied ? "Copied" : "Copy URL"}
-            </button>
-          </div>
-          <p className="small muted">
-            Scan with the phone camera. Outside a wallet, the page offers
-            “Open in Phantom”. A photo of this code stops working within a
-            minute.
-          </p>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+      full={full}
+      copied={copied}
+      onFull={toggleFull}
+      onCopy={copy}
+      exitHref="/issue"
+    />
   );
 }

@@ -84,6 +84,7 @@ All text pairs above pass WCAG AA (4.5:1) on their backgrounds.
 - **Danger button:** `--error-bg` background, `--error-line` border, `--error-text`. Only for the confirm step of an action that cannot be undone ("Yes, withdraw", the Remove confirm in `/admin`).
 - **Review card:** `--surface`, `--line` border, radius 14px. Author address mono 13px, stars in `--warn`, body 15px in `--text-body`, chips row, date mono 11px muted on the right. Withdraw (author only) as a secondary button.
 - **Verify panel:** inside the card, `--surface-sunken`, top border `--line`, DM Mono 12px. Header row `VERIFY · READ FROM RPC` (muted, 11px) and `5/5 PASS` (`--verified`). Each row: icon (✓ `--verified`, ⚠ `--warn`, ✗ `--error`), the step in lower case, short address on the right in `--text-faint`. Last row: `explorer.solana.com ↗` link in `--accent-soft-text`.
+- **Claim success and QR screen:** sizes follow `docs/design/claim-success.dc.html` and `qr-stage.dc.html`, including their own larger type and 44px stage buttons. The QR screen's counter comes from the server, so it and its `+1` stay neutral.
 - **Claim page:** same tokens. The 3 steps as numbered mono labels; "Open in Phantom" is a primary button (a link the user taps).
 
 ## Don'ts
