@@ -183,7 +183,7 @@ export default function Explore() {
           </div>
         </div>
         {error && !data && <LoadError error={error} />}
-        {!data && !error && <Loading what="events" />}
+        {!data && !error && <Loading what="events" shape="cards" />}
         {data && !shown.length && (
           <p className="empty">
             {kind ? `No ${kind.toLowerCase()} events yet.` : "No events yet."}

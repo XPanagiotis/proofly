@@ -89,7 +89,7 @@ export default function WritePage() {
   const onBusy = useCallback((b: boolean) => setResizing(b), []);
 
   if (index.error && !index.data) return <LoadError error={index.error} />;
-  if (!index.data) return <Loading what="session" />;
+  if (!index.data) return <Loading what="session" shape="page" />;
   const session = index.data.sessions.find((s) => s.address === params.session);
   const event = index.data.events.find((e) => e.address === session?.event);
   const issuer = index.data.issuers.find((i) => i.address === event?.issuer);

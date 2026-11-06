@@ -22,6 +22,13 @@ export const metadata: Metadata = {
   title: "Proofly",
   description:
     "Reviews from verified participants. Participation credentials and review fingerprints on Solana devnet.",
+  openGraph: {
+    title: "Proofly",
+    description: "Reviews only from people who were there.",
+    siteName: "Proofly",
+    type: "website",
+  },
+  twitter: { card: "summary_large_image" },
   icons: {
     icon: "/icon.svg",
     shortcut: "/icon.svg",

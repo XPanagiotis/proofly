@@ -79,7 +79,7 @@ export default function ProfilePage() {
       <div className="split">
         <div className="split-side">
           {creds.error && <LoadError error={creds.error} />}
-          {!creds.data && !creds.error && <Loading what="credentials" />}
+          {!creds.data && !creds.error && <Loading what="credentials" shape="list" />}
           {creds.data && !creds.data.length && (
             <p className="empty">No credentials yet.</p>
           )}
@@ -153,7 +153,7 @@ export default function ProfilePage() {
           })}
         </div>
         <div className="split-main">
-          <h3 className="h3">Reviews written ({reviews.length})</h3>
+          <h3 className="h3">Reviews written{data ? ` (${reviews.length})` : ""}</h3>
           {index.error && !data && <LoadError error={index.error} />}
           <ul className="myrevs">
             {reviews.map((r) => {

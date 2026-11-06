@@ -25,7 +25,7 @@ export default function SessionPage() {
   });
 
   if (index.error && !index.data) return <LoadError error={index.error} />;
-  if (!index.data) return <Loading what="session" />;
+  if (!index.data) return <Loading what="session" shape="page" />;
   const session = index.data.sessions.find((s) => s.address === params.session);
   const event = index.data.events.find((e) => e.address === session?.event);
   if (!session || !event || event.address !== params.event)
@@ -73,9 +73,9 @@ export default function SessionPage() {
                 {plural(all.length, "verified review")}
               </span>
             </>
-          ) : (
+          ) : reviews ? (
             <span className="muted">No reviews yet</span>
-          )}
+          ) : null}
         </div>
         <StatTiles
           stats={[
@@ -84,7 +84,7 @@ export default function SessionPage() {
               value: avg !== null ? avg.toFixed(1) : "–",
               suffix: "/ 5",
             },
-            { label: "Reviews", value: String(all.length) },
+            { label: "Reviews", value: reviews ? String(all.length) : "–" },
             {
               label: "Claimed",
               value: String(session.issuedCount),
@@ -116,7 +116,7 @@ export default function SessionPage() {
               empty="No reviews for this session yet. People with a participation credential can write the first one."
             />
           ) : (
-            !reviewsError && <Loading what="reviews" />
+            !reviewsError && <Loading what="reviews" shape="list" />
           )}
         </div>
       </div>

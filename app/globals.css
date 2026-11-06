@@ -286,8 +286,8 @@
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--text-muted);
-    padding-block: 12px;
-    margin-block: -12px;
+    padding-block: 14px; /* 44px touch target without moving the layout */
+    margin-block: -14px;
   }
   .back:hover {
     color: var(--text);
@@ -316,11 +316,19 @@
     font-size: 13px;
     padding: 8px 0;
   }
+  .linkish,
+  .myrevs a {
+    padding-block: 14px; /* 44px touch target without moving the layout */
+    margin-block: -14px;
+  }
   .linkish {
     color: var(--accent-soft-text);
     text-decoration: underline;
     text-underline-offset: 3px;
     text-decoration-thickness: 1px;
+  }
+  h2.mono {
+    font-weight: 500; /* DM Mono has no heavier weight in the brand */
   }
 
   /* icons (inline stroke SVG, see components/ui.tsx) */
@@ -2854,6 +2862,130 @@
     }
     .qs-steps {
       padding: 26px 40px;
+    }
+  }
+}
+
+/* ---------- skeletons (components/ui.tsx, Loading): outlines of what is coming, no gradient ---------- */
+@layer components {
+  .skel {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+  .skel-bar {
+    display: block;
+    height: 12px;
+    width: 100%;
+    border-radius: var(--radius-chip);
+    background: var(--line);
+    animation: skel-pulse 1.4s ease-in-out infinite;
+  }
+  .skel-bar.w20 {
+    width: 20%;
+  }
+  .skel-bar.w40 {
+    width: 40%;
+  }
+  .skel-bar.w70 {
+    width: 70%;
+  }
+  .skel-title {
+    height: 28px;
+  }
+  @keyframes skel-pulse {
+    50% {
+      opacity: 0.5;
+    }
+  }
+  .skel-lines {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 8px 0;
+  }
+  .skel-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  .skel-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+  }
+  .skel-tiles {
+    display: none;
+  }
+  .skel-cover {
+    aspect-ratio: 16 / 9;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  .ev-card .skel-bar {
+    height: 12px;
+  }
+  .skel-page {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .skel-split {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  @media (min-width: 1024px) {
+    .skel-page {
+      gap: 32px;
+    }
+    .skel-tiles {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      max-width: 720px;
+    }
+    .skel-split {
+      display: grid;
+      grid-template-columns: 340px minmax(0, 1fr);
+      gap: 32px;
+      align-items: start;
+    }
+  }
+}
+
+/* ---------- small fixes from the UI review ---------- */
+@layer components {
+  /* the wallet button is 40px only in the header row (docs/brand.md); utilities need !important */
+  .app-body .h-10 {
+    height: 44px !important;
+  }
+  .iss-sources summary {
+    gap: 8px;
+  }
+  .iss-sources summary::before {
+    content: "▸";
+    transition: transform 150ms ease;
+  }
+  .iss-sources[open] summary::before {
+    transform: rotate(90deg);
+  }
+  @media (max-width: 1023px) {
+    .split-side .chip {
+      flex: 1 1 auto;
+    }
+  }
+  /* on desktop .focus is already the card: no card inside it */
+  @media (min-width: 1024px) {
+    .focus .claim-hero {
+      background: transparent;
+      border: 0;
+      padding: 0;
     }
   }
 }

@@ -49,7 +49,7 @@ export default function IssuerPage() {
       </>
     );
   if (index.error && !index.data) return <LoadError error={index.error} />;
-  if (!index.data) return <Loading what="issuer" />;
+  if (!index.data) return <Loading what="issuer" shape="page" />;
   const data = index.data;
   const issuer = data.issuers.find((i) => i.address === param);
   if (!issuer)

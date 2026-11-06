@@ -187,8 +187,80 @@ export function ExplorerLink({
   );
 }
 
-export function Loading({ what }: { what: string }) {
-  return <p className="empty">Loading {what}…</p>;
+/**
+ * A skeleton of what is coming, not an empty page. The shapes are only outlines: never a value,
+ * never cyan. `page`: hero and two columns · `cards`: event cards · `list`: rows · default: lines.
+ */
+export function Loading({
+  what,
+  shape = "lines",
+}: {
+  what: string;
+  shape?: "lines" | "list" | "cards" | "page";
+}) {
+  const list = (
+    <div className="skel-list">
+      <div className="skel-card">
+        <span className="skel-bar w40" />
+        <span className="skel-bar" />
+        <span className="skel-bar w70" />
+      </div>
+      <div className="skel-card">
+        <span className="skel-bar w40" />
+        <span className="skel-bar w70" />
+      </div>
+    </div>
+  );
+  return (
+    <div className="skel" role="status">
+      <span className="sr-only">Loading {what}…</span>
+      {shape === "lines" && (
+        <div className="skel-lines" aria-hidden="true">
+          <span className="skel-bar w70" />
+          <span className="skel-bar w40" />
+        </div>
+      )}
+      {shape === "list" && <div aria-hidden="true">{list}</div>}
+      {shape === "cards" && (
+        <div className="ev-grid" aria-hidden="true">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="ev-card">
+              <div className="skel-cover" />
+              <div className="ev-body">
+                <span className="skel-bar w40" />
+                <span className="skel-bar w70" />
+                <span className="skel-bar w40" />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {shape === "page" && (
+        <div className="skel-page" aria-hidden="true">
+          <div className="skel-lines">
+            <span className="skel-bar w20" />
+            <span className="skel-bar skel-title w70" />
+            <span className="skel-bar w40" />
+          </div>
+          <div className="skel-tiles">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="skel-card">
+                <span className="skel-bar w40" />
+                <span className="skel-bar skel-title w40" />
+              </div>
+            ))}
+          </div>
+          <div className="skel-split">
+            <div className="skel-card">
+              <span className="skel-bar w70" />
+              <span className="skel-bar w40" />
+            </div>
+            {list}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function LoadError({ error }: { error: unknown }) {

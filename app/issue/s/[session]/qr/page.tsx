@@ -204,7 +204,7 @@ function Screen({
         </Link>
       </div>
     );
-  if (!qr.data) return <Loading what="the QR code" />;
+  if (!qr.data) return <Loading what="the QR code" shape="page" />;
 
   const d = qr.data;
   const nowS = Math.floor(now / 1000);

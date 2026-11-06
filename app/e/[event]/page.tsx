@@ -33,7 +33,7 @@ export default function EventPage() {
   const now = useNow(60_000);
 
   if (index.error && !index.data) return <LoadError error={index.error} />;
-  if (!index.data) return <Loading what="event" />;
+  if (!index.data) return <Loading what="event" shape="page" />;
   const event = index.data.events.find((e) => e.address === eventParam);
   if (!event)
     return (
@@ -90,9 +90,9 @@ export default function EventPage() {
                   : ""}
               </span>
             </>
-          ) : (
+          ) : reviews ? (
             <span className="muted">No reviews yet</span>
-          )}
+          ) : null}
         </div>
         <StatTiles
           stats={[
@@ -101,7 +101,7 @@ export default function EventPage() {
               value: avg !== null ? avg.toFixed(1) : "–",
               suffix: "/ 5",
             },
-            { label: "Reviews", value: String(all.length) },
+            { label: "Reviews", value: reviews ? String(all.length) : "–" },
             single
               ? {
                   label: "Claimed",
@@ -129,7 +129,7 @@ export default function EventPage() {
                   aria-pressed={filter === "all"}
                   onClick={() => setFilter("all")}
                 >
-                  All sessions · {all.length}
+                  All sessions{reviews ? ` · ${all.length}` : ""}
                 </button>
                 {sessions.map((s) => {
                   const rv = all.filter((r) => r.session === s.address);
@@ -145,7 +145,7 @@ export default function EventPage() {
                       {sessionLabel(s, true)}
                       {isUpcoming(s, now)
                         ? " · upcoming"
-                        : `${sa !== null ? ` · ${sa.toFixed(1)}★` : ""} · ${rv.length}`}
+                        : `${sa !== null ? ` · ${sa.toFixed(1)}★` : ""} ${reviews ? ` · ${rv.length}` : ""}`}
                     </button>
                   );
                 })}
@@ -186,7 +186,7 @@ export default function EventPage() {
               }
             />
           ) : (
-            !reviewsError && <Loading what="reviews" />
+            !reviewsError && <Loading what="reviews" shape="list" />
           )}
         </div>
       </div>
