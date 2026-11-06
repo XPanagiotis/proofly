@@ -1,4 +1,5 @@
 // Small presentational pieces shared by the screens (look from docs/prototype.html).
+import { useId } from "react";
 import Link from "next/link";
 import { getExplorerUrl } from "../lib/explorer";
 import { hueOf, short } from "../lib/view";
@@ -42,9 +43,65 @@ export function Stars({ value }: { value: number }) {
   );
 }
 
+/** The drawing of an event without a photo: decorative, in line colors, nothing cyan. */
+function CoverPattern({ seed }: { seed: string }) {
+  const id = `cover${useId().replace(/\W/g, "")}`;
+  const svg = {
+    width: "100%",
+    height: "100%",
+    viewBox: "0 0 320 180",
+    preserveAspectRatio: "xMidYMid slice",
+    "aria-hidden": true,
+  };
+  if (hueOf(seed) % 2 === 0)
+    return (
+      <svg {...svg}>
+        <defs>
+          <pattern id={id} width="16" height="16" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="1.2" fill="#22222F" />
+          </pattern>
+        </defs>
+        <rect width="320" height="180" fill={`url(#${id})`} />
+        <rect
+          x="132"
+          y="62"
+          width="56"
+          height="56"
+          rx="15"
+          fill="none"
+          stroke="#3A3160"
+          strokeWidth="2"
+        />
+        <path
+          d="M152 103V77h11.5a8.2 8.2 0 0 1 0 16.4H152"
+          fill="none"
+          stroke="#2A2A3E"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx="174" cy="104" r="4.5" fill="#2A2A3E" />
+      </svg>
+    );
+  return (
+    <svg {...svg}>
+      <defs>
+        <pattern id={id} width="20" height="20" patternUnits="userSpaceOnUse">
+          <path d="M20 0H0V20" fill="none" stroke="#16161F" strokeWidth="1" />
+        </pattern>
+      </defs>
+      <rect width="320" height="180" fill={`url(#${id})`} />
+      <circle cx="96" cy="90" r="9" fill="none" stroke="#3A3160" strokeWidth="2" />
+      <circle cx="160" cy="90" r="9" fill="none" stroke="#3A3160" strokeWidth="2" />
+      <circle cx="224" cy="90" r="9" fill="none" stroke="#2A2A3E" strokeWidth="2" />
+      <path d="M105 90h46M169 90h46" stroke="#2A2A3E" strokeWidth="2" />
+    </svg>
+  );
+}
+
 /**
- * Event cover: photo 1 of the event when it has one (Explore), else a flat colour from the address.
- * Decorative: the event name is next to it.
+ * Event cover: photo 1 of the event when it has one (Explore), else an SVG pattern chosen by the
+ * address. Decorative: the event name is next to it.
  */
 export function Cover({
   seed,
@@ -63,11 +120,9 @@ export function Cover({
       </div>
     );
   return (
-    <div
-      className={`cover gen${small ? " sm" : ""}`}
-      style={{ ["--h" as string]: hueOf(seed) }}
-      aria-hidden="true"
-    />
+    <div className={`cover gen${small ? " sm" : ""}`} aria-hidden="true">
+      <CoverPattern seed={seed} />
+    </div>
   );
 }
 

@@ -65,7 +65,7 @@ All text pairs above pass WCAG AA (4.5:1) on their backgrounds.
 - **Mobile (< 768px):** one column, padding 18px, vertical gap 16px.
 - **Tablet (768–1023px):** content max 720px, centered. Explore cards in 2 columns.
 - **Desktop (≥ 1024px):** header and page container max 1200px, centered, padding 32px.
-  - **Explore:** hero (phrase, two buttons, chain card), How it works, Live on devnet, then event cards in a 3-column grid (mockups: `docs/design/Main.dc.html`, `explore-mobile.dc.html`).
+  - **Explore:** hero (phrase, two buttons, chain card), How it works, Live on devnet, then event cards in a 3-column grid (mockups: `docs/design/Main.dc.html`, `explore-mobile.dc.html`). The sizes of its own sections follow the mockups: tiles 30px in 4 columns on desktop, Events heading 22px / 19px, claim chip 10px on a phone.
   - **Event and Session pages:** a hero across the full width (kind chips, title, description, fingerprint badge, a row of stat tiles). Below it, two columns: `grid-template-columns: 340px minmax(0, 1fr)`, gap 32px. Left: sessions as selectable rows (label, average, review count), the review gate / "Write a review", Withdraw. Right: the reviews, each card with its verify panel. The left column is sticky (below the header) on desktop only.
   - **Profile:** the same two columns. Left: wallet address and credentials grouped by issuer. Right: the wallet's reviews.
   - **Review form and Claim page:** focused tasks, one centered card, max 560px.

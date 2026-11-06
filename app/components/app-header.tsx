@@ -60,6 +60,17 @@ export function AppHeader() {
       current: pathname === `/u/${me}`,
     });
 
+  const links = nav.map((n) => (
+    <Link
+      key={n.href}
+      href={n.href}
+      aria-current={n.current ? "page" : undefined}
+    >
+      {n.label}
+    </Link>
+  ));
+
+  // The menu sits in the header row from tablet up and in its own row on a phone (only one shows).
   return (
     <>
       <header className="app-head">
@@ -67,21 +78,16 @@ export function AppHeader() {
           <Mark />
           proofly
         </Link>
+        <nav className="app-nav in-head" aria-label="App">
+          {links}
+        </nav>
         <span className="wallet-area">
           <span className="pill-net">devnet</span>
           <WalletButton />
         </span>
       </header>
-      <nav className="app-nav" aria-label="App">
-        {nav.map((n) => (
-          <Link
-            key={n.href}
-            href={n.href}
-            aria-current={n.current ? "page" : undefined}
-          >
-            {n.label}
-          </Link>
-        ))}
+      <nav className="app-nav under-head" aria-label="App">
+        {links}
       </nav>
     </>
   );
