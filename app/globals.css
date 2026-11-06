@@ -1,9 +1,16 @@
 @import "tailwindcss";
 
-/* Colours, type and shape follow docs/brand.md (brand "Signal", dark only). Layout follows the
-   prototype. The template's token names stay as aliases, so the wallet layer keeps working. */
-:root {
+/* Colours, type and shape follow docs/brand.md (brand "Signal"). Layout follows the prototype. The
+   template's token names stay as aliases, so the wallet layer keeps working.
+   Dark is the default. next-themes puts .light on <html>; the QR stage repeats the dark values on
+   itself, so it stays dark for the projector. app/lib/brand-tokens.ts has the same values. */
+:root,
+.qr-stage {
   color-scheme: dark;
+
+  /* the QR tile, the same in every theme: cameras read dark modules on light */
+  --qr-light: #f3f2f8;
+  --qr-dark: #08080d;
 
   /* brand tokens (docs/brand.md) */
   --bg: #08080d;
@@ -62,6 +69,36 @@
   --secondary-foreground: var(--text);
   --font-sans: var(--font-ui), system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-code), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.light {
+  color-scheme: light;
+  --bg: #fafafc;
+  --surface: #ffffff;
+  --surface-sunken: #f3f2f8;
+  --line: #e4e3ec;
+  --line-strong: #d3d1df;
+  --text: #121119;
+  --text-body: #2a2838;
+  --text-muted: #5e5b72;
+  --text-faint: #6e6a85;
+  --accent: #6b4ee6;
+  --on-accent: #ffffff;
+  --accent-soft-bg: #f0ecff;
+  --accent-soft-line: #d8cfff;
+  --accent-soft-text: #5a3ed4;
+  --verified: #0b7a70;
+  --verified-bg: #e6f6f4;
+  --verified-line: #b4e2dc;
+  --verified-text: #0a5e57;
+  --warn: #b07410;
+  --warn-bg: #fff6e0;
+  --warn-line: #f0d9a6;
+  --warn-text: #7a4e00;
+  --error: #c43d3d;
+  --error-bg: #fdecec;
+  --error-line: #f3c4c4;
+  --error-text: #8e2323;
 }
 
 @theme inline {
@@ -318,8 +355,8 @@
   }
   .linkish,
   .myrevs a {
-    padding-block: 14px; /* 44px touch target without moving the layout */
-    margin-block: -14px;
+    padding-block: 15px; /* 44px touch target without moving the layout */
+    margin-block: -15px;
   }
   .linkish {
     color: var(--accent-soft-text);
@@ -464,8 +501,6 @@
   .badge.exp .linkish {
     text-transform: none;
     letter-spacing: 0;
-    padding-block: 12px; /* 44px touch target without moving the chip */
-    margin-block: -12px;
   }
   .stars {
     color: var(--warn);
@@ -770,7 +805,7 @@
     border-color: var(--error-line);
   }
   .verify-status.warn {
-    color: var(--warn);
+    color: var(--warn-text);
     background: var(--warn-bg);
     border-color: var(--warn-line);
   }
@@ -1028,6 +1063,10 @@
     min-width: 0;
     line-height: 1.55;
   }
+  .input::placeholder {
+    color: var(--text-faint);
+    opacity: 1;
+  }
   .input:focus-visible {
     border-color: var(--accent);
     outline-offset: 0;
@@ -1270,9 +1309,6 @@
   select.input {
     font-size: 16px; /* no zoom on iOS */
     min-height: 44px;
-  }
-  input.input[type="datetime-local"] {
-    color-scheme: dark;
   }
   fieldset.window {
     border: 1px solid var(--line);
@@ -2537,6 +2573,7 @@
   .qr-stage {
     min-height: 100dvh;
     background: var(--bg);
+    color: var(--text);
     display: flex;
     flex-direction: column;
   }
@@ -2563,8 +2600,10 @@
     gap: 12px;
     min-width: 0;
   }
-  .qs-title > svg {
+  .qs-mark {
     flex: none;
+    width: 30px;
+    height: 30px;
   }
   .qs-divider {
     width: 1px;
@@ -2650,7 +2689,7 @@
   .qs-tile {
     position: relative;
     aspect-ratio: 1;
-    background: #f3f2f8; /* the one light area of the brand: cameras need it (components/qr-svg.tsx) */
+    background: var(--qr-light); /* cameras need it (components/qr-svg.tsx) */
     border-radius: 16px;
     overflow: hidden;
   }
@@ -2987,5 +3026,76 @@
       border: 0;
       padding: 0;
     }
+  }
+}
+
+/* ---------- theme switch, and the drawings: colors only from tokens ---------- */
+@layer components {
+  .theme-toggle {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    color: var(--text-muted);
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-tile);
+    cursor: pointer;
+  }
+  .theme-toggle:hover {
+    color: var(--text);
+  }
+  /* by CSS, not by state: the right icon from the first paint */
+  .theme-toggle .moon,
+  .light .theme-toggle .sun {
+    display: none;
+  }
+  .light .theme-toggle .moon {
+    display: block;
+  }
+  .under-head .theme-toggle {
+    margin-left: auto;
+  }
+  .in-head + .wallet-area .theme-toggle {
+    display: none;
+  }
+  @media (min-width: 768px) {
+    .in-head + .wallet-area .theme-toggle {
+      display: flex;
+    }
+  }
+  .mark-frame {
+    stroke: var(--accent);
+  }
+  .mark-p {
+    stroke: var(--text);
+  }
+  .mark-dot {
+    fill: var(--verified);
+  }
+  .cp-dot {
+    fill: var(--line);
+  }
+  .cp-accent {
+    stroke: var(--accent-soft-line);
+  }
+  .cp-line {
+    stroke: var(--line-strong);
+  }
+  .cp-fill {
+    fill: var(--line-strong);
+  }
+  .cp-grid {
+    stroke: var(--line);
+    stroke-opacity: 0.5;
+  }
+  .qr-light {
+    fill: var(--qr-light);
+  }
+  .qr-dark {
+    fill: var(--qr-dark);
   }
 }

@@ -6,7 +6,7 @@ import type { ReactNode, Ref } from "react";
 import Link from "next/link";
 import { ringOffset, shortClaimUrl } from "../lib/qr-view";
 import { short } from "../lib/view";
-import { Icon } from "./ui";
+import { Icon, Mark } from "./ui";
 import { QrSvg } from "./qr-svg";
 
 export type QrStageProps = {
@@ -45,11 +45,9 @@ export function QrStage({ stageRef, ...p }: QrStageProps) {
     <div className="qr-stage" ref={stageRef}>
       <header className="qs-head">
         <div className="qs-title">
-          <svg width="30" height="30" viewBox="0 0 32 32" role="img" aria-label="Proofly">
-            <rect x="2" y="2" width="28" height="28" rx="8" fill="none" stroke="#9A7CFF" strokeWidth="1.8" />
-            <path d="M11 23V9h6.2a4.4 4.4 0 0 1 0 8.8H11" fill="none" stroke="#F3F2F8" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-            <circle cx="22.5" cy="22.5" r="2.6" fill="#43E5D2" />
-          </svg>
+          <span className="qs-mark">
+            <Mark label="Proofly" />
+          </span>
           <span className="qs-divider" aria-hidden="true" />
           <div className="qs-names">
             <span className="qs-event">{p.eventName ?? "Scan to claim"}</span>

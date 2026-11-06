@@ -1,6 +1,6 @@
 # Proofly brand: "Signal"
 
-Chosen by Pana on 4 Nov 2026 (direction B of three). Dark, crypto-native, calm.
+Chosen by Pana on 4 Nov 2026 (direction B of three). Dark by default, with a light theme; crypto-native, calm.
 One accent for actions (violet), one for proof (cyan). Everything that comes from the chain
 (addresses, hashes, signatures, counters, labels) is set in mono. This file replaces the
 prototype's colors and fonts. Layout and behaviour still follow `docs/spec.md` and the prototype.
@@ -11,17 +11,23 @@ Mark (use exactly this SVG; 32×32 viewBox, scale freely):
 
 ```svg
 <svg width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="Proofly">
-  <rect x="2" y="2" width="28" height="28" rx="8" fill="none" stroke="#9A7CFF" stroke-width="1.8"/>
-  <path d="M11 23V9h6.2a4.4 4.4 0 0 1 0 8.8H11" fill="none" stroke="#F3F2F8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="22.5" cy="22.5" r="2.6" fill="#43E5D2"/>
+  <rect x="2" y="2" width="28" height="28" rx="8" fill="none" stroke="var(--accent)" stroke-width="1.8"/>
+  <path d="M11 23V9h6.2a4.4 4.4 0 0 1 0 8.8H11" fill="none" stroke="var(--text)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="22.5" cy="22.5" r="2.6" fill="var(--verified)"/>
 </svg>
 ```
 
 - Wordmark: `proofly`, lowercase, Sora 600, letter-spacing -0.01em, 19px in the header, 10px right of the mark.
-- Favicon / app icon: the mark on `#08080D`.
+- Favicon / app icon: the mark on `#08080D`, with the dark values, in every theme.
 - The cyan dot means "verified on-chain". Use cyan only for things that were actually checked.
 
-## Color tokens (dark only, `color-scheme: dark`)
+## Themes
+
+**Dark is the default.** A sun/moon button in the header switches to light; the choice stays after a reload (`next-themes`, in `localStorage`), and an inline script sets it before the first paint. Every color comes from a token: no hex in components or SVG (`var(--…)` or `currentColor`). `app/lib/contrast.test.ts` checks every text and background pair below in both themes: text at least 4.5:1, icons and stars at least 3:1.
+
+**Always dark, in any theme:** the QR screen, for the projector, and the OG image, for the link preview. The QR tile (`--qr-light` `#F3F2F8`, `--qr-dark` `#08080D`) never changes.
+
+## Color tokens: dark (default, `color-scheme: dark`)
 
 | Token | Value | Use |
 | --- | --- | --- |
@@ -45,6 +51,41 @@ Mark (use exactly this SVG; 32×32 viewBox, scale freely):
 | `--error-bg` / `-line` / `-text` | `#230E11` / `#4E1E22` / `#FFC2C2` | Error boxes (program errors, failed checks) |
 
 All text pairs above pass WCAG AA (4.5:1) on their backgrounds.
+
+## Color tokens: light (`color-scheme: light`)
+
+Same uses as the dark table.
+
+| Token | Value |
+| --- | --- |
+| `--bg` | `#FAFAFC` |
+| `--surface` | `#FFFFFF` |
+| `--surface-sunken` | `#F3F2F8` |
+| `--line` | `#E4E3EC` |
+| `--line-strong` | `#D3D1DF` |
+| `--text` | `#121119` |
+| `--text-body` | `#2A2838` |
+| `--text-muted` | `#5E5B72` |
+| `--text-faint` | `#6E6A85` |
+| `--accent` | `#6B4EE6` |
+| `--on-accent` | `#FFFFFF` |
+| `--accent-soft-bg` | `#F0ECFF` |
+| `--accent-soft-line` | `#D8CFFF` |
+| `--accent-soft-text` | `#5A3ED4` |
+| `--verified` | `#0B7A70` |
+| `--verified-bg` | `#E6F6F4` |
+| `--verified-line` | `#B4E2DC` |
+| `--verified-text` | `#0A5E57` |
+| `--warn` | `#B07410` |
+| `--warn-bg` | `#FFF6E0` |
+| `--warn-line` | `#F0D9A6` |
+| `--warn-text` | `#7A4E00` |
+| `--error` | `#C43D3D` |
+| `--error-bg` | `#FDECEC` |
+| `--error-line` | `#F3C4C4` |
+| `--error-text` | `#8E2323` |
+
+`--warn` is below 4.5:1 on `--warn-bg` in light, so on that background text uses `--warn-text`; `--warn` stays for ⚠ and stars.
 
 ## Type
 
@@ -93,5 +134,6 @@ All text pairs above pass WCAG AA (4.5:1) on their backgrounds.
 - No gradients, glows, neon shadows or glassmorphism.
 - No Solana logo or Solana brand colors as Proofly's brand.
 - Don't use cyan for anything that was not verified (links included: they are `--accent-soft-text`); don't use violet for status.
+- Changed by Pana on 6 Nov 2026: light theme next to the dark default; the "P" of the mark is `--text`.
 - Changed by Pana on 6 Nov 2026: display size for the Explore hero; the current page in the menu is underlined in `--text`.
 - Changed by Pana on 5 Nov 2026 (3γ): links moved from `--verified` to `--accent-soft-text`; the Back link is `--text-muted`; Withdraw is a secondary button.

@@ -22,8 +22,8 @@ export function QrSvg({ text, label }: { text: string; label: string }) {
       aria-label={label}
       shapeRendering="crispEdges"
     >
-      <rect width={full} height={full} fill="#F3F2F8" />
-      <path d={d} fill="#08080D" />
+      <rect className="qr-light" width={full} height={full} />
+      <path className="qr-dark" d={d} />
     </svg>
   );
 }

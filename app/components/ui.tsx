@@ -9,7 +9,39 @@ const ICON_PATHS = {
   bad: "M6.5 6.5l11 11M17.5 6.5l-11 11",
   warn: "M12 4L2.8 20h18.4L12 4zM12 10v4.5M12 17.6v.1",
   na: "M7 12h10",
+  sun: "M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
+  moon: "M20.5 13.5A8.5 8.5 0 1 1 10.5 3.5a6.8 6.8 0 0 0 10 10z",
 } as const;
+
+/** The Proofly mark (docs/brand.md, Logo): its colors are tokens, so it follows the theme. */
+export function Mark({ label }: { label?: string }) {
+  return (
+    <svg
+      viewBox="0 0 32 32"
+      {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
+    >
+      <rect
+        className="mark-frame"
+        x="2"
+        y="2"
+        width="28"
+        height="28"
+        rx="8"
+        fill="none"
+        strokeWidth="1.8"
+      />
+      <path
+        className="mark-p"
+        d="M11 23V9h6.2a4.4 4.4 0 0 1 0 8.8H11"
+        fill="none"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle className="mark-dot" cx="22.5" cy="22.5" r="2.6" />
+    </svg>
+  );
+}
 
 /** Inline stroke icon (docs/brand.md: 2–2.4px stroke, round caps, no emoji). */
 export function Icon({ name }: { name: keyof typeof ICON_PATHS }) {
@@ -58,43 +90,43 @@ function CoverPattern({ seed }: { seed: string }) {
       <svg {...svg}>
         <defs>
           <pattern id={id} width="16" height="16" patternUnits="userSpaceOnUse">
-            <circle cx="2" cy="2" r="1.2" fill="#22222F" />
+            <circle className="cp-dot" cx="2" cy="2" r="1.2" />
           </pattern>
         </defs>
         <rect width="320" height="180" fill={`url(#${id})`} />
         <rect
+          className="cp-accent"
           x="132"
           y="62"
           width="56"
           height="56"
           rx="15"
           fill="none"
-          stroke="#3A3160"
           strokeWidth="2"
         />
         <path
+          className="cp-line"
           d="M152 103V77h11.5a8.2 8.2 0 0 1 0 16.4H152"
           fill="none"
-          stroke="#2A2A3E"
           strokeWidth="3"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <circle cx="174" cy="104" r="4.5" fill="#2A2A3E" />
+        <circle className="cp-fill" cx="174" cy="104" r="4.5" />
       </svg>
     );
   return (
     <svg {...svg}>
       <defs>
         <pattern id={id} width="20" height="20" patternUnits="userSpaceOnUse">
-          <path d="M20 0H0V20" fill="none" stroke="#16161F" strokeWidth="1" />
+          <path className="cp-grid" d="M20 0H0V20" fill="none" strokeWidth="1" />
         </pattern>
       </defs>
       <rect width="320" height="180" fill={`url(#${id})`} />
-      <circle cx="96" cy="90" r="9" fill="none" stroke="#3A3160" strokeWidth="2" />
-      <circle cx="160" cy="90" r="9" fill="none" stroke="#3A3160" strokeWidth="2" />
-      <circle cx="224" cy="90" r="9" fill="none" stroke="#2A2A3E" strokeWidth="2" />
-      <path d="M105 90h46M169 90h46" stroke="#2A2A3E" strokeWidth="2" />
+      <circle className="cp-accent" cx="96" cy="90" r="9" fill="none" strokeWidth="2" />
+      <circle className="cp-accent" cx="160" cy="90" r="9" fill="none" strokeWidth="2" />
+      <circle className="cp-line" cx="224" cy="90" r="9" fill="none" strokeWidth="2" />
+      <path className="cp-line" d="M105 90h46M169 90h46" strokeWidth="2" />
     </svg>
   );
 }

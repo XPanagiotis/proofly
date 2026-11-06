@@ -1,6 +1,6 @@
 "use client";
 
-import { ThemeProvider } from "next-themes";
+import { ThemeProvider, useTheme } from "next-themes";
 import { Toaster } from "sonner";
 import { PropsWithChildren } from "react";
 import { ClusterProvider } from "./cluster-context";
@@ -9,16 +9,35 @@ import { SolanaClientProvider } from "../lib/solana-client-context";
 import { OutboxRunner } from "../lib/client/outbox";
 import { PhotoOutboxRunner } from "../lib/client/photo-outbox";
 
-export function Providers({ children }: PropsWithChildren) {
+function ThemedToaster() {
+  const { resolvedTheme } = useTheme();
   return (
-    <ThemeProvider attribute="class" forcedTheme="dark">
+    <Toaster
+      position="bottom-center"
+      richColors
+      theme={resolvedTheme === "light" ? "light" : "dark"}
+    />
+  );
+}
+
+export function Providers({ children }: PropsWithChildren) {
+  // Dark by default (docs/brand.md). next-themes keeps the choice in localStorage and sets the
+  // class on <html> from an inline script before the first paint, so no flash of the wrong theme.
+  return (
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="dark"
+      enableSystem={false}
+      disableTransitionOnChange
+      storageKey="proofly-theme"
+    >
       <ClusterProvider>
         <SolanaClientProvider>
           <WalletProvider>{children}</WalletProvider>
           <OutboxRunner />
           <PhotoOutboxRunner />
         </SolanaClientProvider>
-        <Toaster position="bottom-center" richColors />
+        <ThemedToaster />
       </ClusterProvider>
     </ThemeProvider>
   );

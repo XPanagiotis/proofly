@@ -3,6 +3,7 @@ import { DM_Mono, Sora } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./components/providers";
 import { AppHeader } from "./components/app-header";
+import { DARK } from "./lib/brand-tokens";
 
 const ui = Sora({
   variable: "--font-ui",
@@ -37,8 +38,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#08080D",
-  colorScheme: "dark",
+  themeColor: DARK.bg, // components/theme-toggle.tsx follows the theme after that
+  colorScheme: "dark light",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -54,7 +55,7 @@ export default function RootLayout({
     // :root, so on <body> they would be undefined there and the whole app falls back to system fonts.
     <html
       lang="en"
-      className={`dark ${ui.variable} ${code.variable}`}
+      className={`${ui.variable} ${code.variable}`}
       suppressHydrationWarning
     >
       <body className="antialiased">
