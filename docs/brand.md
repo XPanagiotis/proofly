@@ -51,6 +51,7 @@ All text pairs above pass WCAG AA (4.5:1) on their backgrounds.
 - UI: **Sora** 400 / 500 / 600 / 700, via `next/font/google`.
 - Data: **DM Mono** 400 / 500, via `next/font/google`: addresses, hashes, signatures, counts, uppercase labels, the verify panel.
 - Scale: h1 28px / 1.12 / 600 / -0.025em · h2 16px / 600 · body 15px / 1.55 · small 13px · label 10–11px mono, uppercase, letter-spacing 0.06em.
+- Display (only the hero of Explore): 54px on desktop, 32px on mobile, line-height 1.05, weight 600, letter-spacing -0.03em.
 
 ## Shape and spacing
 
@@ -64,7 +65,7 @@ All text pairs above pass WCAG AA (4.5:1) on their backgrounds.
 - **Mobile (< 768px):** one column, padding 18px, vertical gap 16px.
 - **Tablet (768–1023px):** content max 720px, centered. Explore cards in 2 columns.
 - **Desktop (≥ 1024px):** header and page container max 1200px, centered, padding 32px.
-  - **Explore:** page title row, then event cards in a 3-column grid.
+  - **Explore:** hero (phrase, two buttons, chain card), How it works, Live on devnet, then event cards in a 3-column grid (mockups: `docs/design/Main.dc.html`, `explore-mobile.dc.html`).
   - **Event and Session pages:** a hero across the full width (kind chips, title, description, fingerprint badge, a row of stat tiles). Below it, two columns: `grid-template-columns: 340px minmax(0, 1fr)`, gap 32px. Left: sessions as selectable rows (label, average, review count), the review gate / "Write a review", Withdraw. Right: the reviews, each card with its verify panel. The left column is sticky (below the header) on desktop only.
   - **Profile:** the same two columns. Left: wallet address and credentials grouped by issuer. Right: the wallet's reviews.
   - **Review form and Claim page:** focused tasks, one centered card, max 560px.
@@ -73,6 +74,7 @@ All text pairs above pass WCAG AA (4.5:1) on their backgrounds.
 ## Components
 
 - **Header:** mark + wordmark on the left. On the right, `● DEVNET` (DM Mono 11px, `--verified`) and the wallet button (DM Mono 12px, `--surface`, `--line-strong` border, radius 10px, short address like `FzKW…qMiH`). Bottom border `--line`.
+- **Menu:** DM Mono uppercase, `--text-muted`. The current page is `--text` with a 2px `--text` underline, never violet.
 - **Back link:** DM Mono 12px uppercase, `--text-muted`, hover `--text`, e.g. `← SOLANA BUILDERS MEETUP`.
 - **Chips:** DM Mono 11px uppercase, radius 6px, padding 3px 7px. Neutral (`--line-strong` border, `--text-muted`), accent-soft (event kind), verified (`✓ PARTICIPANT`, `✓ HASH`).
 - **Fingerprint badge:** verified-bg/line, ✓ + "Description fingerprint matches" + short hash on the right in mono.
@@ -89,4 +91,5 @@ All text pairs above pass WCAG AA (4.5:1) on their backgrounds.
 - No gradients, glows, neon shadows or glassmorphism.
 - No Solana logo or Solana brand colors as Proofly's brand.
 - Don't use cyan for anything that was not verified (links included: they are `--accent-soft-text`); don't use violet for status.
+- Changed by Pana on 6 Nov 2026: display size for the Explore hero; the current page in the menu is underlined in `--text`.
 - Changed by Pana on 5 Nov 2026 (3γ): links moved from `--verified` to `--accent-soft-text`; the Back link is `--text-muted`; Withdraw is a secondary button.
