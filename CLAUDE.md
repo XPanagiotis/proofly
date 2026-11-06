@@ -105,6 +105,7 @@ One function in `app/lib/hash.ts`, used by the browser, the server and the scrip
 - After the first `anchor keys sync`, remind Pana to back up `anchor/target/deploy/reviews-keypair.json` outside the repo.
 - Deploys, SOL transfers, `solana-keygen` and `git push` run only after Pana confirms. `settings.json` marks them as `ask`.
 - **Never start a Next server yourself** (`next dev`, `next start`, `npm run dev`, `npm run start`). The server loads `.env.local`, so it holds the claim signer key and can send devnet transactions. If you need a server, ask Pana to restart his own in terminal 2. `settings.json` denies these commands.
+- **Playwright MCP only on http://localhost:3000**, Pana's dev server in terminal 2. Do not open any other site. Its browser has no Phantom, so it shows only the pages and states that need no wallet.
 - Secrets:
   - locally they live in `.env.local`;
   - in production they live in Vercel environment variables;

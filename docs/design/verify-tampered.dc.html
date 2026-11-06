@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Proofly · Verify a review (tamper simulation)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&amp;family=DM+Mono:wght@400;500&amp;display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#08080D}
+a{color:#C9C2FF;text-decoration:none}a:hover{color:#F3F2F8}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; overflow: hidden; background: #08080D; color: #F3F2F8; font-family: 'Sora', system-ui, sans-serif; display: flex; flex-direction: column;">
+
+  <header style="display: flex; align-items: center; justify-content: space-between; padding: 8px 18px; border-bottom: 1px solid #22222F;">
+    <a href="#top" style="display: flex; align-items: center; gap: 9px; color: #F3F2F8;">
+      <svg width="26" height="26" viewBox="0 0 32 32" role="img" aria-label="Proofly"><rect x="2" y="2" width="28" height="28" rx="8" fill="none" stroke="#9A7CFF" stroke-width="1.8"></rect><path d="M11 23V9h6.2a4.4 4.4 0 0 1 0 8.8H11" fill="none" stroke="#F3F2F8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="22.5" cy="22.5" r="2.6" fill="#43E5D2"></circle></svg>
+      <span style="font-size: 17px; font-weight: 600; letter-spacing: -0.01em;">proofly</span>
+    </a>
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <span style="font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.06em; color: #43E5D2;">● DEVNET</span>
+      <button type="button" style="font-family: 'DM Mono', monospace; font-size: 12px; color: #F3F2F8; background: #111118; border: 1px solid #2A2A3E; border-radius: 10px; height: 44px; padding: 0 12px; cursor: pointer;">Connect</button>
+    </div>
+  </header>
+
+  <main style="padding: 16px 18px 0; display: flex; flex-direction: column; gap: 10px;">
+    <a href="#event" style="font-family: 'DM Mono', monospace; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: #A8A6BD;">← Solana Builders Meetup</a>
+    <span style="font-family: 'DM Mono', monospace; font-size: 11px; color: #8E8BA6;">Session 2 · Online · 2 Nov, 19:45</span>
+
+    <article style="background: #111118; border: 1px solid #22222F; border-radius: 14px; overflow: hidden; margin-top: 4px;">
+      <div style="padding: 16px; display: flex; flex-direction: column; gap: 8px;">
+        <div style="display: flex; justify-content: space-between; align-items: baseline;">
+          <a href="#profile" style="font-family: 'DM Mono', monospace; font-size: 13px; color: #F3F2F8;">FzKW…qMiH</a>
+          <span style="font-family: 'DM Mono', monospace; font-size: 11px; color: #A8A6BD;">2 NOV</span>
+        </div>
+        <span aria-label="5 out of 5 stars" style="color: #F5C45B; font-size: 15px; letter-spacing: 2px;">★★★★★</span>
+        <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #DEDCEA;"><sc-if value="{{tampered}}" hint-placeholder-val="{{true}}"><mark style="background: #230E11; color: #FFC2C2; border-bottom: 2px solid #FF7A7A; padding: 0 1px;">{{first}}</mark></sc-if><sc-if value="{{notTampered}}" hint-placeholder-val="{{false}}">{{first}}</sc-if>{{rest}}</p>
+        <sc-if value="{{tampered}}" hint-placeholder-val="{{true}}">
+          <div style="background: #1F190A; border: 1px solid #4A3A12; border-radius: 6px; padding: 7px 10px; font-family: 'DM Mono', monospace; font-size: 11px; line-height: 1.5; color: #FBE3A6;">SIMULATION · letter 1 changed in your browser only. Nothing was sent anywhere.</div>
+        </sc-if>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; padding-top: 2px;">
+          <span style="padding: 3px 7px; border-radius: 6px; background: #0C1817; border: 1px solid #1F3A38; color: #BFF6EF;">✓ Participant</span>
+          <span style="padding: 3px 7px; border-radius: 6px; background: #0C1817; border: 1px solid #1F3A38; color: #BFF6EF;">✓ Hash</span>
+          <span style="padding: 3px 7px; border-radius: 6px; border: 1px solid #2A2A3E; color: #A8A6BD;">Solana dev · L2</span>
+        </div>
+      </div>
+
+      <section aria-label="Verification" style="background: #0B0B11; border-top: 1px solid #22222F; padding: 12px 16px 10px; font-family: 'DM Mono', monospace; font-size: 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; padding-bottom: 6px;">
+          <span style="color: #A8A6BD;">Verify · read from RPC</span>
+          <sc-if value="{{statusChecking}}" hint-placeholder-val="{{false}}"><span style="color: #8E8BA6;">Checking…</span></sc-if>
+          <sc-if value="{{statusPass}}" hint-placeholder-val="{{false}}"><span style="color: #43E5D2; border: 1px solid #1F3A38; background: #0C1817; border-radius: 6px; padding: 2px 7px;">5/5 Pass</span></sc-if>
+          <sc-if value="{{statusFail}}" hint-placeholder-val="{{true}}"><span style="color: #FF7A7A; border: 1px solid #4E1E22; background: #230E11; border-radius: 6px; padding: 2px 7px;">4/5 · 1 fail</span></sc-if>
+        </div>
+
+        <sc-for list="{{rows}}" as="row" hint-placeholder-count="5">
+          <div style="display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; opacity: {{row.opacity}}; transition: opacity 220ms ease;">
+            <span style="width: 18px; height: 18px; flex: 0 0 18px; display: flex; align-items: center; justify-content: center;">
+              <sc-if value="{{row.idle}}" hint-placeholder-val="{{false}}"><span style="width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid #2A2A3E; display: block;"></span></sc-if>
+              <sc-if value="{{row.pending}}" hint-placeholder-val="{{false}}"><span style="width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid #8E8BA6; border-top-color: transparent; display: block;"></span></sc-if>
+              <sc-if value="{{row.ok}}" hint-placeholder-val="{{true}}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#43E5D2" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></sc-if>
+              <sc-if value="{{row.bad}}" hint-placeholder-val="{{false}}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="#FF7A7A" stroke-width="2.6" stroke-linecap="round"></path></svg></sc-if>
+            </span>
+            <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px;">
+              <div style="display: flex; justify-content: space-between; gap: 10px;">
+                <span style="color: {{row.labelColor}};">{{row.label}}</span>
+                <span style="color: #8E8BA6; white-space: nowrap;">{{row.addr}}</span>
+              </div>
+              <sc-if value="{{row.showHashes}}" hint-placeholder-val="{{false}}">
+                <div style="background: #230E11; border: 1px solid #4E1E22; border-radius: 6px; padding: 7px 10px; display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: #FFC2C2;">
+                  <div style="display: flex; justify-content: space-between;"><span>on-chain</span><span>7f3a…c21e</span></div>
+                  <div style="display: flex; justify-content: space-between;"><span>recomputed</span><span>b90d…4e07</span></div>
+                </div>
+              </sc-if>
+            </div>
+          </div>
+        </sc-for>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; padding-top: 6px; border-top: 1px solid #22222F;">
+          <span id="tamper-label-2" style="font-family: 'Sora', sans-serif; font-size: 13px; line-height: 1.35; color: #DEDCEA;">Simulate a server that changed one letter</span>
+          <button type="button" aria-pressed="{{tamperedStr}}" aria-labelledby="tamper-label-2" onClick="{{toggle}}" style="flex: 0 0 auto; width: 52px; height: 44px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: flex-end; cursor: pointer;">
+            <span style="position: relative; display: block; width: 44px; height: 26px; border-radius: 13px; background: {{trackBg}}; border: 1px solid {{trackLine}}; transition: background 200ms ease, border-color 200ms ease;">
+              <span style="position: absolute; top: 3px; left: {{knobLeft}}; width: 18px; height: 18px; border-radius: 50%; background: {{knobBg}}; transition: left 200ms ease, background 200ms ease;"></span>
+            </span>
+          </button>
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; padding-top: 4px;">
+          <a href="#explorer" style="font-size: 12px;">explorer.solana.com ↗</a>
+          <button type="button" onClick="{{replay}}" style="height: 44px; padding: 0 14px; border-radius: 10px; background: #111118; border: 1px solid #2A2A3E; color: #F3F2F8; font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer;">Run again</button>
+        </div>
+      </section>
+    </article>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tampered":{"editor":"boolean","default":true},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { step: 0, flipped: false };
+    this.timer = null;
+  }
+  componentDidMount() {
+    this.play();
+  }
+  componentWillUnmount() {
+    if (this.timer) clearInterval(this.timer);
+  }
+  play() {
+    var self = this;
+    if (this.timer) { clearInterval(this.timer); this.timer = null; }
+    var reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) { this.setState({ step: 99 }); return; }
+    this.setState({ step: 0 });
+    this.timer = setInterval(function () {
+      var s = self.state.step + 1;
+      self.setState({ step: s });
+      if (s > 7) { clearInterval(self.timer); self.timer = null; }
+    }, 300);
+  }
+  renderVals() {
+    var self = this;
+    var base = (this.props.tampered ?? true) === true;
+    var tampered = base !== this.state.flipped;
+    var step = this.state.step;
+    var defs = [
+      { label: 'review exists on-chain', addr: '7Qx2…9fLk', fail: false },
+      { label: tampered ? 'fingerprint does not match' : 'fingerprint matches', addr: tampered ? '' : 'sha-256 7f3a…c21e', fail: tampered },
+      { label: 'credential valid · same session', addr: '4kVd…T8aP', fail: false },
+      { label: 'author is not the issuer', addr: '9Gz4…fdAB', fail: false },
+      { label: 'session → event → issuer', addr: 'Ao27…Xok3', fail: false }
+    ];
+    var rows = defs.map(function (d, i) {
+      var shown = step > i;
+      var done = step > i + 1;
+      return {
+        label: d.label,
+        addr: d.addr,
+        idle: !shown,
+        pending: shown && !done,
+        ok: done && !d.fail,
+        bad: done && d.fail,
+        showHashes: done && d.fail,
+        opacity: shown ? '1' : '0.35',
+        labelColor: done && d.fail ? '#FFC2C2' : '#DEDCEA'
+      };
+    });
+    var finished = step > defs.length + 1;
+    return {
+      tampered: tampered,
+      notTampered: !tampered,
+      tamperedStr: tampered ? 'true' : 'false',
+      first: tampered ? 'G' : 'C',
+      rest: 'lear, hands-on and well paced. I deployed my first Anchor program before the break.',
+      rows: rows,
+      statusChecking: !finished,
+      statusPass: finished && !tampered,
+      statusFail: finished && tampered,
+      trackBg: tampered ? '#1F190A' : '#0B0B11',
+      trackLine: tampered ? '#4A3A12' : '#2A2A3E',
+      knobLeft: tampered ? '21px' : '3px',
+      knobBg: tampered ? '#F5C45B' : '#A8A6BD',
+      toggle: function () { self.setState({ flipped: !self.state.flipped }); self.play(); },
+      replay: function () { self.play(); }
+    };
+  }
+}
+</script>
+</body>
+</html>

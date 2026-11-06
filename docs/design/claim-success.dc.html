@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Proofly · Claim success</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&amp;family=DM+Mono:wght@400;500&amp;display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#08080D}
+a{color:#C9C2FF;text-decoration:none}a:hover{color:#F3F2F8}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; overflow: hidden; background: #08080D; color: #F3F2F8; font-family: 'Sora', system-ui, sans-serif; display: flex; flex-direction: column;">
+
+  <header style="display: flex; align-items: center; justify-content: space-between; padding: 8px 18px; border-bottom: 1px solid #22222F;">
+    <a href="#top" style="display: flex; align-items: center; gap: 9px; color: #F3F2F8;">
+      <svg width="26" height="26" viewBox="0 0 32 32" role="img" aria-label="Proofly"><rect x="2" y="2" width="28" height="28" rx="8" fill="none" stroke="#9A7CFF" stroke-width="1.8"></rect><path d="M11 23V9h6.2a4.4 4.4 0 0 1 0 8.8H11" fill="none" stroke="#F3F2F8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="22.5" cy="22.5" r="2.6" fill="#43E5D2"></circle></svg>
+      <span style="font-size: 17px; font-weight: 600; letter-spacing: -0.01em;">proofly</span>
+    </a>
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <span style="font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.06em; color: #43E5D2;">● DEVNET</span>
+      <button type="button" style="font-family: 'DM Mono', monospace; font-size: 12px; color: #F3F2F8; background: #111118; border: 1px solid #2A2A3E; border-radius: 10px; height: 44px; padding: 0 12px; cursor: pointer;">FzKW…qMiH</button>
+    </div>
+  </header>
+
+  <main style="padding: 20px 18px 0; display: flex; flex-direction: column; gap: 16px;">
+
+    <ol aria-label="Progress" style="list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;">
+      <li style="flex: 1 1 0; display: flex; align-items: center; gap: 6px; color: #BFF6EF; padding-bottom: 8px; border-bottom: 2px solid #1F3A38;">✓ Connect</li>
+      <li style="flex: 1 1 0; display: flex; align-items: center; gap: 6px; color: #BFF6EF; padding-bottom: 8px; border-bottom: 2px solid #1F3A38;">✓ Claim</li>
+      <li aria-current="step" style="flex: 1 1 0; display: flex; align-items: center; gap: 6px; color: #F3F2F8; padding-bottom: 8px; border-bottom: 2px solid #9A7CFF;">3 Review</li>
+    </ol>
+
+    <div style="display: flex; flex-direction: column; gap: 6px;">
+      <h1 style="margin: 0; font-size: 28px; line-height: 1.12; font-weight: 600; letter-spacing: -0.025em;">You were there.</h1>
+      <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #A8A6BD;">Your participation credential is now in your wallet.</p>
+    </div>
+
+    <div style="position: relative; background: #111118; border: 1px solid #2A2A3E; border-radius: 14px; opacity: {{ticketOpacity}}; transform: {{ticketTransform}}; transition: opacity 420ms ease, transform 420ms ease;">
+      <div style="padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 10px;">
+        <span style="align-self: flex-start; font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 7px; border-radius: 6px; background: #0C1817; border: 1px solid #1F3A38; color: #BFF6EF;">✓ Participant</span>
+        <h2 style="margin: 0; font-size: 20px; line-height: 1.25; font-weight: 600; letter-spacing: -0.015em;">Workshop: Verifiable reviews on Solana</h2>
+        <span style="font-family: 'DM Mono', monospace; font-size: 12px; color: #A8A6BD;">Online · 6 Nov, 18:30</span>
+        <span style="font-size: 13px; color: #A8A6BD;">by <a href="#issuer">Proofly Demo Issuer</a></span>
+      </div>
+
+      <div aria-hidden="true" style="position: relative; height: 0; border-top: 1px dashed #2A2A3E; margin: 0 18px;"></div>
+      <span aria-hidden="true" style="position: absolute; left: -11px; top: 162px; width: 20px; height: 20px; border-radius: 50%; background: #08080D; border: 1px solid #2A2A3E; display: block;"></span>
+      <span aria-hidden="true" style="position: absolute; right: -11px; top: 162px; width: 20px; height: 20px; border-radius: 50%; background: #08080D; border: 1px solid #2A2A3E; display: block;"></span>
+
+      <dl style="margin: 0; padding: 16px 18px 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; font-family: 'DM Mono', monospace;">
+        <div style="display: flex; flex-direction: column; gap: 4px;"><dt style="font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: #A8A6BD;">Holder</dt><dd style="margin: 0; font-size: 13px; color: #F3F2F8;">FzKW…qMiH</dd></div>
+        <div style="display: flex; flex-direction: column; gap: 4px;"><dt style="font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: #A8A6BD;">Issued</dt><dd style="margin: 0; font-size: 13px; color: #F3F2F8;">18:42:07</dd></div>
+        <div style="display: flex; flex-direction: column; gap: 4px;"><dt style="font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: #A8A6BD;">Claimed in</dt><dd style="margin: 0; font-size: 13px; color: #F3F2F8;">4 s after opening</dd></div>
+        <div style="display: flex; flex-direction: column; gap: 4px;"><dt style="font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: #A8A6BD;">Transaction</dt><dd style="margin: 0; font-size: 13px;"><a href="#explorer">5hRk…2wQe ↗</a></dd></div>
+      </dl>
+    </div>
+
+    <p style="margin: 0; font-size: 14px; line-height: 1.55; color: #DEDCEA;">It unlocks one review for this session, and it stays yours wherever you go next.</p>
+    <span style="font-family: 'DM Mono', monospace; font-size: 11px; color: #8E8BA6;">+0.01 devnet SOL added for fees and the review deposit.</span>
+
+    <div style="display: flex; flex-direction: column; gap: 10px; padding-top: 2px;">
+      <a href="#write" style="display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 12px; background: #9A7CFF; color: #0D0820; font-size: 15px; font-weight: 600;">Write a review</a>
+      <a href="#profile" style="display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 12px; background: #111118; border: 1px solid #2A2A3E; color: #F3F2F8; font-size: 15px; font-weight: 600;">See it in your profile</a>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { entered: false };
+    this.t = null;
+  }
+  componentDidMount() {
+    var self = this;
+    var reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) { this.setState({ entered: true }); return; }
+    this.t = setTimeout(function () { self.setState({ entered: true }); }, 120);
+  }
+  componentWillUnmount() {
+    if (this.t) clearTimeout(this.t);
+  }
+  renderVals() {
+    var e = this.state.entered;
+    return {
+      ticketOpacity: e ? '1' : '0',
+      ticketTransform: e ? 'translateY(0)' : 'translateY(18px)'
+    };
+  }
+}
+</script>
+</body>
+</html>

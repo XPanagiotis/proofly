@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Proofly · Explore (phone)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&amp;family=DM+Mono:wght@400;500&amp;display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#08080D}
+a{color:#C9C2FF;text-decoration:none}a:hover{color:#F3F2F8}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; overflow: hidden; background: #08080D; color: #F3F2F8; font-family: 'Sora', system-ui, sans-serif; display: flex; flex-direction: column;">
+
+  <header style="display: flex; align-items: center; justify-content: space-between; padding: 8px 18px; border-bottom: 1px solid #22222F;">
+    <a href="#top" style="display: flex; align-items: center; gap: 9px; color: #F3F2F8;">
+      <svg width="26" height="26" viewBox="0 0 32 32" role="img" aria-label="Proofly"><rect x="2" y="2" width="28" height="28" rx="8" fill="none" stroke="#9A7CFF" stroke-width="1.8"></rect><path d="M11 23V9h6.2a4.4 4.4 0 0 1 0 8.8H11" fill="none" stroke="#F3F2F8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="22.5" cy="22.5" r="2.6" fill="#43E5D2"></circle></svg>
+      <span style="font-size: 17px; font-weight: 600; letter-spacing: -0.01em;">proofly</span>
+    </a>
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <span style="font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.06em; color: #43E5D2;">● DEVNET</span>
+      <button type="button" style="font-family: 'DM Mono', monospace; font-size: 12px; color: #F3F2F8; background: #111118; border: 1px solid #2A2A3E; border-radius: 10px; height: 44px; padding: 0 12px; cursor: pointer;">FzKW…qMiH</button>
+    </div>
+  </header>
+
+  <nav aria-label="Main" style="display: flex; gap: 22px; padding: 0 18px; border-bottom: 1px solid #22222F; font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;">
+    <a href="#events" aria-current="page" style="color: #F3F2F8; height: 44px; display: flex; align-items: center; border-bottom: 2px solid #F3F2F8;">Explore</a>
+    <a href="#claim" style="color: #A8A6BD; height: 44px; display: flex; align-items: center;">Claim</a>
+    <a href="#dashboard" style="color: #A8A6BD; height: 44px; display: flex; align-items: center;">Dashboard</a>
+    <a href="#profile" style="color: #A8A6BD; height: 44px; display: flex; align-items: center;">Profile</a>
+  </nav>
+
+  <main id="top" style="padding: 24px 18px 0; display: flex; flex-direction: column; gap: 16px;">
+    <span style="align-self: flex-start; font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: #C9C2FF; background: #16122A; border: 1px solid #3A3160; border-radius: 6px; padding: 3px 7px;">Verified provenance, not verified truth</span>
+    <h1 style="margin: 0; font-size: 32px; line-height: 1.1; font-weight: 600; letter-spacing: -0.03em;">Reviews only from people who were there.</h1>
+    <p style="margin: 0; font-size: 15px; line-height: 1.55; color: #DEDCEA;">Each review is unlocked by a credential in the reviewer’s own wallet. Check any of them yourself, straight from the chain.</p>
+    <div style="display: flex; flex-direction: column; gap: 10px; padding-top: 2px;">
+      <a href="#claim" style="display: flex; align-items: center; justify-content: center; gap: 10px; height: 52px; border-radius: 12px; background: #9A7CFF; color: #0D0820; font-size: 15px; font-weight: 600;">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#0D0820" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3"></path><path d="M16 4h3a1 1 0 0 1 1 1v3"></path><path d="M20 16v3a1 1 0 0 1-1 1h-3"></path><path d="M8 20H5a1 1 0 0 1-1-1v-3"></path><path d="M7 12h10"></path></svg>
+        Scan a QR to claim
+      </a>
+      <a href="#events" style="display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 12px; background: #111118; border: 1px solid #2A2A3E; color: #F3F2F8; font-size: 15px; font-weight: 600;">Explore events</a>
+    </div>
+
+    <ol style="list-style: none; margin: 6px 0 0; padding: 14px 16px; background: #111118; border: 1px solid #22222F; border-radius: 14px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; color: #DEDCEA;">
+      <li style="display: flex; gap: 12px; align-items: baseline;"><span style="font-family: 'DM Mono', monospace; font-size: 11px; color: #8E8BA6;">01</span>Scan the QR in the room</li>
+      <li style="display: flex; gap: 12px; align-items: baseline;"><span style="font-family: 'DM Mono', monospace; font-size: 11px; color: #8E8BA6;">02</span>Write one review per session</li>
+      <li style="display: flex; gap: 12px; align-items: baseline;"><span style="font-family: 'DM Mono', monospace; font-size: 11px; color: #8E8BA6;">03</span>Anyone can verify it on-chain</li>
+    </ol>
+
+    <h2 id="events" style="margin: 10px 0 0; font-size: 19px; font-weight: 600; letter-spacing: -0.02em;">Events</h2>
+
+    <article style="background: #111118; border: 1px solid #22222F; border-radius: 14px; overflow: hidden;">
+      <div style="aspect-ratio: 16 / 9; background: #0B0B11; border-bottom: 1px solid #22222F;">
+        <svg width="100%" height="100%" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><pattern id="mdots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#22222F"></circle></pattern></defs><rect width="320" height="180" fill="url(#mdots)"></rect><rect x="132" y="62" width="56" height="56" rx="15" fill="none" stroke="#3A3160" stroke-width="2"></rect><path d="M152 103V77h11.5a8.2 8.2 0 0 1 0 16.4H152" fill="none" stroke="#2A2A3E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="174" cy="104" r="4.5" fill="#1F3A38"></circle></svg>
+      </div>
+      <div style="padding: 16px; display: flex; flex-direction: column; gap: 8px;">
+        <div style="display: flex; gap: 6px; font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;">
+          <span style="padding: 3px 7px; border-radius: 6px; background: #16122A; border: 1px solid #3A3160; color: #C9C2FF;">Meetup</span>
+          <span style="padding: 3px 7px; border-radius: 6px; border: 1px solid #2A2A3E; color: #A8A6BD;">Recurring</span>
+        </div>
+        <h3 style="margin: 0; font-size: 17px; font-weight: 600;">Solana Builders Meetup</h3>
+        <p style="margin: 0; font-size: 13px; color: #A8A6BD;">by <a href="#issuer">Proofly Demo Issuer</a></p>
+      </div>
+    </article>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
