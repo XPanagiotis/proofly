@@ -223,3 +223,31 @@ test("A7: a review whose text a moderator removed still counts in the average", 
   assert.equal(views[1].status, "removed");
   assert.equal(average(views), 3);
 });
+
+test("eventCards leaves out only the Test events of El Pana's issuer", () => {
+  const EL_PANA = address("5YqtZWSFnUbq67V9RUGfz7dVuJG88311MM6DyKmzrSzV");
+  const event = (name: string, issuer: Address) => ({
+    address: a(7),
+    issuer,
+    eventId: "1",
+    kind: "Workshop",
+    recurring: false,
+    name,
+    metadataHash: "00",
+  });
+  const names = eventCards({
+    issuers: [],
+    sessions: [],
+    reviews: [],
+    topics: [],
+    expertise: [],
+    fetchedAt: 0,
+    events: [
+      event("Test · Photos", EL_PANA),
+      event("Test", EL_PANA),
+      event("Real meetup", EL_PANA),
+      event("Testing on Solana", a(8)),
+    ],
+  } as unknown as IndexData).map((c) => c.event.name);
+  assert.deepEqual(names, ["Real meetup", "Testing on Solana"]);
+});

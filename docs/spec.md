@@ -306,7 +306,7 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 
 | Διαδρομή | Οθόνη | Τι δείχνει | MoSCoW |
 | --- | --- | --- | --- |
-| `/` | Explore | Events: εξώφυλλο, όνομα, εκδότης, μέσος όρος, πλήθος sessions και κριτικών | Must |
+| `/` | Explore | Events: εξώφυλλο, όνομα, εκδότης, μέσος όρος, πλήθος sessions και κριτικών. Τα events του εκδότη El Pana (`5YqtZWSFnUbq67V9RUGfz7dVuJG88311MM6DyKmzrSzV`, έλεγχος με τη διεύθυνση) που το όνομά τους αρχίζει με «Test» δεν εμφανίζονται εδώ. Μένουν προσβάσιμα με το link τους, και η σελίδα του εκδότη τα μετράει κανονικά | Must |
 | `/e/[event]` | Event | Συνολικά στατιστικά, λίστα sessions με μέσο όρο το καθένα, όλες οι κριτικές με φίλτρο. Σε event χωρίς επανάληψη, δείχνει κατευθείαν το μοναδικό session | Must |
 | `/e/[event]/s/[session]` | Session | Δική του περιγραφή και φωτογραφίες, μέσος όρος, κριτικές με ✓ participant και ✓ hash, «Write a review» | Must |
 | `/e/[event]/s/[session]/write` | Φόρμα κριτικής | Αστέρια, κείμενο έως 1.000 χαρακτήρες, έως 3 φωτογραφίες (Should), υπογραφή, link συναλλαγής | Must |
@@ -460,6 +460,9 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 - `/manifest.webmanifest` (`app/manifest.ts`): όνομα, εικονίδια και χρώματα για το CLI.
 - Mobile Wallet Adapter για web (`app/lib/mwa-register.ts`): `@solana-mobile/wallet-standard-mobile`, μόνο `solana:devnet`. Εγγράφεται σε Chrome στο Android και στο shell, όχι μέσα στον browser ενός wallet. Στο `/c/[token]`, αν το μόνο wallet είναι το MWA, μένει και το «Open in Phantom», εκτός από το shell.
 - Κουμπί «Report» σε κάθε κριτική: mailto προς το email της σταθεράς `SUPPORT_EMAIL` (`app/lib/site.ts`), με τη διεύθυνση της κριτικής. Χωρίς route.
+- «Hide this author» σε κάθε κριτική (το block που ζητάει το publisher policy): λίστα στο `localStorage`, μόνο σε αυτή τη συσκευή. Αναιρείται με «Show hidden authors» και μετά «Unhide this author». Δεν αφαιρεί τίποτα για τους άλλους, και ο βαθμός συνεχίζει να μετράει.
+- Μέσα στο WebView shell (user agent με `Solana Mobile Web Shell`) δεν υπάρχει file chooser ούτε κάμερα, οπότε δεν εμφανίζονται το «Add photos» και το «Scan QR». Στη θέση τους, η γραμμή «Photos and QR scanning work in your phone's browser». Το «Paste a claim link» μένει.
+- Υπεύθυνος επεξεργασίας στο `/privacy`: Xenos Panagiotis, με το email της `SUPPORT_EMAIL`.
 - Assets του portal: `docs/store/`.
 
 ## Γλωσσάρι

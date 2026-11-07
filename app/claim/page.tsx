@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { claimPathFromInput } from "../lib/claim-token";
+import { WEB_SHELL_NOTE, useIsWebShell } from "../lib/client/use-web-shell";
 
 /** The part of the Barcode Detection API used here (not in TypeScript's DOM lib). */
 type Detector = {
@@ -167,6 +168,7 @@ function Scanner({ onPath }: { onPath: (path: string) => void }) {
 export default function ClaimEntry() {
   const router = useRouter();
   const canScan = useCanScan();
+  const inShell = useIsWebShell();
   const [link, setLink] = useState("");
   const [error, setError] = useState<string>();
 
@@ -185,10 +187,15 @@ export default function ClaimEntry() {
         <h2>Claim a credential</h2>
         <p className="sub">
           At the end of a session the issuer shows a QR that changes every 30
-          seconds. Scan it here, or paste the link under it.
+          seconds. {inShell ? "Paste" : "Scan it here, or paste"} the link under
+          it.
         </p>
       </div>
-      {canScan && <Scanner onPath={(p) => router.push(p)} />}
+      {inShell ? (
+        <p className="muted small">{WEB_SHELL_NOTE}</p>
+      ) : (
+        canScan && <Scanner onPath={(p) => router.push(p)} />
+      )}
       <form className="field" onSubmit={open} noValidate>
         <label className="flabel" htmlFor="claim-link">
           Paste a claim link

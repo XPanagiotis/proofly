@@ -44,9 +44,20 @@ export type EventCard = {
   average: number | null;
 };
 
+/**
+ * El Pana's issuer account. Compared by address, because anyone can register the same name.
+ * Its events named "Test…" stay off Explore. They keep their link and the issuer page counts them.
+ */
+const TEST_EVENTS_ISSUER = "5YqtZWSFnUbq67V9RUGfz7dVuJG88311MM6DyKmzrSzV";
+
+function isHiddenFromExplore(event: { issuer: string; name: string }): boolean {
+  return event.issuer === TEST_EVENTS_ISSUER && event.name.startsWith("Test");
+}
+
 /** Explore: one card per event, with the reviews of all its sessions. Sorted by name. */
 export function eventCards(index: IndexData): EventCard[] {
   return index.events
+    .filter((event) => !isHiddenFromExplore(event))
     .map((event) => {
       const reviews = index.reviews.filter((r) => r.event === event.address);
       return {

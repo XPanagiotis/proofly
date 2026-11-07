@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LEGAL_UPDATED, SUPPORT_EMAIL, SUPPORT_HREF } from "../lib/site";
+import {
+  DATA_CONTROLLER,
+  LEGAL_UPDATED,
+  SUPPORT_EMAIL,
+  SUPPORT_HREF,
+} from "../lib/site";
 
 export const metadata: Metadata = {
   title: "Privacy Policy · Proofly",
@@ -16,6 +21,15 @@ export default function PrivacyPage() {
       <p>
         Proofly has no accounts, names or passwords: your wallet address is your
         identity. This page lists what we keep, why, and how to have it removed.
+      </p>
+
+      <h2>Data controller</h2>
+      <p>
+        The data controller is {DATA_CONTROLLER}, reachable at{" "}
+        <a href={SUPPORT_HREF} className="linkish">
+          {SUPPORT_EMAIL}
+        </a>
+        .
       </p>
 
       <h2>What we store on our server</h2>
@@ -67,8 +81,9 @@ export default function PrivacyPage() {
           <code>proofly_admin</code>: only for moderators, expires after 1 hour.
         </li>
         <li>
-          Your browser also keeps your theme, your last wallet, and a review or
-          photos waiting to upload. These stay on your device.
+          Your browser also keeps your theme, your last wallet, the authors you
+          hid, and a review or photos waiting to upload. These stay on your
+          device.
         </li>
       </ul>
       <p>We use no analytics, no advertising and no tracking cookies.</p>

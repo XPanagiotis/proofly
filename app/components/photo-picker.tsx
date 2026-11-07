@@ -12,6 +12,7 @@ import {
 } from "react";
 import { MAX_PHOTOS } from "../lib/photo-bytes";
 import { type PreparedPhoto, preparePhoto } from "../lib/client/photo-encode";
+import { WEB_SHELL_NOTE, useIsWebShell } from "../lib/client/use-web-shell";
 
 export type PickedPhoto = PreparedPhoto & { id: string; preview: string };
 
@@ -36,6 +37,7 @@ export function PhotoPicker({
   onBusy?: (busy: boolean) => void;
   disabled?: boolean;
 }) {
+  const inShell = useIsWebShell();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -84,6 +86,8 @@ export function PhotoPicker({
     }
     onChange((prev) => prev.filter((p) => p.id !== pid));
   }
+
+  if (inShell) return <p className="muted small">{WEB_SHELL_NOTE}</p>;
 
   const full = value.length + busy >= MAX_PHOTOS;
   return (

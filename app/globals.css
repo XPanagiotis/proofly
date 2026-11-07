@@ -3130,6 +3130,16 @@
     }
   }
 
+  /* Above a review list when this device hides some of its authors */
+  .hidden-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin: 0;
+  }
+
   /* /terms and /privacy: one readable column */
   .legal {
     max-width: 680px;

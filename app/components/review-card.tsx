@@ -69,6 +69,8 @@ export function ReviewCard({
   issuerName,
   chain,
   expertise = [],
+  authorHidden,
+  onToggleHide,
 }: {
   review: ReviewView;
   sessionTag?: string;
@@ -77,6 +79,9 @@ export function ReviewCard({
   chain: OnChain;
   /** The author's unrevoked expertise (F27), from /api/index. */
   expertise?: ExpertiseBadge[];
+  /** Hidden on this device, and shown because the reader asked to see hidden authors. */
+  authorHidden: boolean;
+  onToggleHide: () => void;
 }) {
   const [open, setOpen] = useState(false);
   // F31: a simulation in this browser only. It changes what this card shows and what the panel
@@ -221,6 +226,13 @@ export function ReviewCard({
         <a href={reportReviewHref(r.address)} className="btn ghost small">
           Report
         </a>
+        <button
+          type="button"
+          className="btn ghost small"
+          onClick={onToggleHide}
+        >
+          {authorHidden ? "Unhide this author" : "Hide this author"}
+        </button>
       </div>
       {open && (
         <VerifyPanel

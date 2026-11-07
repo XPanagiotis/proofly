@@ -99,6 +99,14 @@ export default function TermsPage() {
         and say what you are reporting and why.
       </p>
 
+      <h2>Hiding an author</h2>
+      <p>
+        Hide this author, on any review, hides that wallet&rsquo;s reviews from you
+        on this device. Show hidden authors, on the same list, lets you see them
+        again and undo it. It does not remove anything for other people, and the
+        ratings still count.
+      </p>
+
       <h2>Moderation</h2>
       <p>
         We review reports and may remove any text, description or photo that
