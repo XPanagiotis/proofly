@@ -302,7 +302,7 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 
 ## Frontend
 
-Δώδεκα οθόνες, εννιά Must. Το UI (User Interface) είναι **στα αγγλικά** και **σχεδιασμένο πρώτα για κινητό**. Το prototype v3 είναι το οπτικό spec. Όπου διαφέρει από αυτό το έγγραφο, ισχύει το έγγραφο.
+Δεκατέσσερις οθόνες, έντεκα Must. Το UI (User Interface) είναι **στα αγγλικά** και **σχεδιασμένο πρώτα για κινητό**. Το prototype v3 είναι το οπτικό spec. Όπου διαφέρει από αυτό το έγγραφο, ισχύει το έγγραφο.
 
 | Διαδρομή | Οθόνη | Τι δείχνει | MoSCoW |
 | --- | --- | --- | --- |
@@ -318,6 +318,8 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 | `/issue/s/[session]/qr` | Οθόνη QR | Πλήρης οθόνη, κωδικός που αλλάζει κάθε 30 δευτερόλεπτα, μετρητής claims και ορίου | Must |
 | `/i/[issuer]` | Εκδότης | Συνολικός μέσος όρος, events, sessions, εκδόσεις, ανακλήσεις, ανακλήσεις **μετά από κριτική** | Should |
 | `/admin` | Moderation | Αφαίρεση κειμένων, περιγραφών και φωτογραφιών, με λόγο | Should |
+| `/terms` | Όροι χρήσης | Δημόσια, στα αγγλικά. Οι κανόνες περιεχομένου του publisher policy, αναφορές, moderation. Link στο footer κάθε σελίδας | Must |
+| `/privacy` | Πολιτική απορρήτου | Δημόσια, στα αγγλικά. Τι κρατάμε και πώς αφαιρείται. Link στο footer κάθε σελίδας | Must |
 
 ## Μη λειτουργικές απαιτήσεις
 
@@ -450,6 +452,15 @@ On-chain αυτό είναι ένα πεδίο `claim_signer` στο `Issuer`. �
 - **Μαθήματα 9 (CPI, Cross-Program Invocation), 10 (Introspection) και 11 (Tokens):** μετά το retreat. Το 10 είναι η βάση για το κουπόνι Ed25519 της v2.
 - **Μάθημα 12 (Frontend & wallets):** γίνεται πάνω στον πραγματικό κώδικα, στη Φάση 2. Εκεί μπαίνει και το `signMessage`.
 - **Μετά από κάθε φάση:** ένα σύντομο `lesson-XX.md` με ό,τι χτίστηκε και κάθε νέο constraint σε μία γραμμή.
+
+## Δημοσίευση στο Solana dApp Store
+
+- **Package name: `io.github.xpanagiotis.proofly`. Δεν αλλάζει ποτέ.** Το portal το δένει με την εφαρμογή για πάντα.
+- APK: WebView shell με το `solana-mobile webshell`, versionName 1.0.0, start URL `https://proofly-chi-two.vercel.app`. Το φτιάχνει ο Pana στο τερματικό 3. Το keystore και οι κωδικοί του μένουν έξω από το repo.
+- `/manifest.webmanifest` (`app/manifest.ts`): όνομα, εικονίδια και χρώματα για το CLI.
+- Mobile Wallet Adapter για web (`app/lib/mwa-register.ts`): `@solana-mobile/wallet-standard-mobile`, μόνο `solana:devnet`. Εγγράφεται σε Chrome στο Android και στο shell, όχι μέσα στον browser ενός wallet. Στο `/c/[token]`, αν το μόνο wallet είναι το MWA, μένει και το «Open in Phantom», εκτός από το shell.
+- Κουμπί «Report» σε κάθε κριτική: mailto προς το email της σταθεράς `SUPPORT_EMAIL` (`app/lib/site.ts`), με τη διεύθυνση της κριτικής. Χωρίς route.
+- Assets του portal: `docs/store/`.
 
 ## Γλωσσάρι
 
