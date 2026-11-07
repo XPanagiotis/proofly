@@ -11,7 +11,7 @@ import type { IndexData, ReviewDto } from "./server/index-data";
 import type { ReviewView } from "./server/reviews";
 import { verifyReview } from "./verify";
 import { verifySummary } from "./verify-view";
-import { newestFirst, sessionLabel, short } from "./view";
+import { exploreReviews, newestFirst, sessionLabel, short } from "./view";
 
 /** At most this many /api/reviews reads looking for a review with text. */
 export const MAX_SESSIONS_TRIED = 3;
@@ -60,11 +60,12 @@ export type ChainReads = {
 };
 
 export async function checkRecentReview(
-  index: Pick<IndexData, "reviews" | "sessions">,
+  index: Pick<IndexData, "reviews" | "sessions" | "events">,
   reads: ChainReads
 ): Promise<ChainCheck | null> {
   const tried = new Set<string>();
-  for (const dto of newestFirst(index.reviews)) {
+  const reviews = exploreReviews(index);
+  for (const dto of newestFirst(reviews)) {
     if (tried.has(dto.session)) continue;
     if (tried.size >= MAX_SESSIONS_TRIED) return null;
     tried.add(dto.session);
@@ -72,7 +73,7 @@ export async function checkRecentReview(
     // Newest first: the newest review of this session that has text.
     const ours = new Map(views.map((v) => [v.address, v]));
     const pick = newestFirst(
-      index.reviews.filter((r) => r.session === dto.session)
+      reviews.filter((r) => r.session === dto.session)
     ).find((r) => {
       const v = ours.get(r.address);
       return v && canRecompute(v);

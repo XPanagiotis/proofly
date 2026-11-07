@@ -23,7 +23,7 @@ import {
   liveStats,
 } from "./explore-check";
 import { reviewHash, toHex } from "./hash";
-import type { ReviewDto, SessionDto } from "./server/index-data";
+import type { EventDto, ReviewDto, SessionDto } from "./server/index-data";
 import type { ReviewView } from "./server/reviews";
 
 const a = (n: number) => address(`1111111111111111111111111111111${n}`);
@@ -37,11 +37,11 @@ const TEXT = "Clear, hands-on and well paced.";
 
 type World = {
   dto: ReviewDto;
-  index: { reviews: ReviewDto[]; sessions: SessionDto[] };
+  index: { reviews: ReviewDto[]; sessions: SessionDto[]; events: EventDto[] };
   view: ReviewView;
   raws: RawAccount[];
   reads: ChainReads;
-  calls: { reviews: number; accounts: Address[][] };
+  calls: { reviews: number; accounts: Address[][]; sessions: Address[] };
 };
 
 async function world(): Promise<World> {
@@ -141,11 +141,13 @@ async function world(): Promise<World> {
     index: {
       reviews: [dto],
       sessions: [{ address: SESSION, issuer: ISSUER } as SessionDto],
+      events: [],
     },
-    calls: { reviews: 0, accounts: [] },
+    calls: { reviews: 0, accounts: [], sessions: [] },
     reads: {
-      async reviewsOfSession() {
+      async reviewsOfSession(session) {
         w.calls.reviews += 1;
+        w.calls.sessions.push(session);
         return [w.view];
       },
       async accounts(addresses) {
@@ -233,6 +235,56 @@ test("reads the reviews of at most 3 sessions", async () => {
   }));
   assert.equal(await checkRecentReview(w.index, w.reads), null);
   assert.equal(w.calls.reviews, 3);
+});
+
+// The issuer account of Tester, one of the two whose "Test…" events stay off Explore.
+const TEST_ISSUER = address("HJEPpGk7BfMpMKhi4BE7CzjDqG8dogKxxoiRHZ5zCdpf");
+const hiddenEvent = { address: a(8), issuer: TEST_ISSUER, name: "Test" } as EventDto;
+
+test("a newer review of a hidden test event is skipped: the real one is checked", async () => {
+  const w = await world();
+  w.index.events = [hiddenEvent];
+  w.index.reviews = [
+    { ...w.dto, address: a(9), session: a(9), event: hiddenEvent.address, createdAt: 999 },
+    w.dto,
+  ];
+  const check = await checkRecentReview(w.index, w.reads);
+  assert.equal(check?.summary, "5/5 pass");
+  assert.deepEqual(w.calls.sessions, [SESSION]); // nothing was read for the hidden review
+  assert.equal(w.calls.accounts[0][0], w.dto.address);
+});
+
+test("the newest real review fails: Not checked, with no fallback to an older review that passes", async () => {
+  const w = await world();
+  // Same issuer as a hidden event but another name: a real event, so it is not skipped.
+  const realEvent = { address: EVENT, issuer: TEST_ISSUER, name: "Real meetup" } as EventDto;
+  w.index.events = [hiddenEvent, realEvent];
+  w.raws = [
+    w.raws[0],
+    {
+      owner: REVIEWS_PROGRAM_ADDRESS,
+      data: getCredentialEncoder().encode({
+        issuer: ISSUER,
+        scope: SESSION,
+        holder: AUTHOR,
+        kind: CredentialKind.Participation,
+        level: 0,
+        issuedAt: 50n,
+        revoked: true,
+        revokedAt: 60n,
+        bump: 1,
+      }),
+    },
+    ...w.raws.slice(2),
+  ];
+  w.index.reviews = [
+    { ...w.dto, address: a(9), session: a(9), event: hiddenEvent.address, createdAt: 999 },
+    w.dto,
+    { ...w.dto, address: a(4), session: a(4), event: a(4), createdAt: 1 },
+  ];
+  assert.equal(await checkRecentReview(w.index, w.reads), null);
+  assert.deepEqual(w.calls.sessions, [SESSION]);
+  assert.equal(w.calls.accounts.length, 1);
 });
 
 test("excerpt keeps one line and never cuts a character in two", () => {

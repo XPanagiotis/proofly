@@ -58,6 +58,16 @@ function isHiddenFromExplore(event: { issuer: string; name: string }): boolean {
   return TEST_EVENT_ISSUERS.includes(event.issuer) && event.name.startsWith("Test");
 }
 
+/** The reviews Explore's chain card may use: all of them, except those of events hidden from Explore. */
+export function exploreReviews(
+  index: Pick<IndexData, "reviews" | "events">
+): IndexData["reviews"] {
+  const hidden = new Set(
+    index.events.filter(isHiddenFromExplore).map((e) => e.address as string)
+  );
+  return index.reviews.filter((r) => !hidden.has(r.event));
+}
+
 /** Explore: one card per event, with the reviews of all its sessions. Sorted by name. */
 export function eventCards(index: IndexData): EventCard[] {
   return index.events

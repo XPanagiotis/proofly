@@ -10,7 +10,7 @@ import { useReveal } from "../lib/client/use-reveal";
 import { CHAIN_KINDS, checkRecentReview } from "../lib/explore-check";
 import type { IndexData } from "../lib/server/index-data";
 import type { ReviewView } from "../lib/server/reviews";
-import { newestFirst } from "../lib/view";
+import { exploreReviews, newestFirst } from "../lib/view";
 import { Icon, Stars } from "./ui";
 
 const REVEAL_MS = 260;
@@ -29,7 +29,7 @@ export function ChainCard({
   indexFailed: boolean;
 }) {
   const rpc = useRpc();
-  const newest = index && newestFirst(index.reviews)[0]?.address;
+  const newest = index && newestFirst(exploreReviews(index))[0]?.address;
   const check = useSWR(
     newest ? ["explore-check", newest] : null,
     () =>
