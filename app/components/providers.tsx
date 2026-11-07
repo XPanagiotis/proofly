@@ -4,6 +4,7 @@ import { ThemeProvider, useTheme } from "next-themes";
 import { Toaster } from "sonner";
 import { PropsWithChildren } from "react";
 import { ClusterProvider } from "./cluster-context";
+import "../lib/mwa-register";
 import { WalletProvider } from "../lib/wallet/context";
 import { SolanaClientProvider } from "../lib/solana-client-context";
 import { OutboxRunner } from "../lib/client/outbox";

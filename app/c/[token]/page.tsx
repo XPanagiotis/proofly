@@ -11,7 +11,7 @@ import type { Address } from "@solana/kit";
 import { claimCodeExpired, parseClaimToken } from "../../lib/claim-token";
 import { participationCredentials, readDecoded } from "../../lib/chain";
 import { ApiError, api, useNow, useRpc } from "../../lib/client/api";
-import { phantomBrowseLink } from "../../lib/phantom";
+import { claimWalletOptions, phantomBrowseLink } from "../../lib/phantom";
 import { useWallet } from "../../lib/wallet/context";
 import { formatTime, sessionLabel } from "../../lib/view";
 import { WalletButton } from "../../components/wallet-button";
@@ -97,7 +97,6 @@ export default function ClaimPage() {
       )
     : "";
   const openedS = Math.max(0, Math.floor((now - openedAt) / 1000));
-  const inWallet = connectors.length > 0;
   // Expired: the server said so, or the page is older than any code. Not once claimed or sent.
   const expired =
     !has &&
@@ -142,34 +141,45 @@ export default function ClaimPage() {
   if (!pageHref) {
     action = null; // before hydration: wallets are discovered in the browser only
   } else if (!me) {
-    action = inWallet ? (
-      <div className="row">
-        <WalletButton />
-        {status === "connecting" && (
-          <span className="muted small">Connecting…</span>
+    const options = claimWalletOptions(
+      connectors.map((c) => c.name),
+      navigator.userAgent
+    );
+    action = (
+      <>
+        {options.connect && (
+          <div className="row">
+            <WalletButton />
+            {status === "connecting" && (
+              <span className="muted small">Connecting…</span>
+            )}
+          </div>
         )}
-      </div>
-    ) : (
-      <div className="notice">
-        <span>
-          No wallet in this browser. Open this page inside Phantom to claim.
-        </span>
-        <a
-          className="btn primary wide"
-          href={phantomBrowseLink(
-            pageHref,
-            new URL(pageHref).origin,
-            navigator.userAgent
-          )}
-        >
-          Open in Phantom
-        </a>
-        <span className="muted small">
-          The QR code changes every 30 seconds. If this one expires, open
-          Claim in Proofly&apos;s menu, inside Phantom, and scan the current
-          one.
-        </span>
-      </div>
+        {options.openInPhantom && (
+          <div className="notice">
+            <span>
+              {options.connect
+                ? "Or open this page inside Phantom to claim."
+                : "No wallet in this browser. Open this page inside Phantom to claim."}
+            </span>
+            <a
+              className={`btn wide${options.connect ? "" : " primary"}`}
+              href={phantomBrowseLink(
+                pageHref,
+                new URL(pageHref).origin,
+                navigator.userAgent
+              )}
+            >
+              Open in Phantom
+            </a>
+            <span className="muted small">
+              The QR code changes every 30 seconds. If this one expires, open
+              Claim in Proofly&apos;s menu, inside Phantom, and scan the current
+              one.
+            </span>
+          </div>
+        )}
+      </>
     );
   } else if (isIssuer) {
     action = (

@@ -1,7 +1,8 @@
 // Run with: npm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { phantomBrowseLink } from "./phantom";
+import { SolanaMobileWalletAdapterWalletName } from "@solana-mobile/wallet-standard-mobile";
+import { MWA_WALLET_NAME, claimWalletOptions, phantomBrowseLink } from "./phantom";
 
 const page =
   "https://proofly-chi-two.vercel.app/c/93WkR5jeHVPRM9gzozvAfMkhyKekr77te74URKWpqCgq.Ab-_c9xYz012?x=1&y=2";
@@ -41,4 +42,43 @@ test("Phantom browse link (Android): intent:// with scheme=https and package=app
   assert.equal(decodeURIComponent(u.pathname.slice("/ul/browse/".length)), page);
   assert.equal(u.searchParams.get("ref"), ref);
   assert.equal(u.searchParams.size, 1);
+});
+
+const CHROME = "Mozilla/5.0 (Linux; Android 15) Chrome/140.0 Mobile Safari/537.36";
+const SHELL = `${CHROME} Solana Mobile Web Shell`;
+
+test("MWA_WALLET_NAME is the name the package registers", () => {
+  assert.equal(MWA_WALLET_NAME, SolanaMobileWalletAdapterWalletName);
+});
+
+test("claimWalletOptions: an injected wallet connects, as before", () => {
+  assert.deepEqual(claimWalletOptions(["Phantom"], CHROME), {
+    connect: true,
+    openInPhantom: false,
+  });
+  assert.deepEqual(claimWalletOptions(["Phantom", MWA_WALLET_NAME], CHROME), {
+    connect: true,
+    openInPhantom: false,
+  });
+});
+
+test("claimWalletOptions: only MWA in Chrome keeps Open in Phantom", () => {
+  assert.deepEqual(claimWalletOptions([MWA_WALLET_NAME], CHROME), {
+    connect: true,
+    openInPhantom: true,
+  });
+});
+
+test("claimWalletOptions: only MWA in the shell has no Phantom link", () => {
+  assert.deepEqual(claimWalletOptions([MWA_WALLET_NAME], SHELL), {
+    connect: true,
+    openInPhantom: false,
+  });
+});
+
+test("claimWalletOptions: no wallet offers Open in Phantom, as before", () => {
+  assert.deepEqual(claimWalletOptions([], CHROME), {
+    connect: false,
+    openInPhantom: true,
+  });
 });
