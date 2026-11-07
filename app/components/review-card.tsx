@@ -17,6 +17,7 @@ import { type OnChain, hashChip, participantChip } from "../lib/card-checks";
 import type { ExpertiseBadge } from "../lib/expertise";
 import type { ReviewView } from "../lib/server/reviews";
 import { tamperOneLetter } from "../lib/tamper";
+import { reportReviewHref } from "../lib/site";
 import { formatTime } from "../lib/view";
 import { AddrLink, ExplorerLink, Icon, Stars } from "./ui";
 import { VerifyPanel } from "./verify-panel";
@@ -217,6 +218,9 @@ export function ReviewCard({
         >
           Explorer ↗
         </ExplorerLink>
+        <a href={reportReviewHref(r.address)} className="btn ghost small">
+          Report
+        </a>
       </div>
       {open && (
         <VerifyPanel
