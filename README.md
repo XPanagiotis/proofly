@@ -168,3 +168,36 @@ This uses [Codama](https://github.com/codama-idl/codama) to generate a type-safe
 - [Deploying Programs](https://solana.com/docs/programs/deploying) — deployment guide
 - [@solana/kit](https://github.com/anza-xyz/kit) — Solana JavaScript SDK
 - [Codama](https://github.com/codama-idl/codama) — client generation from IDL
+
+## Solana dApp Store
+
+- **Package name:** `io.github.xpanagiotis.proofly`. It can never change.
+- **Web manifest:** <https://proofly-chi-two.vercel.app/manifest.webmanifest>
+- **Listing assets:** [`docs/store/`](docs/store/) holds the 512×512 icon, the 1200×600 banner and the 1080×1920 screenshots.
+
+### Publishing path
+
+Proofly ships as a web app inside the WebView shell of the [`solana-mobile`](https://docs.solanamobile.com/recipes/general/publishing-a-web-app) CLI. The APK loads the live site, so web-only changes need no new APK.
+
+```bash
+npx solana-mobile@latest webshell init proofly-android \
+  --manifest https://proofly-chi-two.vercel.app/manifest.webmanifest \
+  --url https://proofly-chi-two.vercel.app \
+  --app-name Proofly \
+  --application-id io.github.xpanagiotis.proofly \
+  --version-code 1 --version-name 1.0.0
+
+npx solana-mobile@latest webshell build proofly-android
+```
+
+`init` asks for the keystore's location and alias, and `build` asks for its password. It needs JDK 17+ and the Android SDK.
+
+The signing keystore stays outside this repo, with a backup kept off the machine. Updates must be signed with the same key, so losing it blocks them. The keystore and its passwords never go in git or in `.env.example`.
+
+Still to do:
+
+- [ ] Build the signed release APK
+- [ ] Test on a phone: wallet connection on devnet through Mobile Wallet Adapter, and the flow inside Phantom's browser
+- [ ] Retake the screenshots after real reviews on a clean event
+- [ ] Submit through the [publisher portal](https://publish.solanamobile.com)
+- [ ] Pass Solana Mobile's review

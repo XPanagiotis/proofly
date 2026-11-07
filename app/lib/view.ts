@@ -45,13 +45,17 @@ export type EventCard = {
 };
 
 /**
- * El Pana's issuer account. Compared by address, because anyone can register the same name.
- * Its events named "Test…" stay off Explore. They keep their link and the issuer page counts them.
+ * The issuer accounts of El Pana and Tester. Compared by address, because anyone can register the
+ * same name. Their events named "Test…" stay off Explore. They keep their link and the issuer page
+ * counts them.
  */
-const TEST_EVENTS_ISSUER = "5YqtZWSFnUbq67V9RUGfz7dVuJG88311MM6DyKmzrSzV";
+const TEST_EVENT_ISSUERS: readonly string[] = [
+  "5YqtZWSFnUbq67V9RUGfz7dVuJG88311MM6DyKmzrSzV",
+  "HJEPpGk7BfMpMKhi4BE7CzjDqG8dogKxxoiRHZ5zCdpf",
+];
 
 function isHiddenFromExplore(event: { issuer: string; name: string }): boolean {
-  return event.issuer === TEST_EVENTS_ISSUER && event.name.startsWith("Test");
+  return TEST_EVENT_ISSUERS.includes(event.issuer) && event.name.startsWith("Test");
 }
 
 /** Explore: one card per event, with the reviews of all its sessions. Sorted by name. */

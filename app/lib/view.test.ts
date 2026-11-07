@@ -224,8 +224,9 @@ test("A7: a review whose text a moderator removed still counts in the average", 
   assert.equal(average(views), 3);
 });
 
-test("eventCards leaves out only the Test events of El Pana's issuer", () => {
+test("eventCards leaves out only the Test events of El Pana's and Tester's issuers", () => {
   const EL_PANA = address("5YqtZWSFnUbq67V9RUGfz7dVuJG88311MM6DyKmzrSzV");
+  const TESTER = address("HJEPpGk7BfMpMKhi4BE7CzjDqG8dogKxxoiRHZ5zCdpf");
   const event = (name: string, issuer: Address) => ({
     address: a(7),
     issuer,
@@ -244,7 +245,7 @@ test("eventCards leaves out only the Test events of El Pana's issuer", () => {
     fetchedAt: 0,
     events: [
       event("Test · Photos", EL_PANA),
-      event("Test", EL_PANA),
+      event("Test", TESTER),
       event("Real meetup", EL_PANA),
       event("Testing on Solana", a(8)),
     ],
