@@ -25,6 +25,7 @@ import {
 } from "../../lib/issuer-forms";
 import { initIssuerIx, newEventIxs, newSessionIxs } from "../../lib/issuer-tx";
 import { MAX_DESCRIPTION_CHARS, charCount } from "../../lib/text";
+import { TermsNote } from "../terms-note";
 import { parseTransactionError } from "../../lib/errors";
 import { isWalletRejection } from "../../lib/unconfirmed";
 import {
@@ -164,6 +165,7 @@ export function BecomeIssuer({
         <Bytes value={name} max={MAX_ISSUER_NAME_BYTES} />
       </div>
       <Errors list={err ? [err] : []} />
+      <TermsNote action="becoming an issuer" />
       <button
         type="button"
         className="btn primary wide"

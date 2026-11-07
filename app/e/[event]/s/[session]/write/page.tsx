@@ -46,6 +46,7 @@ import {
 } from "../../../../../lib/view";
 import type { OutboxEntry } from "../../../../../lib/outbox";
 import { ReviewGate } from "../../../../../components/review-gate";
+import { TermsNote } from "../../../../../components/terms-note";
 import {
   type PickedPhoto,
   PhotoPicker,
@@ -292,6 +293,7 @@ export default function WritePage() {
         Cost: a network fee of 0.000005 SOL and a deposit of about 0.00155 SOL,
         returned if you withdraw the review.
       </p>
+      <TermsNote action="publishing" />
       <button
         type="button"
         className="btn primary wide"

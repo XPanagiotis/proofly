@@ -3,6 +3,7 @@ import { DM_Mono, Sora } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./components/providers";
 import { AppHeader } from "./components/app-header";
+import { SiteFooter } from "./components/site-footer";
 import { DARK } from "./lib/brand-tokens";
 
 const ui = Sora({
@@ -63,6 +64,7 @@ export default function RootLayout({
           <div className="shell">
             <AppHeader />
             <main className="app-body">{children}</main>
+            <SiteFooter />
           </div>
         </Providers>
       </body>
